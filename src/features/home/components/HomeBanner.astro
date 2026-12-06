@@ -1,24 +1,22 @@
 ---
-import Icon from '@/components/Icon/Icon.astro';
 import { bannerConfig } from '@/config/banner';
 
-const { enable, wallpaper, title, subtitle, typewriter } = bannerConfig;
+const { enable, title, subtitle, typewriter } = bannerConfig;
 const words = subtitle.filter(Boolean);
 const typing = typewriter.enable && words.length > 1;
 ---
 
+<!-- 首屏：只有文字，浮在固定壁纸之上。壁纸由 components/shell/Wallpaper 铺，这里不画背景 -->
 {
   enable && (
     <section
       class="hero"
-      data-wallpaper={wallpaper ? 'image' : 'gradient'}
-      style={typing ? `--type-speed:${typewriter.speed}ms;--type-delete:${typewriter.deleteSpeed}ms;--type-pause:${typewriter.pause}ms` : undefined}
+      style={
+        typing
+          ? `--type-speed:${typewriter.speed}ms;--type-delete:${typewriter.deleteSpeed}ms;--type-pause:${typewriter.pause}ms`
+          : undefined
+      }
     >
-      {wallpaper && (
-        <img class="hero-wallpaper" src={wallpaper} alt="" aria-hidden="true" fetchpriority="high" />
-      )}
-      <div class="hero-scrim" aria-hidden="true" />
-
       <div class="hero-inner">
         <h1 class="hero-title">{title}</h1>
         {words[0] && (
@@ -26,14 +24,9 @@ const typing = typewriter.enable && words.length > 1;
             <span data-typewriter={typing ? '' : undefined} data-words={JSON.stringify(words)}>
               {words[0]}
             </span>
-            <span class="hero-caret" aria-hidden="true" />
           </p>
         )}
       </div>
-
-      <a href="#content" class="hero-scroll" aria-label="跳到正文">
-        <Icon name="chevron-down" size={22} />
-      </a>
     </section>
   )
 }
@@ -45,88 +38,45 @@ const typing = typewriter.enable && words.length > 1;
     place-items: center;
     height: var(--hero-height);
     min-height: 30rem;
-    isolation: isolate;
     color: #fff;
-    overflow: hidden;
-  }
-
-  .hero-wallpaper {
-    position: absolute;
-    inset: 0;
-    z-index: -2;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  /* 没壁纸时用主题色兜底：两团光斑压深底，比纯渐变有层次 */
-  .hero[data-wallpaper='gradient'] {
-    background:
-      radial-gradient(
-        120% 90% at 16% 6%,
-        color-mix(in oklab, var(--primary) 60%, transparent),
-        transparent 62%
-      ),
-      radial-gradient(
-        100% 80% at 88% 24%,
-        color-mix(in oklab, var(--primary) 34%, transparent),
-        transparent 66%
-      ),
-      linear-gradient(160deg, oklch(0.42 0.055 var(--hue)), oklch(0.26 0.03 var(--hue)));
-  }
-
-  /* 两层：上层压暗保证文字可读，下层把底部化进页面底色 */
-  .hero-scrim {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background:
-      linear-gradient(180deg, rgb(0 0 0 / 0.34) 0%, rgb(0 0 0 / 0.12) 38%, rgb(0 0 0 / 0.46) 100%),
-      linear-gradient(180deg, transparent 72%, var(--background) 100%);
   }
 
   .hero-inner {
+    width: 80%;
     padding-inline: 1.5rem;
     text-align: center;
   }
 
+  /* 壁纸是任意画，没有遮罩可依赖，只能靠字重 + 投影把自己立起来 */
   .hero-title {
+    margin-bottom: 0.5rem;
     font-size: clamp(2.5rem, 6vw, 4.5rem);
     font-weight: 700;
-    letter-spacing: -0.02em;
-    text-shadow: 0 6px 30px rgb(0 0 0 / 0.45);
+    line-height: 1.25;
+    text-shadow: 0 4px 24px rgb(0 0 0 / 0.6);
   }
 
   .hero-subtitle {
-    margin-top: 0.75rem;
     font-size: clamp(1.05rem, 2vw, 1.5rem);
-    text-shadow: 0 2px 12px rgb(0 0 0 / 0.4);
-    opacity: 0.92;
+    line-height: 1.375;
+    color: rgb(255 255 255 / 0.9);
+    text-shadow: 0 2px 16px rgb(0 0 0 / 0.6);
   }
 
-  .hero-caret {
-    display: inline-block;
-    width: 2px;
-    height: 1.1em;
-    margin-left: 3px;
-    vertical-align: -0.15em;
-    background: currentColor;
+  /* 光标用伪元素画竖线，和参考站一致，模板里不留空 span */
+  .hero-subtitle [data-typewriter]::after {
+    content: '|';
     animation: blink 1s steps(1, end) infinite;
   }
 
-  .hero-scroll {
-    position: absolute;
-    bottom: 1.75rem;
-    left: 50%;
-    translate: -50% 0;
-    color: #fff;
-    opacity: 0.72;
-    animation: float 2.6s ease-in-out infinite;
-    transition: opacity 0.2s;
-  }
+  @media (min-width: 1024px) {
+    .hero-inner {
+      width: 75%;
+    }
 
-  .hero-scroll:hover {
-    opacity: 1;
+    .hero-title {
+      margin-bottom: 1rem;
+    }
   }
 
   @keyframes blink {
@@ -135,15 +85,8 @@ const typing = typewriter.enable && words.length > 1;
     }
   }
 
-  @keyframes float {
-    50% {
-      translate: -50% 6px;
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .hero-caret,
-    .hero-scroll {
+    .hero-subtitle [data-typewriter]::after {
       animation: none;
     }
   }

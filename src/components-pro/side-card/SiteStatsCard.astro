@@ -17,12 +17,7 @@ const days = Math.max(
 /** 上万折成 1.6w，一眼能读完；不到一万直接给数字 */
 const compact = (value: number) => (value >= 10_000 ? `${(value / 10_000).toFixed(1)}w` : `${value}`);
 
-/** 按天统计发文量，喂给热力图 */
-const perDay: Record<string, number> = {};
-for (const { data } of posts) {
-  const key = `${data.published.getFullYear()}-${`${data.published.getMonth() + 1}`.padStart(2, '0')}-${`${data.published.getDate()}`.padStart(2, '0')}`;
-  perDay[key] = (perDay[key] ?? 0) + 1;
-}
+const twoDigits = (value: number) => `${value}`.padStart(2, '0');
 
 /* 访问量 / 访客数要后端，先留白，别拿假数字充数 */
 const tiles = [
@@ -35,30 +30,32 @@ const tiles = [
 const recent = posts.slice(0, 3).map((post) => ({
   href: `/posts/${post.id}`,
   title: post.data.title,
-  date: `${`${post.data.published.getMonth() + 1}`.padStart(2, '0')}-${`${post.data.published.getDate()}`.padStart(2, '0')}`,
+  date: `${twoDigits(post.data.published.getMonth() + 1)}-${twoDigits(post.data.published.getDate())}`,
 }));
 ---
 
-<CardShell title="站点统计" icon="activity" divider>
+<CardShell title="站点统计">
   <div class="grid grid-cols-2 gap-2">
     {tiles.map((tile) => <StatTile value={tile.value} label={tile.label} />)}
   </div>
 
-  <Heatmap counts={perDay} class="mt-3.5" />
+  <Heatmap dates={posts.map((post) => post.data.published)} class="pt-3" />
 
-  <ul class="mt-3 space-y-0.5">
-    {
-      recent.map((item) => (
-        <li>
-          <a
-            href={item.href}
-            class="flex items-center gap-2 rounded-lg px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-primary-soft hover:text-primary-ink"
-          >
-            <span class="truncate">{item.title}</span>
-            <span class="ml-auto shrink-0 tabular-nums opacity-70">{item.date}</span>
-          </a>
-        </li>
-      ))
-    }
-  </ul>
+  {
+    recent.length > 0 && (
+      <ul class="mt-1.5 flex flex-col gap-px border-t border-border pt-1.5">
+        {recent.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              class="flex items-center gap-2 rounded px-1.5 py-1 transition-colors hover:bg-primary-soft"
+            >
+              <span class="truncate text-[0.8125rem] leading-5 text-muted-foreground">{item.title}</span>
+              <span class="ml-auto shrink-0 text-[0.6875rem] leading-5 tabular-nums">{item.date}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
 </CardShell>

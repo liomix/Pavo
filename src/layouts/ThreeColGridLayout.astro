@@ -2,6 +2,7 @@
 import Footer from '@/components/shell/Footer.astro';
 import NavigationBar from '@/components/shell/NavigationBar.astro';
 import Sidebar from '@/components/shell/Sidebar.astro';
+import Wallpaper from '@/components/shell/Wallpaper.astro';
 import SideCards from '@/components-pro/side-card/_share/SideCards.astro';
 import TabNavigationBar from '@/components-pro/tab-navigation/TabNavigationBar.astro';
 import { navLinks } from '@/config/nav';
@@ -17,7 +18,7 @@ interface Props {
 
 const { title, description } = Astro.props;
 
-/* 有 hero 的页面（目前只有首页）：导航栏悬浮透明，内容压住 hero 底部 */
+/* 有 hero 的页面（目前只有首页）：导航栏在顶部透明，内容从首屏底边开始 */
 const hasHero = Astro.slots.has('hero');
 
 const enabled = (cards: SideCardConfig[]) => cards.filter((card) => card.enable);
@@ -27,6 +28,8 @@ const showRight = showSidebar && sidebarLayoutConfig.position !== 'left';
 ---
 
 <BaseLayout title={title} description={description}>
+  <Wallpaper />
+
   <NavigationBar siteName={siteConfig.title} links={navLinks} overlay={hasHero} />
 
   <slot name="hero" />
@@ -34,11 +37,10 @@ const showRight = showSidebar && sidebarLayoutConfig.position !== 'left';
   <div
     id="content"
     class={clsx(
-      'mx-auto grid w-full max-w-(--page-width) gap-4 px-2 pb-12 md:px-4',
-      'lg:grid-cols-[20rem_minmax(0,1fr)_20rem]',
+      'relative mx-auto grid w-[92vw] max-w-(--page-width) gap-4 px-2 pb-12 md:px-4',
+      'lg:grid-cols-[var(--sidebar-width-md)_minmax(0,1fr)_var(--sidebar-width-md)]',
       hasHero ? 'pt-0' : 'pt-24',
     )}
-    style={hasHero ? 'margin-top: calc(var(--hero-overlap) * -1)' : undefined}
   >
     {
       showLeft && (

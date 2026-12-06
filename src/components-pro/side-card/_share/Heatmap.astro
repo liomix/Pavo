@@ -1,81 +1,47 @@
 ---
+/**
+ * 发文热力图：12 个月 × 4 周的一屏网格（共 48 格），和参考站的「站点统计」卡一致。
+ * 横向 12 列是月份，纵向 4 行是当月第几周；格子颜色深浅表示该周发文量。
+ */
 interface Props {
-  /** 'YYYY-MM-DD' → 当天数量 */
-  counts: Record<string, number>;
-  /** 显示多少周（列数），默认半年 */
-  weeks?: number;
+  /** 文章发布日期，只用来统计，不关心顺序 */
+  dates: Date[];
   class?: string;
 }
 
-const { counts, weeks = 26, class: className } = Astro.props;
+const { dates, class: className } = Astro.props;
 
-const DAY_MS = 86_400_000;
+const MONTHS = 12;
+const WEEKS = 4;
 
-const dayKey = (date: Date) =>
-  `${date.getFullYear()}-${`${date.getMonth() + 1}`.padStart(2, '0')}-${`${date.getDate()}`.padStart(2, '0')}`;
+const monthOf = (date: Date) => date.getMonth();
+/** 1-7 号算第 1 周，29 号之后并进第 4 周，保证只有 4 行 */
+const weekOf = (date: Date) => Math.min(WEEKS - 1, Math.floor((date.getDate() - 1) / 7));
 
-const today = new Date();
-today.setHours(0, 0, 0, 0);
+/* counts[week][month] */
+const counts: number[][] = Array.from({ length: WEEKS }, () => Array(MONTHS).fill(0));
+for (const date of dates) counts[weekOf(date)][monthOf(date)] += 1;
 
-/* 从 weeks 周之前起步，并把起点对齐到周一，保证每一列都是完整的一周 */
-const start = new Date(today.getTime() - (weeks * 7 - 1) * DAY_MS);
-start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+/* 按「行优先」展开：第一行是 12 个月的第 1 周，与参考站的 DOM 顺序一致 */
+const cells = counts.flatMap((row, week) =>
+  row.map((count, month) => ({ month, week, count })),
+);
 
-interface Cell {
-  key: string;
-  count: number;
-  level: number;
-}
-
-const columns: Cell[][] = [];
-const cursor = new Date(start);
-let column: Cell[] = [];
-
-while (cursor <= today) {
-  const key = dayKey(cursor);
-  const count = counts[key] ?? 0;
-
-  /* 一天最多 3 篇，超过的按最深一档算，颜色分四档够用了 */
-  column.push({ key, count, level: Math.min(3, count) });
-
-  if (column.length === 7) {
-    columns.push(column);
-    column = [];
-  }
-  cursor.setDate(cursor.getDate() + 1);
-}
-if (column.length > 0) columns.push(column);
-
-/* 月份标签：一列的第一天落在新月份时，在这一列上方标出月份 */
-const monthLabels = columns.map((cells, index) => {
-  const head = cells[0];
-  const previous = columns[index - 1]?.[0];
-  if (!head) return '';
-  return !previous || previous.key.slice(0, 7) !== head.key.slice(0, 7)
-    ? `${Number(head.key.slice(5, 7))}`
-    : '';
-});
+const level = (count: number) => Math.min(3, count);
 ---
 
 <div class:list={['text-[0.6875rem] leading-none text-muted-foreground', className]}>
-  <div
-    class="mb-1 grid"
-    style={`grid-template-columns: repeat(${columns.length}, minmax(0, 1fr)); gap: 3px;`}
-    aria-hidden="true"
-  >
-    {monthLabels.map((label) => <span class="text-center">{label}</span>)}
+  <div class="mb-1 grid grid-cols-12 gap-[3px]" aria-hidden="true">
+    {Array.from({ length: MONTHS }, (_, index) => <span class="text-center text-[9px]">{index + 1}</span>)}
   </div>
 
-  <div
-    class="heat-grid grid grid-flow-col"
-    style={`grid-template-rows: repeat(7, auto); grid-auto-columns: minmax(0, 1fr); gap: 3px;`}
-  >
+  <div class="grid grid-cols-12 gap-[3px]">
     {
-      columns.flat().map((cell) => (
+      cells.map((cell) => (
         <span
-          class="heat-cell rounded-[2px]"
-          data-level={cell.level}
-          title={`${cell.key} · ${cell.count} 篇`}
+          class="heat-cell aspect-square rounded-[2px] bg-primary-soft"
+          data-level={level(cell.count)}
+          title={`${cell.month + 1}月第${cell.week + 1}周，${cell.count}篇文章`}
         />
       ))
     }
@@ -83,18 +49,15 @@ const monthLabels = columns.map((cells, index) => {
 </div>
 
 <style>
-  /* 格子自己撑成正方形，整块宽度由列数决定，不再给容器写 aspect-ratio */
-  .heat-cell {
-    aspect-ratio: 1;
-    background: var(--muted);
-  }
-
+  /* 参考站的色阶：空 = 主题色浅底，1 篇起叠加主题色，越深越多 */
   .heat-cell[data-level='1'] {
-    background: color-mix(in oklab, var(--primary) 32%, var(--muted));
+    background: var(--primary);
+    opacity: 0.45;
   }
 
   .heat-cell[data-level='2'] {
-    background: color-mix(in oklab, var(--primary) 62%, var(--muted));
+    background: var(--primary);
+    opacity: 0.7;
   }
 
   .heat-cell[data-level='3'] {

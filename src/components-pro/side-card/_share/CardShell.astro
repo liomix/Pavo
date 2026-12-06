@@ -1,37 +1,30 @@
 ---
 import Container from '@/components/Container.astro';
-import Icon from '@/components/Icon/Icon.astro';
-import type { IconName } from '@/components/Icon/icons';
 import clsx from 'clsx';
 
 /**
- * 侧栏卡壳：对标参考站的 WidgetFrame —— 在 Container 上加「图标 + 标题」，
- * 内容走 slot。四张卡共用这一层，改一处全部跟着变。
+ * 侧栏卡壳：对标参考站的 WidgetFrame —— 在 Container 上加「主题色竖条 + 标题」。
+ * 内边距按参考站分两档：有标题的卡片只留底部内边距，标题靠自身缩进（ml-8）对齐；
+ * 无标题的卡片（资料卡）走统一的 12px 内边距。
  */
 interface Props {
   title?: string;
-  icon?: IconName;
-  /** 标题下压一条分隔线：头部和内容要分清楚的高密度卡片用它 */
-  divider?: boolean;
   class?: string;
 }
 
-const { title, icon, divider = false, class: className } = Astro.props;
+const { title, class: className } = Astro.props;
 ---
 
-<Container as="section" class={clsx('p-4', className)}>
+<Container as="section" class={clsx(title ? 'pb-4' : 'p-3', className)}>
   {
     title && (
-      <header
-        class:list={[
-          'flex items-center gap-1.5',
-          divider ? 'mb-3 border-b border-border pb-2' : 'mb-3',
-        ]}
-      >
-        {icon && <Icon name={icon} size={14} class="text-primary" />}
-        <h2 class="text-sm font-medium">{title}</h2>
+      <header class="relative mb-2 ml-8 mt-4 flex items-center justify-between">
+        <span class="absolute -left-4 top-[5.5px] h-4 w-1 rounded-md bg-primary" aria-hidden="true" />
+        <h2 class="flex-1 text-lg font-bold">{title}</h2>
+        <slot name="action" />
       </header>
     )
   }
-  <slot />
+
+  {title ? <div class="px-4"><slot /></div> : <slot />}
 </Container>

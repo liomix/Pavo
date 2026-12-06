@@ -1,9 +1,8 @@
 ---
 import Container from '@/components/Container.astro';
 import Icon from '@/components/Icon/Icon.astro';
-import { formatDate } from '@/lib/format/date';
+import { formatRelativeDate } from '@/lib/format/date';
 import type { Post } from '@/lib/posts';
-import { readingStats } from '@/lib/reading-time';
 import { postUrl } from '@/lib/seo/url';
 import CoverImage from './CoverImage.astro';
 
@@ -12,48 +11,51 @@ interface Props {
 }
 
 const { post } = Astro.props;
-const { title, description, published, tags, category, image } = post.data;
-const { minutes } = readingStats(post.body);
+const { title, description, published, updated, tags, image } = post.data;
+
+/* 标签最多露 3 个，剩下的折成 +N —— 卡片窄，全铺开会把底边撑成两行 */
+const visibleTags = tags.slice(0, 3);
+const restTagCount = tags.length - visibleTags.length;
 ---
 
 <Container
   as="article"
-  class="group transition-transform duration-200 hover:-translate-y-0.5"
+  class="group border border-transparent transition-colors duration-200 hover:border-primary/50"
 >
-  <a href={postUrl(post.id)} class="flex h-full flex-col">
-    <CoverImage src={image} title={title} class="aspect-[16/10]" />
+  <a href={postUrl(post.id)} class="flex h-full flex-col p-4">
+    <CoverImage src={image} title={title} class="aspect-[2/1] rounded-xl" />
 
-    <div class="flex flex-1 flex-col p-4">
-      <div class="flex items-center gap-2 text-xs text-muted-foreground">
-        <time datetime={published.toISOString()}>{formatDate(published)}</time>
-        {category && <span class="text-primary-ink">{category}</span>}
+    <div class="flex flex-1 flex-col pt-4">
+      <h2 class="mb-2 line-clamp-2 text-[1.35rem] font-bold leading-7">{title}</h2>
+
+      <div class="mb-4 flex flex-wrap items-center justify-center gap-x-10 gap-y-2 text-muted-foreground">
+        <span class="inline-flex items-center gap-1 text-sm font-medium leading-5">
+          <Icon name="calendar" size={16} class="text-primary" />
+          更新于 {formatRelativeDate(updated ?? published)}
+        </span>
+        <span class="inline-flex items-center gap-1 text-sm font-medium leading-5">
+          <Icon name="eye" size={16} class="text-primary" />
+          阅读量：—
+        </span>
       </div>
 
-      <h2
-        class="mt-1.5 line-clamp-2 text-base font-semibold leading-snug transition-colors group-hover:text-primary-ink"
-      >
-        {title}
-      </h2>
+      {description && <p class="line-clamp-2 text-base leading-6 text-muted-foreground">{description}</p>}
 
-      {
-        description && (
-          <p class="mt-2 line-clamp-2 text-sm text-muted-foreground">{description}</p>
-        )
-      }
-
-      <div class="mt-auto flex items-end justify-between gap-2 pt-3 text-xs text-muted-foreground">
-        <span class="inline-flex shrink-0 items-center gap-1">
-          <Icon name="clock" size={12} />
-          {minutes} 分钟
-        </span>
-
-        <span class="flex flex-wrap justify-end gap-1.5">
-          {
-            tags.slice(0, 2).map((tag) => (
-              <span class="rounded-full bg-primary-soft px-2 py-0.5 text-primary-ink">#{tag}</span>
-            ))
-          }
-        </span>
+      <div class="mt-auto flex flex-nowrap items-center gap-1.5 pt-3">
+        {
+          visibleTags.map((tag) => (
+            <span class="rounded-full bg-primary/8 px-2.5 py-1 text-xs font-medium leading-4 text-primary-ink">
+              {tag}
+            </span>
+          ))
+        }
+        {
+          restTagCount > 0 && (
+            <span class="rounded-full bg-primary/8 px-2.5 py-1 text-xs font-medium leading-4 text-primary-ink">
+              +{restTagCount}
+            </span>
+          )
+        }
       </div>
     </div>
   </a>

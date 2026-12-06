@@ -1,6 +1,8 @@
 /* 毛玻璃材质。
- * 底色直接复用参考站的壁纸透明卡色（--card-bg-transparent），模糊与饱和度取它的导航栏参数。
- * real = 真模糊；fake = 同一套色但底色更实、不加模糊（当前没有壁纸图，0.6 的白会发灰）。 */
+ * real = 半透明 + backdrop-filter 真模糊（导航栏、浮层）；
+ * fake = 同一套半透明底、不加模糊（普通卡片）。
+ * 卡片之所以看着也是「磨砂」的，是因为壁纸本身被滚动模糊了，而不是每张卡都在做混合 ——
+ * 每张卡各加一层 backdrop-filter 会把合成开销堆到叠不动。 */
 :root {
   /* 参考站 banner.navbar.blur / panel blur 的默认值 */
   --glass-blur: 12px;
@@ -8,12 +10,12 @@
   --glass-saturate: 1.5;
 
   --glass-bg: var(--card-bg-transparent);
-  --glass-bg-fake: light-dark(
-    rgb(255 255 255 / 0.86),
-    rgb(28 28 28 / 0.84)
-  );
+  --glass-bg-fake: var(--card-bg-transparent);
 
   --glass-border: var(--line-divider);
   /* 一条 1px 内高光就是「玻璃边」的全部戏法，比加模糊便宜得多 */
   --glass-highlight: var(--navbar-glass-highlight);
+
+  /* 壁纸滚动模糊的上限，由 Wallpaper.astro 按滚动比例写进 --wallpaper-blur */
+  --wallpaper-blur-max: 14px;
 }

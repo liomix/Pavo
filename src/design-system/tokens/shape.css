@@ -7,9 +7,8 @@
 
   --page-width: 100rem;
 
-  /* 首屏 hero：高度，以及内容列压住它的量（让卡片骑在渐变上） */
+  /* 首屏 hero：占满一屏；内容从它底边开始，不再压上去 */
   --hero-height: 100vh;
-  --hero-overlap: 3.5rem;
 
   /* 侧栏列宽：参考站 tablet / desktop 两档 */
   --sidebar-width-md: 280px;

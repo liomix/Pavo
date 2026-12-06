@@ -8,8 +8,13 @@ interface Props {
 const { value, label, class: className } = Astro.props;
 ---
 
-<!-- 单个数值块：上面数字，下面标签 -->
-<div class:list={['rounded-xl border border-border px-2 py-2 text-center', className]}>
-  <p class="text-base font-semibold leading-tight tabular-nums">{value}</p>
-  <p class="mt-0.5 text-[0.6875rem] text-muted-foreground">{label}</p>
+<!-- 单个数值块：上面数字，下面标签，尺寸与参考站一致（120x60，内边距 10/4） -->
+<div
+  class:list={[
+    'flex flex-col items-center justify-center gap-0.5 rounded-xl bg-primary-soft px-1 py-2.5 text-center',
+    className,
+  ]}
+>
+  <span class="text-lg font-bold leading-6 tracking-[-0.01em] text-primary tabular-nums">{value}</span>
+  <span class="text-[0.6875rem] leading-[14px] text-muted-foreground">{label}</span>
 </div>

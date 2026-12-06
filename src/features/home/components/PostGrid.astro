@@ -9,8 +9,8 @@ interface Props {
 const { posts } = Astro.props;
 ---
 
-<!-- 自动换列：列宽不足 16rem 就换行，不写死列数 -->
-<div class="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(16rem,1fr))]">
+<!-- 自动换列：列宽不足 16.25rem（260px，参考站的 columnWidth）就换行，不写死列数 -->
+<div class="grid items-start gap-4 [grid-template-columns:repeat(auto-fill,minmax(16.25rem,1fr))]">
   {posts.map((post) => <PostCard post={post} />)}
 </div>
 

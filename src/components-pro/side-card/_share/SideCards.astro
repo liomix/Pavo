@@ -3,7 +3,7 @@ import type { SideCardConfig, SideCardType } from '@/config/sidebar';
 import DynamicCard from '../DynamicCard.astro';
 import NoticeCard from '../NoticeCard.astro';
 import ProfileCard from '../ProfileCard.astro';
-import SiteInfoCard from '../SiteInfoCard.astro';
+import SiteStatsCard from '../SiteStatsCard.astro';
 
 interface Props {
   cards: SideCardConfig[];
@@ -14,7 +14,7 @@ const { cards } = Astro.props;
 /* type → 卡片。加一张卡只改这里和 config/sidebar，布局不动 */
 const registry: Record<SideCardType, typeof ProfileCard> = {
   profile: ProfileCard,
-  siteInfo: SiteInfoCard,
+  siteStats: SiteStatsCard,
   notice: NoticeCard,
   dynamic: DynamicCard,
 };

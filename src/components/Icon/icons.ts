@@ -5,9 +5,12 @@
 export const iconNames = [
   'activity',
   'arrow-up-right',
+  'book-open',
+  'calendar',
   'chevron-down',
   'chevron-right',
   'clock',
+  'eye',
   'github',
   'house',
   'instagram',
@@ -15,6 +18,7 @@ export const iconNames = [
   'megaphone',
   'music',
   'sparkles',
+  'user',
   'x',
 ] as const;
 

@@ -1,0 +1,74 @@
+---
+import { Picture } from 'astro:assets';
+import wallpaperImage from '@/assets/images/wallpaper/website-bg.png';
+---
+
+<!-- 全屏壁纸：压在所有内容下面，固定不动。滚动越深越糊 ——
+     卡片是半透明的，背景一直清晰就会和正文抢注意力。 -->
+<div class="wallpaper" aria-hidden="true">
+  <Picture
+    src={wallpaperImage}
+    formats={['avif', 'webp']}
+    widths={[1280, 1920, 2560]}
+    sizes="100vw"
+    quality={90}
+    alt=""
+    loading="eager"
+    fetchpriority="high"
+  />
+</div>
+
+<script>
+  const root = document.documentElement;
+  const maxBlur =
+    Number.parseFloat(getComputedStyle(root).getPropertyValue('--wallpaper-blur-max')) || 14;
+
+  let frame = 0;
+
+  const syncBlur = () => {
+    frame = 0;
+    /* 一屏半之内把模糊推到上限，再往下不再变化 */
+    const ratio = Math.min(1, window.scrollY / (window.innerHeight * 1.5));
+    root.style.setProperty('--wallpaper-blur', `${(ratio * maxBlur).toFixed(2)}px`);
+  };
+
+  const scheduleSync = () => {
+    if (!frame) frame = requestAnimationFrame(syncBlur);
+  };
+
+  syncBlur();
+  window.addEventListener('scroll', scheduleSync, { passive: true });
+  window.addEventListener('resize', scheduleSync);
+</script>
+
+<style>
+  .wallpaper {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    background: var(--page-bg);
+  }
+
+  .wallpaper :global(picture) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* 模糊会把边缘糊成透明，放大 4% 把边缘推到视口外 */
+  .wallpaper :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    scale: 1.04;
+    filter: blur(var(--wallpaper-blur, 0px));
+    transition: filter 0.15s linear;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wallpaper :global(img) {
+      transition: none;
+    }
+  }
+</style>

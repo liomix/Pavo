@@ -1,9 +1,11 @@
 ---
 import Icon from '@/components/Icon/Icon.astro';
+import type { IconName } from '@/components/Icon/icons';
 
 interface NavItem {
   label: string;
   href: string;
+  icon?: IconName;
   children?: NavItem[];
 }
 
@@ -29,8 +31,9 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
         links.map((link) => (
           <li class="nav-item">
             <a href={link.href} class:list={['nav-link', isActive(link.href) && 'is-active']}>
+              {link.icon && <Icon name={link.icon} size={18} />}
               {link.label}
-              {link.children?.length ? <Icon name="chevron-down" size={12} /> : null}
+              {link.children?.length ? <Icon name="chevron-down" size={14} /> : null}
             </a>
 
             {link.children?.length ? (
@@ -57,14 +60,7 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
     inset-inline: 0;
     top: 0;
     z-index: 50;
-    padding-inline: 0.5rem;
-  }
-
-  /* 与内容列同一个内边距，卡片左右边缘才对得齐 */
-  @media (min-width: 48rem) {
-    .nav {
-      padding-inline: 1rem;
-    }
+    padding-inline: 1rem;
   }
 
   .nav-card {
@@ -72,11 +68,12 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
     grid-template-columns: auto 1fr;
     align-items: center;
     gap: 1.25rem;
-    max-width: var(--page-width);
-    height: 3.5rem;
-    margin: 0.75rem auto 0;
-    padding-inline: 1.25rem;
-    border-radius: var(--radius-large);
+    /* 和内容列同一个容器宽度（92vw 减两侧 1rem），边缘才对得齐 */
+    max-width: calc(min(92vw, var(--page-width)) - 2rem);
+    height: 4.5rem;
+    margin: 0 auto;
+    padding-inline: 1rem;
+    border-radius: 0 0 12px 12px;
     color: var(--foreground);
     background: var(--glass-bg);
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
@@ -98,9 +95,9 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
   }
 
   .nav-brand {
-    font-size: 1.0625rem;
-    font-weight: 600;
-    letter-spacing: var(--tracking-tight);
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.5;
     white-space: nowrap;
   }
 
@@ -108,14 +105,14 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 1rem;
+    gap: 0.125rem;
     font-size: 0.875rem;
   }
 
   @media (min-width: 64rem) {
     .nav-menu {
       justify-content: center;
-      gap: 1.75rem;
+      gap: 0.125rem;
     }
   }
 
@@ -123,23 +120,37 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
     position: relative;
   }
 
+  /* 菜单项：参考站是高 42 的胶囊，字号 1.05rem/600，图标与文字间隔 8 */
   .nav-link {
     display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
-    padding-block: 0.35rem;
+    gap: 0.5rem;
+    height: 2.625rem;
+    padding-inline: 1rem;
+    border-radius: 0.7rem;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1;
     color: inherit;
     white-space: nowrap;
     opacity: 0.78;
     transition:
+      background-color 0.2s ease,
       color 0.2s ease,
       opacity 0.2s ease;
   }
 
   .nav-link:hover,
   .nav-link.is-active {
+    background: var(--primary-soft);
     color: var(--primary-ink);
     opacity: 1;
+  }
+
+  /* 当前页比别人大一档、重一档，这是参考站的层级做法 */
+  .nav-link.is-active {
+    font-size: 1.05rem;
+    font-weight: 600;
   }
 
   /* 下拉：不透明玻璃底 + 主题前景色，不受导航栏透明态影响 */
@@ -198,6 +209,7 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
 
   .nav[data-overlay]:not([data-scrolled]) .nav-link:hover,
   .nav[data-overlay]:not([data-scrolled]) .nav-link.is-active {
+    background: rgb(255 255 255 / 0.16);
     color: #fff;
   }
 

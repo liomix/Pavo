@@ -7,23 +7,25 @@ const { items, limit, moreHref } = dynamicsConfig;
 const visible = items.slice(0, limit);
 ---
 
-<CardShell title="最新动态" icon="sparkles">
-  <ol class="space-y-3">
+<CardShell title="最新动态">
+  <ol class="flex flex-col gap-3">
     {
       visible.map((item) => (
-        <li class="relative pl-3">
-          <span class="absolute left-0 top-1.5 size-1.5 rounded-full bg-primary" aria-hidden="true" />
+        <li class="flex gap-2">
+          <Icon name="clock" size={12} class="mt-1 shrink-0 text-primary" />
 
-          <div class="flex items-center gap-1.5 text-[0.6875rem] text-muted-foreground">
-            <time>{item.time}</time>
-            {item.pinned && (
-              <span class="rounded-full bg-primary-soft px-1.5 py-px text-[0.625rem] text-primary-ink">
-                置顶
-              </span>
-            )}
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <time class="text-[0.6875rem] leading-[14px] text-muted-foreground">{item.time}</time>
+              {item.pinned && (
+                <span class="rounded-full bg-primary-soft px-1.5 py-px text-[0.625rem] text-primary-ink">
+                  置顶
+                </span>
+              )}
+            </div>
+
+            <p class="mt-1 text-[0.8125rem] leading-5 text-muted-foreground">{item.text}</p>
           </div>
-
-          <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">{item.text}</p>
         </li>
       ))
     }
