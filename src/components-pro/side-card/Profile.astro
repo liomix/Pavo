@@ -1,0 +1,18 @@
+---
+import SideCard from './SideCard.astro';
+import { siteConfig } from '@/config/site';
+
+const { name, bio } = siteConfig.author;
+---
+
+<SideCard>
+  <div class="flex items-center gap-3">
+    <div class="grid size-10 place-items-center rounded-full bg-neutral-200 text-sm font-medium dark:bg-neutral-800">
+      {name.slice(0, 1)}
+    </div>
+    <div class="min-w-0">
+      <p class="truncate text-sm font-medium">{name}</p>
+      <p class="truncate text-xs text-neutral-500">{bio}</p>
+    </div>
+  </div>
+</SideCard>

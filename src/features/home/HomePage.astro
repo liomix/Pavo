@@ -1,0 +1,17 @@
+---
+import ThreeColGridLayout from '@/layouts/ThreeColGridLayout.astro';
+import type { Post } from '@/lib/posts';
+import HomeBanner from './components/HomeBanner.astro';
+import PostGrid from './components/PostGrid.astro';
+
+interface Props {
+  posts: Post[];
+}
+
+const { posts } = Astro.props;
+---
+
+<ThreeColGridLayout>
+  <HomeBanner slot="banner" />
+  <PostGrid posts={posts} />
+</ThreeColGridLayout>

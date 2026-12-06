@@ -1,0 +1,48 @@
+---
+import Footer from '@/components/shell/Footer.astro';
+import NavigationBar from '@/components/shell/NavigationBar.astro';
+import Sidebar from '@/components/shell/Sidebar.astro';
+import SideCardList from '@/components-pro/side-card/SideCardList.astro';
+import { navLinks } from '@/config/nav';
+import { sidebarLayoutConfig, type SideCardConfig } from '@/config/sidebar';
+import { siteConfig } from '@/config/site';
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title, description } = Astro.props;
+
+const enabled = (cards: SideCardConfig[]) => cards.filter((card) => card.enable);
+const showSidebar = sidebarLayoutConfig.enable;
+const showLeft = showSidebar && sidebarLayoutConfig.position !== 'right';
+const showRight = showSidebar && sidebarLayoutConfig.position !== 'left';
+---
+
+<BaseLayout title={title} description={description}>
+  <NavigationBar siteName={siteConfig.title} links={navLinks} />
+
+  <slot name="banner" />
+
+  <div class="mx-auto grid w-full max-w-6xl gap-4 px-4 py-6 lg:grid-cols-[16rem_minmax(0,1fr)_16rem]">
+    {showLeft && (
+      <Sidebar side="left">
+        <SideCardList cards={enabled(sidebarLayoutConfig.left)} />
+      </Sidebar>
+    )}
+
+    <main class="min-w-0">
+      <slot />
+    </main>
+
+    {showRight && (
+      <Sidebar side="right">
+        <SideCardList cards={enabled(sidebarLayoutConfig.right)} />
+      </Sidebar>
+    )}
+  </div>
+
+  <Footer siteName={siteConfig.title} />
+</BaseLayout>

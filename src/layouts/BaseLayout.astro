@@ -1,0 +1,28 @@
+---
+import '@/design-system/app.css';
+import { buildMeta } from '@/lib/seo/meta';
+import { websiteSchema } from '@/lib/seo/schema';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title, description } = Astro.props;
+const meta = buildMeta({ title, description, path: Astro.url.pathname });
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{meta.title}</title>
+    <meta name="description" content={meta.description} />
+    <link rel="canonical" href={meta.canonical} />
+    <script type="application/ld+json" set:html={JSON.stringify(websiteSchema())} />
+  </head>
+  <body class="min-h-screen bg-neutral-50 text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100">
+    <slot />
+  </body>
+</html>

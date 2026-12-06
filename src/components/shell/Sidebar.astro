@@ -1,0 +1,12 @@
+---
+interface Props {
+  side: 'left' | 'right';
+}
+
+const { side } = Astro.props;
+---
+
+<!-- 侧栏列容器：只提供列与间距，卡片由布局注入，不关心卡片是什么 -->
+<aside class="hidden flex-col gap-4 lg:flex" data-side={side}>
+  <slot />
+</aside>

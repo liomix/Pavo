@@ -1,0 +1,53 @@
+---
+interface NavItem {
+  label: string;
+  href: string;
+  children?: NavItem[];
+}
+
+interface Props {
+  siteName: string;
+  links: NavItem[];
+}
+
+const { siteName, links } = Astro.props;
+const current = Astro.url.pathname;
+const isActive = (href: string) => (href === '/' ? current === '/' : current.startsWith(href));
+---
+
+<!-- 导航栏全部：logo · 桌面导航 · 下拉子菜单。移动端抽屉、吸顶策略在同一文件内续写，不再拆组件 -->
+<header class="sticky top-0 z-50 border-b border-neutral-200/70 bg-neutral-50/85 backdrop-blur dark:border-neutral-800/70 dark:bg-neutral-950/85">
+  <nav class="mx-auto flex h-14 w-full max-w-6xl items-center gap-6 px-4">
+    <a href="/" class="font-semibold tracking-tight">{siteName}</a>
+
+    <ul class="flex items-center gap-5 text-sm">
+      {
+        links.map((link) => (
+          <li class="group relative">
+            <a
+              href={link.href}
+              class:list={['transition-colors hover:text-sky-600', isActive(link.href) && 'text-sky-600']}
+            >
+              {link.label}
+            </a>
+
+            {link.children?.length ? (
+              <ul class="invisible absolute left-0 top-full pt-3 opacity-0 transition group-hover:visible group-hover:opacity-100">
+                {link.children.map((child) => (
+                  <li>
+                    <a
+                      href={child.href}
+                      class="block whitespace-nowrap rounded px-3 py-1.5 text-sm text-neutral-600 hover:bg-neutral-200/60 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                    >
+                      {child.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+</header>

@@ -1,0 +1,24 @@
+---
+import { getSortedPosts } from '@/lib/posts';
+import SideCard from './SideCard.astro';
+
+const posts = await getSortedPosts();
+const counts = new Map<string, number>();
+for (const { data } of posts) {
+  if (data.category) counts.set(data.category, (counts.get(data.category) ?? 0) + 1);
+}
+const categories = [...counts].sort((a, b) => b[1] - a[1]);
+---
+
+<SideCard title="分类">
+  <ul class="space-y-1.5 text-sm">
+    {
+      categories.map(([name, count]) => (
+        <li class="flex items-center justify-between">
+          <span>{name}</span>
+          <span class="text-xs text-neutral-400">{count}</span>
+        </li>
+      ))
+    }
+  </ul>
+</SideCard>

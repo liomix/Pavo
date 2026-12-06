@@ -1,0 +1,35 @@
+---
+import type { SideCardType, SideCardConfig } from '@/config/sidebar';
+import Announcement from './Announcement.astro';
+import Calendar from './Calendar.astro';
+import Categories from './Categories.astro';
+import Profile from './Profile.astro';
+import SideCard from './SideCard.astro';
+import SiteInfo from './SiteInfo.astro';
+import SiteStats from './SiteStats.astro';
+import Tags from './Tags.astro';
+
+interface Props {
+  cards: SideCardConfig[];
+}
+
+const { cards } = Astro.props;
+
+/** type → 卡片组件。加卡片只改这里和 config/sidebar，布局不动 */
+const registry: Record<SideCardType, typeof SideCard> = {
+  profile: Profile,
+  categories: Categories,
+  tags: Tags,
+  stats: SiteStats,
+  announcement: Announcement,
+  calendar: Calendar,
+  siteInfo: SiteInfo,
+};
+---
+
+{
+  cards.map((card) => {
+    const Card = registry[card.type];
+    return Card ? <Card /> : null;
+  })
+}

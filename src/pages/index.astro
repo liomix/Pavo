@@ -1,0 +1,8 @@
+---
+import HomePage from '@/features/home/HomePage.astro';
+import { getSortedPosts } from '@/lib/posts';
+
+const posts = await getSortedPosts();
+---
+
+<HomePage posts={posts} />
