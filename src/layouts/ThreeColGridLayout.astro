@@ -2,10 +2,12 @@
 import Footer from '@/components/shell/Footer.astro';
 import NavigationBar from '@/components/shell/NavigationBar.astro';
 import Sidebar from '@/components/shell/Sidebar.astro';
-import SideCardList from '@/components-pro/side-card/SideCardList.astro';
+import SideCards from '@/components-pro/side-card/_share/SideCards.astro';
+import TabNavigationBar from '@/components-pro/tab-navigation/TabNavigationBar.astro';
 import { navLinks } from '@/config/nav';
 import { sidebarLayoutConfig, type SideCardConfig } from '@/config/sidebar';
 import { siteConfig } from '@/config/site';
+import clsx from 'clsx';
 import BaseLayout from './BaseLayout.astro';
 
 interface Props {
@@ -15,6 +17,9 @@ interface Props {
 
 const { title, description } = Astro.props;
 
+/* 有 hero 的页面（目前只有首页）：导航栏悬浮透明，内容压住 hero 底部 */
+const hasHero = Astro.slots.has('hero');
+
 const enabled = (cards: SideCardConfig[]) => cards.filter((card) => card.enable);
 const showSidebar = sidebarLayoutConfig.enable;
 const showLeft = showSidebar && sidebarLayoutConfig.position !== 'right';
@@ -22,26 +27,41 @@ const showRight = showSidebar && sidebarLayoutConfig.position !== 'left';
 ---
 
 <BaseLayout title={title} description={description}>
-  <NavigationBar siteName={siteConfig.title} links={navLinks} />
+  <NavigationBar siteName={siteConfig.title} links={navLinks} overlay={hasHero} />
 
-  <slot name="banner" />
+  <slot name="hero" />
 
-  <div class="mx-auto grid w-full max-w-6xl gap-4 px-4 py-6 lg:grid-cols-[16rem_minmax(0,1fr)_16rem]">
-    {showLeft && (
-      <Sidebar side="left">
-        <SideCardList cards={enabled(sidebarLayoutConfig.left)} />
-      </Sidebar>
+  <div
+    id="content"
+    class={clsx(
+      'mx-auto grid w-full max-w-(--page-width) gap-4 px-2 pb-12 md:px-4',
+      'lg:grid-cols-[20rem_minmax(0,1fr)_20rem]',
+      hasHero ? 'pt-0' : 'pt-24',
     )}
+    style={hasHero ? 'margin-top: calc(var(--hero-overlap) * -1)' : undefined}
+  >
+    {
+      showLeft && (
+        <Sidebar side="left">
+          <SideCards cards={enabled(sidebarLayoutConfig.left)} />
+        </Sidebar>
+      )
+    }
 
-    <main class="min-w-0">
-      <slot />
-    </main>
+    <div class="min-w-0">
+      <TabNavigationBar />
+      <main class="min-w-0">
+        <slot />
+      </main>
+    </div>
 
-    {showRight && (
-      <Sidebar side="right">
-        <SideCardList cards={enabled(sidebarLayoutConfig.right)} />
-      </Sidebar>
-    )}
+    {
+      showRight && (
+        <Sidebar side="right">
+          <SideCards cards={enabled(sidebarLayoutConfig.right)} />
+        </Sidebar>
+      )
+    }
   </div>
 
   <Footer siteName={siteConfig.title} />

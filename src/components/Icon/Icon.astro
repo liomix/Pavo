@@ -8,12 +8,14 @@ interface Props {
   /** 传了就作为可读名称输出，不传则对辅助技术隐藏 */
   label?: string;
   class?: string;
+  /** 要在 <template> 或 JS 克隆的节点里用时打开：symbol 定义不会进模板，只有内联才自洽 */
+  'is:inline'?: boolean;
 }
 
-const { name, size = 16, label, class: className } = Astro.props;
+const { name, size = 16, label, class: className, 'is:inline': inline = false } = Astro.props;
+// 图标唯一出口：图标数据来自 @iconify-json/lucide，禁止在别处手写 <svg>
 ---
 
-<!-- 图标唯一出口：图标数据来自 @iconify-json/lucide，禁止在别处手写 <svg> -->
 <Iconify
   name={`lucide:${name}`}
   {size}
@@ -21,4 +23,5 @@ const { name, size = 16, label, class: className } = Astro.props;
   title={label}
   role={label ? 'img' : undefined}
   aria-hidden={label ? undefined : 'true'}
+  is:inline={inline}
 />

@@ -1,0 +1,15 @@
+---
+interface Props {
+  value: string;
+  label: string;
+  class?: string;
+}
+
+const { value, label, class: className } = Astro.props;
+---
+
+<!-- 单个数值块：上面数字，下面标签 -->
+<div class:list={['rounded-xl border border-border px-2 py-2 text-center', className]}>
+  <p class="text-base font-semibold leading-tight tabular-nums">{value}</p>
+  <p class="mt-0.5 text-[0.6875rem] text-muted-foreground">{label}</p>
+</div>

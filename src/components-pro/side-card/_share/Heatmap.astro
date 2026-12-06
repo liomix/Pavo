@@ -1,0 +1,103 @@
+---
+interface Props {
+  /** 'YYYY-MM-DD' → 当天数量 */
+  counts: Record<string, number>;
+  /** 显示多少周（列数），默认半年 */
+  weeks?: number;
+  class?: string;
+}
+
+const { counts, weeks = 26, class: className } = Astro.props;
+
+const DAY_MS = 86_400_000;
+
+const dayKey = (date: Date) =>
+  `${date.getFullYear()}-${`${date.getMonth() + 1}`.padStart(2, '0')}-${`${date.getDate()}`.padStart(2, '0')}`;
+
+const today = new Date();
+today.setHours(0, 0, 0, 0);
+
+/* 从 weeks 周之前起步，并把起点对齐到周一，保证每一列都是完整的一周 */
+const start = new Date(today.getTime() - (weeks * 7 - 1) * DAY_MS);
+start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+
+interface Cell {
+  key: string;
+  count: number;
+  level: number;
+}
+
+const columns: Cell[][] = [];
+const cursor = new Date(start);
+let column: Cell[] = [];
+
+while (cursor <= today) {
+  const key = dayKey(cursor);
+  const count = counts[key] ?? 0;
+
+  /* 一天最多 3 篇，超过的按最深一档算，颜色分四档够用了 */
+  column.push({ key, count, level: Math.min(3, count) });
+
+  if (column.length === 7) {
+    columns.push(column);
+    column = [];
+  }
+  cursor.setDate(cursor.getDate() + 1);
+}
+if (column.length > 0) columns.push(column);
+
+/* 月份标签：一列的第一天落在新月份时，在这一列上方标出月份 */
+const monthLabels = columns.map((cells, index) => {
+  const head = cells[0];
+  const previous = columns[index - 1]?.[0];
+  if (!head) return '';
+  return !previous || previous.key.slice(0, 7) !== head.key.slice(0, 7)
+    ? `${Number(head.key.slice(5, 7))}`
+    : '';
+});
+---
+
+<div class:list={['text-[0.6875rem] leading-none text-muted-foreground', className]}>
+  <div
+    class="mb-1 grid"
+    style={`grid-template-columns: repeat(${columns.length}, minmax(0, 1fr)); gap: 3px;`}
+    aria-hidden="true"
+  >
+    {monthLabels.map((label) => <span class="text-center">{label}</span>)}
+  </div>
+
+  <div
+    class="heat-grid grid grid-flow-col"
+    style={`grid-template-rows: repeat(7, auto); grid-auto-columns: minmax(0, 1fr); gap: 3px;`}
+  >
+    {
+      columns.flat().map((cell) => (
+        <span
+          class="heat-cell rounded-[2px]"
+          data-level={cell.level}
+          title={`${cell.key} · ${cell.count} 篇`}
+        />
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  /* 格子自己撑成正方形，整块宽度由列数决定，不再给容器写 aspect-ratio */
+  .heat-cell {
+    aspect-ratio: 1;
+    background: var(--muted);
+  }
+
+  .heat-cell[data-level='1'] {
+    background: color-mix(in oklab, var(--primary) 32%, var(--muted));
+  }
+
+  .heat-cell[data-level='2'] {
+    background: color-mix(in oklab, var(--primary) 62%, var(--muted));
+  }
+
+  .heat-cell[data-level='3'] {
+    background: var(--primary);
+  }
+</style>

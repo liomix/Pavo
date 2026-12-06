@@ -1,4 +1,5 @@
 ---
+import Font from '@/components/Font.astro';
 import '@/design-system/app.css';
 import { buildMeta } from '@/lib/seo/meta';
 import { websiteSchema } from '@/lib/seo/schema';
@@ -20,6 +21,10 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
     <title>{meta.title}</title>
     <meta name="description" content={meta.description} />
     <link rel="canonical" href={meta.canonical} />
+
+    {/* 字体：@font-face + preload 都在组件里，字体 2MB，早一点开始下载 */}
+    <Font />
+
     <script type="application/ld+json" set:html={JSON.stringify(websiteSchema())} />
   </head>
   <body class="min-h-screen bg-background text-foreground">

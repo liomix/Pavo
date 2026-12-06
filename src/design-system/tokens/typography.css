@@ -1,13 +1,15 @@
-/* 字体。中文优先系统字体：不引 Google Fonts（加载不到），也不打包字体文件。
- * 标题走衬线（编辑感），正文走无衬线（可读性），等宽只给代码。 */
+/* 字体。全站唯一字体是 LXGW WenKai Lite（霞鹜文楷·简），@font-face 由 components/Font.astro 声明。
+ * 只有 Regular 一档，粗体交给浏览器合成（合成后的楷体偏厚，正好当标题）。 */
 :root {
   --font-family-sans:
-    'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', system-ui, -apple-system, 'Segoe UI',
-    sans-serif;
-  --font-family-serif:
-    'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'Times New Roman', serif;
-  --font-family-mono:
-    'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+    'LXGW WenKai Lite', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', system-ui,
+    -apple-system, 'Segoe UI', sans-serif;
+  --font-family-serif: var(--font-family-sans);
+
+  /* 等宽不把文楷排在最前：它没有等宽的拉丁字形，代码会错位。
+   * 放在末尾只用来兜住代码块里的中文注释。 */
+  --font-family-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono',
+    'LXGW WenKai Lite', monospace;
 
   --text-body: 1rem;
   --leading-body: 1.75;

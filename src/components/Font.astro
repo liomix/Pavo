@@ -1,0 +1,20 @@
+---
+/** 全站字体：一个组件说清 @font-face 和 preload，不依赖任何构建配置。
+ *  字体放在 public/fonts，走绝对路径；换字体文件时把版本号 +1 就能破缓存。
+ *  字体栈在 design-system/tokens/typography.css，这里只管把字体递到浏览器。 */
+const family = 'LXGW WenKai Lite';
+const src = '/fonts/LXGW-WenKai-Lite-Regular.ttf?v=1';
+---
+
+<link rel="preload" href={src} as="font" type="font/ttf" crossorigin />
+
+<style
+  is:inline
+  set:html={`@font-face {
+  font-family: "${family}";
+  src: url("${src}") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}`}
+/>

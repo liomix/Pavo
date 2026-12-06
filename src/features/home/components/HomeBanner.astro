@@ -1,14 +1,186 @@
 ---
+import Icon from '@/components/Icon/Icon.astro';
 import { bannerConfig } from '@/config/banner';
 
-const { enable, title, subtitle } = bannerConfig;
+const { enable, wallpaper, title, subtitle, typewriter } = bannerConfig;
+const words = subtitle.filter(Boolean);
+const typing = typewriter.enable && words.length > 1;
 ---
 
-{enable && (
-  <section class="flex h-56 items-center justify-center bg-foreground text-background">
-    <div class="px-6 text-center">
-      <h1 class="text-3xl font-bold tracking-tight">{title}</h1>
-      {subtitle[0] && <p class="mt-2 text-sm text-background/70">{subtitle[0]}</p>}
-    </div>
-  </section>
-)}
+{
+  enable && (
+    <section
+      class="hero"
+      data-wallpaper={wallpaper ? 'image' : 'gradient'}
+      style={typing ? `--type-speed:${typewriter.speed}ms;--type-delete:${typewriter.deleteSpeed}ms;--type-pause:${typewriter.pause}ms` : undefined}
+    >
+      {wallpaper && (
+        <img class="hero-wallpaper" src={wallpaper} alt="" aria-hidden="true" fetchpriority="high" />
+      )}
+      <div class="hero-scrim" aria-hidden="true" />
+
+      <div class="hero-inner">
+        <h1 class="hero-title">{title}</h1>
+        {words[0] && (
+          <p class="hero-subtitle">
+            <span data-typewriter={typing ? '' : undefined} data-words={JSON.stringify(words)}>
+              {words[0]}
+            </span>
+            <span class="hero-caret" aria-hidden="true" />
+          </p>
+        )}
+      </div>
+
+      <a href="#content" class="hero-scroll" aria-label="跳到正文">
+        <Icon name="chevron-down" size={22} />
+      </a>
+    </section>
+  )
+}
+
+<style>
+  .hero {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: var(--hero-height);
+    min-height: 30rem;
+    isolation: isolate;
+    color: #fff;
+    overflow: hidden;
+  }
+
+  .hero-wallpaper {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* 没壁纸时用主题色兜底：两团光斑压深底，比纯渐变有层次 */
+  .hero[data-wallpaper='gradient'] {
+    background:
+      radial-gradient(
+        120% 90% at 16% 6%,
+        color-mix(in oklab, var(--primary) 60%, transparent),
+        transparent 62%
+      ),
+      radial-gradient(
+        100% 80% at 88% 24%,
+        color-mix(in oklab, var(--primary) 34%, transparent),
+        transparent 66%
+      ),
+      linear-gradient(160deg, oklch(0.42 0.055 var(--hue)), oklch(0.26 0.03 var(--hue)));
+  }
+
+  /* 两层：上层压暗保证文字可读，下层把底部化进页面底色 */
+  .hero-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(180deg, rgb(0 0 0 / 0.34) 0%, rgb(0 0 0 / 0.12) 38%, rgb(0 0 0 / 0.46) 100%),
+      linear-gradient(180deg, transparent 72%, var(--background) 100%);
+  }
+
+  .hero-inner {
+    padding-inline: 1.5rem;
+    text-align: center;
+  }
+
+  .hero-title {
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-shadow: 0 6px 30px rgb(0 0 0 / 0.45);
+  }
+
+  .hero-subtitle {
+    margin-top: 0.75rem;
+    font-size: clamp(1.05rem, 2vw, 1.5rem);
+    text-shadow: 0 2px 12px rgb(0 0 0 / 0.4);
+    opacity: 0.92;
+  }
+
+  .hero-caret {
+    display: inline-block;
+    width: 2px;
+    height: 1.1em;
+    margin-left: 3px;
+    vertical-align: -0.15em;
+    background: currentColor;
+    animation: blink 1s steps(1, end) infinite;
+  }
+
+  .hero-scroll {
+    position: absolute;
+    bottom: 1.75rem;
+    left: 50%;
+    translate: -50% 0;
+    color: #fff;
+    opacity: 0.72;
+    animation: float 2.6s ease-in-out infinite;
+    transition: opacity 0.2s;
+  }
+
+  .hero-scroll:hover {
+    opacity: 1;
+  }
+
+  @keyframes blink {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes float {
+    50% {
+      translate: -50% 6px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-caret,
+    .hero-scroll {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  const typewriter = document.querySelector<HTMLElement>('[data-typewriter]');
+
+  if (typewriter && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const words: string[] = JSON.parse(typewriter.dataset.words ?? '[]');
+
+    if (words.length > 1) {
+      const style = getComputedStyle(typewriter);
+      const speed = Number.parseFloat(style.getPropertyValue('--type-speed')) || 170;
+      const deleteSpeed = Number.parseFloat(style.getPropertyValue('--type-delete')) || 90;
+      const pause = Number.parseFloat(style.getPropertyValue('--type-pause')) || 2400;
+
+      const run = async () => {
+        for (let round = 0; ; round++) {
+          const word = words[round % words.length] ?? '';
+
+          for (let i = 1; i <= word.length; i++) {
+            typewriter.textContent = word.slice(0, i);
+            await wait(speed);
+          }
+          await wait(pause);
+
+          for (let i = word.length; i >= 0; i--) {
+            typewriter.textContent = word.slice(0, i);
+            await wait(deleteSpeed);
+          }
+        }
+      };
+
+      void run();
+    }
+  }
+</script>

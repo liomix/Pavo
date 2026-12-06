@@ -1,15 +1,19 @@
-/* 毛玻璃材质。real 走 backdrop-filter 真模糊；fake 只靠半透明底 + 边缘高光装出来，零合成开销。
- * 两档共用同一套色值，切档不改组件，只改调用处的 variant。 */
+/* 毛玻璃材质。
+ * 底色直接复用参考站的壁纸透明卡色（--card-bg-transparent），模糊与饱和度取它的导航栏参数。
+ * real = 真模糊；fake = 同一套色但底色更实、不加模糊（当前没有壁纸图，0.6 的白会发灰）。 */
 :root {
-  --glass-blur: 14px;
-  --glass-saturate: 180%;
+  /* 参考站 banner.navbar.blur / panel blur 的默认值 */
+  --glass-blur: 12px;
+  --glass-panel-blur: 20px;
+  --glass-saturate: 1.5;
 
-  /* real：底色更透，模糊负责挡住身后的内容 */
-  --glass-bg: light-dark(rgb(250 250 250 / 0.72), rgb(9 9 11 / 0.62));
-  /* fake：没有模糊兜底，底色要更实一点，否则看着只是「变淡」而非「磨砂」 */
-  --glass-bg-fake: light-dark(rgb(255 255 255 / 0.86), rgb(20 20 22 / 0.82));
+  --glass-bg: var(--card-bg-transparent);
+  --glass-bg-fake: light-dark(
+    rgb(255 255 255 / 0.86),
+    rgb(28 28 28 / 0.84)
+  );
 
-  --glass-border: light-dark(rgb(9 9 11 / 0.08), rgb(255 255 255 / 0.09));
+  --glass-border: var(--line-divider);
   /* 一条 1px 内高光就是「玻璃边」的全部戏法，比加模糊便宜得多 */
-  --glass-highlight: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.06));
+  --glass-highlight: var(--navbar-glass-highlight);
 }

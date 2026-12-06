@@ -1,1 +1,42 @@
-<!-- 封面图：astro:assets 优化 · 懒加载 · 比例裁切 -->
+---
+interface Props {
+  src?: string;
+  /** 只用于生成占位渐变；不输出到 DOM */
+  title: string;
+  class?: string;
+}
+
+const { src, title, class: className } = Astro.props;
+
+/* 没有封面图时，用标题字符和散列出一个稳定色相，同一篇文章每次都是同一个颜色 */
+const hash = [...title].reduce((acc, char) => acc + (char.codePointAt(0) ?? 0), 0);
+const hue = hash % 360;
+const hueAlt = (hue + 28) % 360;
+---
+
+<div
+  class:list={['relative overflow-hidden bg-muted', className]}
+  style={`--hue-a:${hue};--hue-b:${hueAlt}`}
+>
+  {
+    src ? (
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        class="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+      />
+    ) : (
+      <div class="cover-fallback size-full" aria-hidden="true" />
+    )
+  }
+</div>
+
+<style>
+  .cover-fallback {
+    background:
+      radial-gradient(120% 120% at 18% 8%, oklch(0.86 0.09 var(--hue-a) / 0.95), transparent 62%),
+      linear-gradient(135deg, oklch(0.92 0.045 var(--hue-a)), oklch(0.8 0.085 var(--hue-b)));
+  }
+</style>

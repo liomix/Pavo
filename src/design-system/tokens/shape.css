@@ -1,7 +1,17 @@
-/* 形状与尺寸 */
+/* 尺寸与形状：参考站 variables.styl 的圆角 / 间距 / 侧栏宽度三段。
+ * 圆角与阴影的「梯度」放在 app.css 的 @theme 里（那里才能生成 Tailwind 工具类），
+ * 这里只留语义型尺寸。 */
 :root {
-  --radius-base: 0.75rem;
-  --radius-small: 0.5rem;
-  --page-width: 72rem;
-  --shadow-card: 0 1px 2px light-dark(rgb(0 0 0 / 0.04), rgb(0 0 0 / 0.4));
+  /* 卡片圆角：参考站叫 --radius-large，数值等同圆角梯度的 2xl（1rem） */
+  --radius-large: 1rem;
+
+  --page-width: 100rem;
+
+  /* 首屏 hero：高度，以及内容列压住它的量（让卡片骑在渐变上） */
+  --hero-height: 100vh;
+  --hero-overlap: 3.5rem;
+
+  /* 侧栏列宽：参考站 tablet / desktop 两档 */
+  --sidebar-width-md: 280px;
+  --sidebar-width-xl: 320px;
 }

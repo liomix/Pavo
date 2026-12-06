@@ -1,15 +1,30 @@
-/* 动效。时长收敛成三档，减少动画偏好下一律归零 */
+/* 动效：参考站 variables.styl 的时长 / 延迟两段（缓动梯度在 app.css 的 @theme）。
+ * 「减少动画」偏好下一律归零，组件不需要各自再写 media query。 */
 :root {
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration-fast: 120ms;
-  --duration-base: 200ms;
-  --duration-slow: 320ms;
+  --duration-fast: 100ms;
+  --duration-normal: 150ms;
+  --duration-medium: 200ms;
+  --duration-slow: 250ms;
+  --duration-slower: 300ms;
+
+  --delay-none: 0ms;
+  --delay-short: 30ms;
+  --delay-medium: 60ms;
+  --delay-long: 90ms;
+  --delay-longer: 120ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-fast: 0ms;
-    --duration-base: 0ms;
+    --duration-normal: 0ms;
+    --duration-medium: 0ms;
     --duration-slow: 0ms;
+    --duration-slower: 0ms;
+
+    --delay-short: 0ms;
+    --delay-medium: 0ms;
+    --delay-long: 0ms;
+    --delay-longer: 0ms;
   }
 }

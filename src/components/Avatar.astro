@@ -1,0 +1,142 @@
+---
+/** 头像：静态图、动图、视频，一个组件全包。
+ *
+ *  - 动图（gif / apng / 动态 webp、avif）直出原文件。绝不过 Astro 的图片管线 ——
+ *    它会重新编码，动图只剩第一帧。
+ *  - 视频（mp4 / webm / mov / m4v / ogv）静音循环，poster 补首帧。
+ *  - 没给 src、或资源加载失败，都退回首字占位，不会出现破图。
+ */
+interface Props {
+  /** public 路径（'/images/me.gif'）或远程 URL */
+  src?: string;
+  /** 旁边已经写了名字就留空，避免读屏念两遍 */
+  alt?: string;
+  /** 直径，px */
+  size?: number;
+  /** 平台属性透传：首屏可见时用 'eager'，其余保持 'lazy' */
+  loading?: 'lazy' | 'eager';
+  fetchpriority?: 'high' | 'low' | 'auto';
+  /** 动图与视频是否播放；给 false 且配了 poster 时只显示首帧 */
+  animate?: boolean;
+  /** 视频首帧封面 */
+  poster?: string;
+  /** 占位字，默认取 alt 首字 */
+  fallbackText?: string;
+  class?: string;
+}
+
+const {
+  src,
+  alt = '',
+  size = 40,
+  loading = 'lazy',
+  fetchpriority = 'auto',
+  animate = true,
+  poster,
+  fallbackText,
+  class: className,
+} = Astro.props;
+
+const VIDEO_FILE_PATTERN = /\.(mp4|webm|mov|m4v|ogv)(?:[?#]|$)/i;
+
+/* 一个判别式决定走哪条渲染，模板里不用反复判 src && !isVideo */
+const mediaType = !src ? 'none' : VIDEO_FILE_PATTERN.test(src) ? 'video' : 'image';
+
+/* 要静态帧又给了封面：用图代替视频，省掉一次解码 */
+const stillImage = mediaType === 'video' && !animate ? poster : undefined;
+const fallbackCharacter = (fallbackText ?? alt).trim().slice(0, 1) || '?';
+---
+
+<span
+  class:list={[
+    'relative inline-grid shrink-0 place-items-center overflow-hidden rounded-full bg-primary-soft text-primary-ink',
+    className,
+  ]}
+  style={`--avatar-size:${size}px;--avatar-fallback-size:${Math.round(size * 0.42)}px`}
+  data-avatar
+  data-fallback={fallbackCharacter}
+>
+  {mediaType === 'none' && <span aria-hidden="true" class="avatar-fallback">{fallbackCharacter}</span>}
+
+  {
+    (mediaType === 'image' || stillImage) && (
+      <img
+        src={stillImage ?? src}
+        alt={alt}
+        loading={loading}
+        fetchpriority={fetchpriority}
+        decoding="async"
+        class="size-full object-cover"
+      />
+    )
+  }
+
+  {
+    mediaType === 'video' && !stillImage && (
+      <video
+        class="size-full object-cover"
+        src={src}
+        poster={poster}
+        muted
+        loop
+        playsinline
+        autoplay={animate}
+        preload={animate ? 'auto' : 'metadata'}
+        disablepictureinpicture
+        aria-label={alt || undefined}
+        role={alt ? 'img' : undefined}
+      />
+    )
+  }
+</span>
+
+<style>
+  [data-avatar] {
+    width: var(--avatar-size);
+    height: var(--avatar-size);
+  }
+
+  /* 首字占位与加载失败的兜底字同一号，两条路径长得一样 */
+  .avatar-fallback,
+  [data-avatar]::after {
+    font-size: var(--avatar-fallback-size);
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  [data-avatar]::after {
+    content: '';
+  }
+
+  /* 资源挂了：藏掉残骸，用首字顶上，不必在模板里预渲染两份占位 */
+  [data-avatar][data-failed] > img,
+  [data-avatar][data-failed] > video {
+    display: none;
+  }
+
+  [data-avatar][data-failed]::after {
+    content: attr(data-fallback);
+  }
+</style>
+
+<script>
+  /* 图片和视频的 error 不冒泡，只能在捕获阶段捞 */
+  document.addEventListener(
+    'error',
+    (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLImageElement || target instanceof HTMLVideoElement)) return;
+      target.closest<HTMLElement>('[data-avatar]')?.setAttribute('data-failed', '');
+    },
+    true,
+  );
+
+  /* 系统开了「减少动画」就别让视频自己跑。停在 0.001s 而不是 0s：0s 在部分浏览器会闪黑帧 */
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const video of document.querySelectorAll<HTMLVideoElement>('[data-avatar] video')) {
+      video.autoplay = false;
+      video.pause();
+      video.currentTime = 0.001;
+    }
+  }
+</script>

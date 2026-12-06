@@ -1,11 +1,4 @@
-export type SideCardType =
-  | 'profile'
-  | 'categories'
-  | 'tags'
-  | 'stats'
-  | 'announcement'
-  | 'calendar'
-  | 'siteInfo';
+export type SideCardType = 'profile' | 'siteInfo' | 'notice' | 'dynamic';
 
 export interface SideCardConfig {
   type: SideCardType;
@@ -27,10 +20,10 @@ export const sidebarLayoutConfig: SidebarLayoutConfig = {
   position: 'both',
   left: [
     { type: 'profile', enable: true, position: 'top' },
-    { type: 'categories', enable: true, position: 'sticky' },
+    { type: 'siteInfo', enable: true, position: 'sticky' },
   ],
   right: [
-    { type: 'tags', enable: true, position: 'top' },
-    { type: 'stats', enable: true, position: 'sticky' },
+    { type: 'notice', enable: true, position: 'top' },
+    { type: 'dynamic', enable: true, position: 'sticky' },
   ],
 };

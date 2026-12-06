@@ -1,27 +1,93 @@
-/* 语义色。组件里只出现语义名，不写裸色值。
- * 亮暗用 light-dark() 一处声明搞定，手动切换只改 color-scheme。 */
+/* 色板：整份对照参考项目 `shared/styles/variables.styl` 移植，命名保持一致，
+ * 以后搬它的组件时变量名能一一对上。
+ * 唯一改写：参考站用 :root / :root.dark 两套声明，这里合并成 light-dark()，
+ * 切换主题仍然只改 color-scheme。
+ * 色相旋钮是 --hue：大面积底色固定中性（chroma 0），只有主色族跟色相走。 */
 :root {
   color-scheme: light dark;
 
-  --background: light-dark(#fafafa, #09090b);
-  --foreground: light-dark(#09090b, #fafafa);
+  --hue: 165;
 
-  --card: light-dark(#ffffff, #141416);
-  --card-foreground: light-dark(#09090b, #fafafa);
+  /* ── 页面与卡片 ───────────────────────────── */
+  --page-bg: light-dark(oklch(0.95 0 0), oklch(0.16 0 0));
+  --card-bg: light-dark(oklch(1 0 0), oklch(0.23 0 0));
+  /* 壁纸透明模式下卡片的透明度，参考站由设置面板写这个变量 */
+  --card-transparent-opacity: 0.6;
+  --card-bg-transparent: light-dark(
+    rgb(255 255 255 / var(--card-transparent-opacity)),
+    rgb(23 23 23 / var(--card-transparent-opacity))
+  );
+  --panel-bg-transparent: var(--card-bg-transparent);
+  --float-panel-bg: light-dark(oklch(1 0 0), oklch(0.19 0 0));
 
-  --muted: light-dark(#f4f4f5, #1c1c1f);
-  --muted-foreground: light-dark(#52525b, #a1a1aa);
+  /* ── 文字 ─────────────────────────────────── */
+  --deep-text: light-dark(oklch(0.25 0.02 var(--hue)), oklch(0.93 0 0));
+  --content-meta: light-dark(rgb(0 0 0 / 0.7), rgb(255 255 255 / 0.6));
+  --title-active: light-dark(oklch(0.6 0.1 var(--hue)), oklch(0.75 0.1 var(--hue)));
 
-  --border: light-dark(#e4e4e7, #27272a);
+  /* ── 主色与按钮 ───────────────────────────── */
+  --primary: light-dark(oklch(0.7 0.14 var(--hue)), oklch(0.75 0.14 var(--hue)));
+  --primary-contrast: light-dark(oklch(0.99 0 0), oklch(0.16 0 0));
+  /* 主题色正文：要过 4.5:1，所以比 --primary 深一档 */
+  --btn-content: light-dark(oklch(0.55 0.12 var(--hue)), oklch(0.75 0.1 var(--hue)));
 
-  --primary: light-dark(#18181b, #fafafa);
-  --primary-foreground: light-dark(#fafafa, #09090b);
+  --btn-regular-bg: light-dark(oklch(0.95 0.025 var(--hue)), oklch(0.33 0.035 var(--hue)));
+  --btn-regular-bg-hover: light-dark(oklch(0.9 0.05 var(--hue)), oklch(0.38 0.04 var(--hue)));
+  --btn-regular-bg-active: light-dark(oklch(0.85 0.08 var(--hue)), oklch(0.43 0.045 var(--hue)));
 
-  /* accent 用于文字时必须过 4.5:1，所以亮色取 700 级、暗色取 300 级 */
-  --accent: light-dark(#be185d, #f9a8d4);
-  --accent-soft: light-dark(#fce7f3, #3f1226);
+  --btn-plain-bg-hover: light-dark(oklch(0.95 0.025 var(--hue)), oklch(0.3 0.035 var(--hue)));
+  --btn-plain-bg-active: light-dark(oklch(0.98 0.01 var(--hue)), oklch(0.27 0.025 var(--hue)));
 
-  --ring: light-dark(#18181b, #fafafa);
+  --btn-card-bg-hover: light-dark(oklch(0.98 0.005 var(--hue)), oklch(0.3 0.03 var(--hue)));
+  --btn-card-bg-active: light-dark(oklch(0.9 0.03 var(--hue)), oklch(0.35 0.035 var(--hue)));
+
+  --enter-btn-bg: var(--btn-regular-bg);
+  --enter-btn-bg-hover: var(--btn-regular-bg-hover);
+  --enter-btn-bg-active: var(--btn-regular-bg-active);
+
+  /* ── 线与分隔 ─────────────────────────────── */
+  --line-divider: light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.08));
+  --line-color: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.1));
+  --meta-divider: light-dark(rgb(0 0 0 / 0.2), rgb(255 255 255 / 0.2));
+
+  /* ── 代码与内联 ───────────────────────────── */
+  --inline-code-bg: var(--btn-regular-bg);
+  --inline-code-color: var(--btn-content);
+  --codeblock-bg: oklch(0.17 0 0);
+  --codeblock-topbar-bg: light-dark(oklch(0.3 0 0), oklch(0.12 0 0));
+  --license-block-bg: light-dark(rgb(0 0 0 / 0.03), oklch(0.17 0 0));
+
+  /* ── 其它面 ───────────────────────────────── */
+  --muted: light-dark(oklch(0.93 0 0), oklch(0.25 0 0));
+  --selection-bg: light-dark(oklch(0.9 0.05 var(--hue)), oklch(0.4 0.08 var(--hue)));
+
+  /* ── 链接下划线 ───────────────────────────── */
+  --link-underline: light-dark(oklch(0.93 0.04 var(--hue)), oklch(0.4 0.08 var(--hue)));
+  --link-hover: light-dark(oklch(0.95 0.025 var(--hue)), oklch(0.4 0.08 var(--hue)));
+  --link-active: light-dark(oklch(0.9 0.05 var(--hue)), oklch(0.35 0.07 var(--hue)));
+
+  /* ── 导航栏玻璃边 ─────────────────────────── */
+  --navbar-glass-highlight: light-dark(rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.06));
+  --navbar-glass-hairline: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.1));
+
+  /* ── 滚动条 ───────────────────────────────── */
+  --scrollbar-bg: light-dark(rgb(0 0 0 / 0.4), rgb(255 255 255 / 0.4));
+  --scrollbar-bg-hover: light-dark(rgb(0 0 0 / 0.5), rgb(255 255 255 / 0.5));
+  --scrollbar-bg-active: light-dark(rgb(0 0 0 / 0.6), rgb(255 255 255 / 0.6));
+
+  /* ── 目录 ─────────────────────────────────── */
+  --toc-badge-bg: light-dark(oklch(0.9 0.045 var(--hue)), var(--btn-regular-bg));
+  --toc-btn-hover: light-dark(oklch(0.92 0.05 var(--hue)), oklch(0.28 0.04 var(--hue)));
+  --toc-btn-active: light-dark(oklch(0.9 0.06 var(--hue)), oklch(0.32 0.05 var(--hue)));
+  --toc-indicator-bg: light-dark(oklch(0.92 0.015 var(--hue)), oklch(0.28 0.04 var(--hue)));
+  --toc-item-active: light-dark(oklch(0.7 0.13 var(--hue)), oklch(0.35 0.07 var(--hue)));
+
+  /* ── 提示块（admonitions） ────────────────── */
+  --admonitions-color-tip: light-dark(oklch(0.7 0.14 180), oklch(0.75 0.14 180));
+  --admonitions-color-note: light-dark(oklch(0.7 0.14 250), oklch(0.75 0.14 250));
+  --admonitions-color-important: light-dark(oklch(0.7 0.14 310), oklch(0.75 0.14 310));
+  --admonitions-color-warning: light-dark(oklch(0.7 0.14 60), oklch(0.75 0.14 60));
+  --admonitions-color-caution: light-dark(oklch(0.6 0.2 25), oklch(0.65 0.2 25));
 }
 
 :root[data-theme='light'] {

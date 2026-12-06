@@ -1,5 +1,4 @@
 ---
-import Glass from '@/components/Glass.astro';
 import Icon from '@/components/Icon/Icon.astro';
 
 interface NavItem {
@@ -11,41 +10,34 @@ interface NavItem {
 interface Props {
   siteName: string;
   links: NavItem[];
+  /** 首页有 hero 时传 true：页面顶部悬浮透明，滚过 hero 后玻璃化 */
+  overlay?: boolean;
 }
 
-const { siteName, links } = Astro.props;
+const { siteName, links, overlay = false } = Astro.props;
 const current = Astro.url.pathname;
 const isActive = (href: string) => (href === '/' ? current === '/' : current.startsWith(href));
 ---
 
-<!-- 导航栏全部：logo · 桌面导航 · 下拉子菜单。移动端抽屉、吸顶策略在同一文件内续写，不再拆组件 -->
-<Glass as="header" variant="real" border="bottom" class="sticky top-0 z-50">
-  <nav class="mx-auto flex h-14 w-full max-w-6xl items-center gap-6 px-4">
-    <a href="/" class="font-semibold tracking-tight">{siteName}</a>
+<!-- 导航栏全部：logo · 居中菜单 · 下拉子菜单。移动端抽屉另开文件，不在这里堆 -->
+<header class="nav" data-navbar data-overlay={overlay ? '' : undefined}>
+  <div class="nav-card">
+    <a href="/" class="nav-brand">{siteName}</a>
 
-    <ul class="flex items-center gap-5 text-sm">
+    <ul class="nav-menu">
       {
         links.map((link) => (
-          <li class="group relative">
-            <a
-              href={link.href}
-              class:list={[
-                'inline-flex items-center gap-1 transition-colors duration-200 hover:text-accent',
-                isActive(link.href) && 'text-accent',
-              ]}
-            >
+          <li class="nav-item">
+            <a href={link.href} class:list={['nav-link', isActive(link.href) && 'is-active']}>
               {link.label}
-              {link.children?.length ? <Icon name="chevron-down" size={12} class="opacity-60" /> : null}
+              {link.children?.length ? <Icon name="chevron-down" size={12} /> : null}
             </a>
 
             {link.children?.length ? (
-              <ul class="invisible absolute left-0 top-full pt-3 opacity-0 transition group-hover:visible group-hover:opacity-100">
+              <ul class="nav-dropdown">
                 {link.children.map((child) => (
                   <li>
-                    <a
-                      href={child.href}
-                      class="block whitespace-nowrap rounded-sm px-3 py-1.5 text-sm text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground"
-                    >
+                    <a href={child.href} class="nav-dropdown-link">
                       {child.label}
                     </a>
                   </li>
@@ -56,5 +48,176 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
         ))
       }
     </ul>
-  </nav>
-</Glass>
+  </div>
+</header>
+
+<style>
+  .nav {
+    position: fixed;
+    inset-inline: 0;
+    top: 0;
+    z-index: 50;
+    padding-inline: 0.5rem;
+  }
+
+  /* 与内容列同一个内边距，卡片左右边缘才对得齐 */
+  @media (min-width: 48rem) {
+    .nav {
+      padding-inline: 1rem;
+    }
+  }
+
+  .nav-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 1.25rem;
+    max-width: var(--page-width);
+    height: 3.5rem;
+    margin: 0.75rem auto 0;
+    padding-inline: 1.25rem;
+    border-radius: var(--radius-large);
+    color: var(--foreground);
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    box-shadow:
+      inset 0 1px 0 var(--glass-highlight),
+      0 0 0 1px var(--glass-border);
+    transition:
+      background-color 0.25s ease,
+      color 0.25s ease,
+      box-shadow 0.25s ease;
+  }
+
+  /* 桌面端三列，菜单真正居中；第三列留给后续的搜索/设置按钮 */
+  @media (min-width: 64rem) {
+    .nav-card {
+      grid-template-columns: 1fr auto 1fr;
+    }
+  }
+
+  .nav-brand {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    white-space: nowrap;
+  }
+
+  .nav-menu {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 1rem;
+    font-size: 0.875rem;
+  }
+
+  @media (min-width: 64rem) {
+    .nav-menu {
+      justify-content: center;
+      gap: 1.75rem;
+    }
+  }
+
+  .nav-item {
+    position: relative;
+  }
+
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding-block: 0.35rem;
+    color: inherit;
+    white-space: nowrap;
+    opacity: 0.78;
+    transition:
+      color 0.2s ease,
+      opacity 0.2s ease;
+  }
+
+  .nav-link:hover,
+  .nav-link.is-active {
+    color: var(--primary-ink);
+    opacity: 1;
+  }
+
+  /* 下拉：不透明玻璃底 + 主题前景色，不受导航栏透明态影响 */
+  .nav-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    display: grid;
+    min-width: 9rem;
+    padding: 0.35rem;
+    border-radius: var(--radius-large);
+    background: var(--card);
+    color: var(--foreground);
+    box-shadow: var(--shadow-xl);
+    opacity: 0;
+    visibility: hidden;
+    translate: -50% 0.4rem;
+    transition:
+      opacity 0.18s ease,
+      translate 0.18s ease,
+      visibility 0.18s;
+  }
+
+  .nav-item:hover .nav-dropdown,
+  .nav-item:focus-within .nav-dropdown {
+    opacity: 1;
+    visibility: visible;
+    translate: -50% 0;
+  }
+
+  .nav-dropdown-link {
+    display: block;
+    padding: 0.45rem 0.7rem;
+    border-radius: var(--radius-xl);
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+    white-space: nowrap;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .nav-dropdown-link:hover {
+    background: var(--primary-soft);
+    color: var(--primary-ink);
+  }
+
+  /* 悬浮在 hero 上且还没滚过首屏：完全透明 + 反白，让壁纸完整露出来 */
+  .nav[data-overlay]:not([data-scrolled]) .nav-card {
+    background: transparent;
+    color: #fff;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .nav[data-overlay]:not([data-scrolled]) .nav-link:hover,
+  .nav[data-overlay]:not([data-scrolled]) .nav-link.is-active {
+    color: #fff;
+  }
+
+  .nav[data-overlay]:not([data-scrolled]) .nav-brand {
+    text-shadow: 0 2px 12px rgb(0 0 0 / 0.35);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-dropdown {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const nav = document.querySelector<HTMLElement>('[data-navbar]');
+
+  if (nav) {
+    const sync = () => nav.toggleAttribute('data-scrolled', window.scrollY > 12);
+    sync();
+    window.addEventListener('scroll', sync, { passive: true });
+  }
+</script>

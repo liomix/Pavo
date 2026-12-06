@@ -1,0 +1,20 @@
+/* 阴影、模糊、层级：参考站 variables.styl 的三段。
+ * 阴影 / 模糊的「梯度」在 app.css 的 @theme 里定义（那里才能生成 Tailwind 工具类），
+ * 这里只留语义型与浮层层级。 */
+:root {
+  --shadow-navbar: light-dark(0 4px 16px rgb(0 0 0 / 0.1), 0 4px 16px rgb(0 0 0 / 0.2));
+  --shadow-button: light-dark(0 4px 12px rgb(0 0 0 / 0.15), 0 4px 12px rgb(255 255 255 / 0.1));
+
+  /* 浮层层级：只登记「跨组件互相遮挡」的那几层 */
+  --z-dropdown: 1000;
+  --z-sticky: 1020;
+  --z-fixed: 1030;
+  --z-modal-backdrop: 1040;
+  --z-modal: 1050;
+  --z-popover: 1060;
+  --z-tooltip: 1070;
+  --z-toast: 1080;
+  --z-navbar: 20;
+  --z-banner: 10;
+  --z-content: 30;
+}

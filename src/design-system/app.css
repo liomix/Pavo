@@ -1,33 +1,86 @@
 /* 唯一 CSS 入口：Tailwind + 设计令牌 + 基础样式。
- * 令牌在 ./tokens/，经下面的 @theme 映射成 Tailwind 类名（bg-background / text-accent …）。 */
+ *
+ * 分工（避免同名变量自引用，@theme 的键本身就是 :root 变量）：
+ *   tokens/*  —— 语义变量：色板、时长、层级、尺寸；命名照参考项目的 variables.styl；
+ *   @theme    —— 把语义变量映射成 Tailwind 类名，并定义需要「梯度」的属性（圆角/间距/阴影/模糊/缓动）。
+ * 组件只写 bg-card / text-primary-ink 这类语义类名，不出现裸色值。 */
 @import 'tailwindcss';
 @import './tokens/index.css';
 
-@theme {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
+/* static：把所有令牌无条件写进产物。
+ * 默认的 @theme 会按用量裁剪变量，组件里直接写 var(--ease-standard) 就会拿到 undefined —— 设计系统不该有这种暗坑。 */
+@theme static {
+  /* ── 颜色：左 = Tailwind 类名，右 = 参考项目的令牌 ── */
+  --color-background: var(--page-bg);
+  --color-foreground: var(--deep-text);
+
+  --color-card: var(--card-bg);
+  --color-card-foreground: var(--deep-text);
+
   --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-border: var(--border);
+  --color-muted-foreground: var(--content-meta);
+
+  --color-border: var(--line-divider);
+
   --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-accent: var(--accent);
-  --color-accent-soft: var(--accent-soft);
-  --color-ring: var(--ring);
+  --color-primary-foreground: var(--primary-contrast);
+  /* 主题色浅底：按钮 / 胶囊 / 选中态 */
+  --color-primary-soft: var(--btn-regular-bg);
+  --color-primary-soft-hover: var(--btn-regular-bg-hover);
+  /* 主题色正文：过 4.5:1 的那一档 */
+  --color-primary-ink: var(--btn-content);
+  --color-ring: var(--primary);
 
   --color-glass: var(--glass-bg);
   --color-glass-fake: var(--glass-bg-fake);
   --color-glass-edge: var(--glass-border);
   --shadow-glass-inset: inset 0 1px 0 var(--glass-highlight);
 
+  /* ── 字体 ── */
   --font-sans: var(--font-family-sans);
   --font-serif: var(--font-family-serif);
   --font-mono: var(--font-family-mono);
 
-  --radius-lg: var(--radius-base);
-  --radius-sm: var(--radius-small);
+  /* ── 圆角梯度：照搬参考站（sm .25 · md .375 · lg .5 · xl .75 · 2xl 1 · 3xl 1.5）── */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
+  --radius-full: 9999px;
+
+  /* ── 间距梯度：沿用参考站命名，可写 p-md / gap-lg ── */
+  --spacing-xs: 0.25rem;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 0.75rem;
+  --spacing-lg: 1rem;
+  --spacing-xl: 1.25rem;
+  --spacing-2xl: 1.5rem;
+  --spacing-3xl: 2rem;
+  --spacing-4xl: 2.5rem;
+  --spacing-5xl: 3rem;
+
+  /* ── 阴影梯度 ── */
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px rgb(0 0 0 / 0.1);
+  --shadow-2xl: 0 25px 50px rgb(0 0 0 / 0.25);
+
+  /* ── 模糊梯度 ── */
+  --blur-sm: 4px;
+  --blur-md: 8px;
+  --blur-lg: 12px;
+  --blur-xl: 16px;
+  --blur-2xl: 20px;
+  --blur-3xl: 24px;
+
+  /* ── 缓动梯度 ── */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-decelerate: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-accelerate: cubic-bezier(0.55, 0.055, 0.675, 0.19);
+  --ease-sharp: cubic-bezier(0.4, 0, 0.6, 1);
 }
 
 @layer base {
@@ -41,11 +94,12 @@
 
   html {
     -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
   }
 
   body {
-    background: var(--background);
-    color: var(--foreground);
+    background: var(--page-bg);
+    color: var(--deep-text);
     font-family: var(--font-family-sans);
     font-size: var(--text-body);
     line-height: var(--leading-body);
@@ -54,19 +108,19 @@
 
   h1,
   h2,
-  h3 {
-    font-family: var(--font-family-serif);
+  h3,
+  h4 {
     letter-spacing: var(--tracking-tight);
     line-height: 1.35;
   }
 
   ::selection {
-    background: var(--accent-soft);
-    color: var(--foreground);
+    background: var(--selection-bg);
+    color: var(--deep-text);
   }
 
   :focus-visible {
-    outline: 2px solid var(--ring);
+    outline: 2px solid var(--primary);
     outline-offset: 2px;
   }
 
