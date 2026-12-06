@@ -1,0 +1,3 @@
+/* 唯一 CSS 入口：Tailwind + 设计令牌 + 基础样式。
+ * 令牌在 ./tokens/，经 @theme 映射为 Tailwind 语义色 / 字号 / 间距。 */
+@import 'tailwindcss';
