@@ -1,0 +1,24 @@
+---
+import { Icon as Iconify } from 'astro-icon/components';
+import type { IconName } from './icons';
+
+interface Props {
+  name: IconName;
+  size?: number;
+  /** 传了就作为可读名称输出，不传则对辅助技术隐藏 */
+  label?: string;
+  class?: string;
+}
+
+const { name, size = 16, label, class: className } = Astro.props;
+---
+
+<!-- 图标唯一出口：图标数据来自 @iconify-json/lucide，禁止在别处手写 <svg> -->
+<Iconify
+  name={`lucide:${name}`}
+  {size}
+  class={className}
+  title={label}
+  role={label ? 'img' : undefined}
+  aria-hidden={label ? undefined : 'true'}
+/>

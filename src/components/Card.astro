@@ -1,0 +1,30 @@
+---
+import Glass from '@/components/Glass.astro';
+import clsx from 'clsx';
+
+interface Props {
+  as?: 'div' | 'article' | 'section' | 'li';
+  padding?: 'none' | 'sm' | 'md';
+  /** 可点击的卡片才开，hover 只改描边不改布局 */
+  interactive?: boolean;
+  class?: string;
+}
+
+const { as = 'div', padding = 'md', interactive = false, class: className } = Astro.props;
+
+const paddingClass = { none: '', sm: 'p-3', md: 'p-4' }[padding];
+---
+
+<!-- 卡片 = 假毛玻璃 + 圆角 + 内边距；材质在 Glass，内容一律走 slot -->
+<Glass
+  as={as}
+  variant="fake"
+  class={clsx(
+    'rounded-lg text-card-foreground',
+    paddingClass,
+    interactive && 'transition-colors duration-200 hover:border-accent/40',
+    className,
+  )}
+>
+  <slot />
+</Glass>

@@ -1,0 +1,15 @@
+/* 字体。中文优先系统字体：不引 Google Fonts（加载不到），也不打包字体文件。
+ * 标题走衬线（编辑感），正文走无衬线（可读性），等宽只给代码。 */
+:root {
+  --font-family-sans:
+    'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
+  --font-family-serif:
+    'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'Times New Roman', serif;
+  --font-family-mono:
+    'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+
+  --text-body: 1rem;
+  --leading-body: 1.75;
+  --tracking-tight: -0.01em;
+}

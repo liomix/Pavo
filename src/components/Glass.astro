@@ -1,0 +1,28 @@
+---
+interface Props {
+  /** real = backdrop-filter 真模糊（身后得有内容滚过才看得出）；fake = 半透明底 + 边缘高光 */
+  variant?: 'real' | 'fake';
+  /** all 四边描边（卡片）· bottom 仅底边（吸顶栏）· none */
+  border?: 'all' | 'bottom' | 'none';
+  as?: 'div' | 'article' | 'section' | 'li' | 'header' | 'nav' | 'aside';
+  class?: string;
+}
+
+const { variant = 'fake', border = 'all', as: Tag = 'div', class: className } = Astro.props;
+
+const variantClass = {
+  real: 'bg-glass backdrop-blur-(--glass-blur) backdrop-saturate-(--glass-saturate)',
+  fake: 'bg-glass-fake shadow-glass-inset',
+}[variant];
+
+const borderClass = {
+  all: 'border border-glass-edge',
+  bottom: 'border-b border-glass-edge',
+  none: '',
+}[border];
+---
+
+<!-- 毛玻璃底座：只管材质与描边，圆角 / 内边距 / 定位一律由调用方给 -->
+<Tag class:list={[variantClass, borderClass, className]}>
+  <slot />
+</Tag>

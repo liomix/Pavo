@@ -5,10 +5,10 @@ const { enable, title, subtitle } = bannerConfig;
 ---
 
 {enable && (
-  <section class="flex h-56 items-center justify-center bg-neutral-900 text-white">
+  <section class="flex h-56 items-center justify-center bg-foreground text-background">
     <div class="px-6 text-center">
       <h1 class="text-3xl font-bold tracking-tight">{title}</h1>
-      {subtitle[0] && <p class="mt-2 text-sm text-neutral-300">{subtitle[0]}</p>}
+      {subtitle[0] && <p class="mt-2 text-sm text-background/70">{subtitle[0]}</p>}
     </div>
   </section>
 )}

@@ -16,7 +16,7 @@ const categories = [...counts].sort((a, b) => b[1] - a[1]);
       categories.map(([name, count]) => (
         <li class="flex items-center justify-between">
           <span>{name}</span>
-          <span class="text-xs text-neutral-400">{count}</span>
+          <span class="text-xs text-muted-foreground">{count}</span>
         </li>
       ))
     }

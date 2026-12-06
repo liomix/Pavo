@@ -1,6 +1,34 @@
 /* 唯一 CSS 入口：Tailwind + 设计令牌 + 基础样式。
- * 令牌在 ./tokens/，经 @theme 映射为 Tailwind 语义色 / 字号 / 间距。 */
+ * 令牌在 ./tokens/，经下面的 @theme 映射成 Tailwind 类名（bg-background / text-accent …）。 */
 @import 'tailwindcss';
+@import './tokens/index.css';
+
+@theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-ring: var(--ring);
+
+  --color-glass: var(--glass-bg);
+  --color-glass-fake: var(--glass-bg-fake);
+  --color-glass-edge: var(--glass-border);
+  --shadow-glass-inset: inset 0 1px 0 var(--glass-highlight);
+
+  --font-sans: var(--font-family-sans);
+  --font-serif: var(--font-family-serif);
+  --font-mono: var(--font-family-mono);
+
+  --radius-lg: var(--radius-base);
+  --radius-sm: var(--radius-small);
+}
 
 @layer base {
   /* 最高指示：所有页面与组件默认隐藏滚动条 UI */
@@ -9,5 +37,41 @@
   }
   *::-webkit-scrollbar {
     display: none;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-family-sans);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-family-serif);
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.35;
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--foreground);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  a,
+  button {
+    cursor: pointer;
   }
 }

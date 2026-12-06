@@ -1,0 +1,33 @@
+/* 语义色。组件里只出现语义名，不写裸色值。
+ * 亮暗用 light-dark() 一处声明搞定，手动切换只改 color-scheme。 */
+:root {
+  color-scheme: light dark;
+
+  --background: light-dark(#fafafa, #09090b);
+  --foreground: light-dark(#09090b, #fafafa);
+
+  --card: light-dark(#ffffff, #141416);
+  --card-foreground: light-dark(#09090b, #fafafa);
+
+  --muted: light-dark(#f4f4f5, #1c1c1f);
+  --muted-foreground: light-dark(#52525b, #a1a1aa);
+
+  --border: light-dark(#e4e4e7, #27272a);
+
+  --primary: light-dark(#18181b, #fafafa);
+  --primary-foreground: light-dark(#fafafa, #09090b);
+
+  /* accent 用于文字时必须过 4.5:1，所以亮色取 700 级、暗色取 300 级 */
+  --accent: light-dark(#be185d, #f9a8d4);
+  --accent-soft: light-dark(#fce7f3, #3f1226);
+
+  --ring: light-dark(#18181b, #fafafa);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}

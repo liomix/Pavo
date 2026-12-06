@@ -1,4 +1,6 @@
 ---
+import Card from '@/components/Card.astro';
+
 interface Props {
   title?: string;
 }
@@ -6,8 +8,8 @@ interface Props {
 const { title } = Astro.props;
 ---
 
-<!-- 侧栏卡片统一外壳：标题栏 + 内边距，卡片内容走 slot -->
-<section class="rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
-  {title && <h2 class="mb-3 text-xs font-medium tracking-wide text-neutral-500">{title}</h2>}
+<!-- 侧栏卡片统一外壳：Card + 标题，内容走 slot -->
+<Card>
+  {title && <h2 class="mb-3 text-xs font-medium tracking-wide text-muted-foreground">{title}</h2>}
   <slot />
-</section>
+</Card>
