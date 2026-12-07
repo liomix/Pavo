@@ -1,2 +1,120 @@
-<!-- LottieIcon：占位。接入时只做三件事：懒加载 lottie 运行时、跟随 currentColor、
-     在 prefers-reduced-motion 下退化成静态首帧。别在组件里内联 JSON。 -->
+---
+/**
+ * LottieIcon：把 src/assets/lottie 下的 JSON 动图渲染成 SVG。
+ *
+ * 三件事写死在这里，调用方不用操心：
+ *  1. 运行时懒加载 —— lottie-web 走动态 import，拆成独立 chunk，首屏不等它；
+ *     真正有 lottie 节点时才下载，且在浏览器空闲时开始。
+ *  2. 跟随 currentColor —— 传 `monochrome` 就把图形填色改成 currentColor，
+ *     单色图标能跟着文字颜色走；彩色动图别开，会把配色洗掉。
+ *  3. 尊重 prefers-reduced-motion —— 系统要求减少动画时只停在第一帧，不播放。
+ *
+ * JSON 不进组件：构建期只取它的 URL，体积留在资源文件里。
+ */
+interface Props {
+  /** 文件名，不含 .json，例如 "logo" */
+  name: string;
+  /** 边长，px；不传则用 CSS 撑开（width:100%） */
+  size?: number;
+  /** 无障碍名称；纯装饰留空即视为装饰 */
+  label?: string;
+  /** 单色模式：图形填充跟随 currentColor */
+  monochrome?: boolean;
+  /**
+   * 播放方式：
+   *  - loop（默认）持续循环，适合 logo、装饰
+   *  - once 只播一遍，停在最后一帧，适合开场动画
+   */
+  playback?: 'loop' | 'once';
+  /** 是否自动开始；false 时停在第一帧，等外部调用 */
+  autoplay?: boolean;
+  class?: string;
+}
+
+const {
+  name,
+  size,
+  label,
+  monochrome = false,
+  playback = 'loop',
+  autoplay = true,
+  class: className,
+} = Astro.props;
+
+/* 只收集 URL，不内联：193KB 的 logo.json 内联进 HTML 会把首屏压垮 */
+const lottieUrls = import.meta.glob<string>('/src/assets/lottie/*.json', {
+  query: '?url',
+  import: 'default',
+  eager: true,
+});
+
+const source = lottieUrls[`/src/assets/lottie/${name}.json`];
+
+if (!source) {
+  throw new Error(
+    `LottieIcon: 找不到 src/assets/lottie/${name}.json（现有：${Object.keys(lottieUrls)
+      .map((path) => path.split('/').pop())
+      .join(', ')}）`,
+  );
+}
+---
+
+<span
+  class:list={['lottie-icon block', monochrome && 'is-monochrome', className]}
+  style={size ? `width:${size}px;height:${size}px` : undefined}
+  data-lottie={source}
+  data-playback={playback}
+  data-autoplay={String(autoplay)}
+  data-monochrome={monochrome ? '' : undefined}
+  role={label ? 'img' : undefined}
+  aria-label={label || undefined}
+  aria-hidden={label ? undefined : 'true'}
+></span>
+
+<style>
+  .lottie-icon :global(svg) {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  /* 单色：连 fill 与 stroke 一起改，避免描边图只剩轮廓色 */
+  .lottie-icon.is-monochrome :global(svg path),
+  .lottie-icon.is-monochrome :global(svg g) {
+    fill: currentColor !important;
+    stroke: currentColor !important;
+  }
+</style>
+
+<script>
+  const hosts = document.querySelectorAll<HTMLElement>('[data-lottie]');
+  const prefersLessMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* 首屏不抢带宽：等页面画完、浏览器空闲了再拉解析器 */
+  const idle = (run: () => void) => {
+    const schedule = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 200));
+    schedule(run, { timeout: 2000 });
+  };
+
+  if (hosts.length > 0) {
+    idle(() => {
+      void import('lottie-web').then(({ default: lottie }) => {
+        for (const host of hosts) {
+          const animation = lottie.loadAnimation({
+            container: host,
+            renderer: 'svg',
+            loop: host.dataset.playback !== 'once',
+            autoplay: host.dataset.autoplay !== 'false' && !prefersLessMotion,
+            path: host.dataset.lottie,
+            rendererSettings: { preserveAspectRatio: 'xMidYMid meet', progressiveLoad: true },
+          });
+
+          /* 不播放时要的是「一张静态图」，所以停在第一帧而不是留空白 */
+          if (prefersLessMotion) {
+            animation.addEventListener('DOMLoaded', () => animation.goToAndStop(0, true));
+          }
+        }
+      });
+    });
+  }
+</script>

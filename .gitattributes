@@ -1,0 +1,31 @@
+# Git 语言统计与换行约定
+#
+# GitHub 默认不认识 .astro / .mdx，会把这些文件从语言统计里漏掉或被误判成 HTML。
+# 这里显式声明语言，仓库首页的语言条才反映真实构成。
+# 说明文档：https://github.com/github-linguist/linguist/blob/main/docs/overrides.md
+
+* text=auto eol=lf
+
+# 源码语言
+*.astro  linguist-language=Astro  linguist-detectable=true
+*.mdx    linguist-language=MDX    linguist-detectable=true
+*.mjs    linguist-language=JavaScript
+*.cjs    linguist-language=JavaScript
+*.ts     linguist-language=TypeScript
+
+# 文档不参与语言统计，免得 README 把「HTML」顶上第一
+*.md     linguist-documentation
+docs/**  linguist-documentation
+
+# 资源与字体按二进制处理，避免 diff 与换行转换把文件弄坏
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.webp  binary
+*.avif  binary
+*.gif   binary
+*.mp4   binary
+*.webm  binary
+*.ttf   binary
+*.woff2 binary
+*.json  text eol=lf

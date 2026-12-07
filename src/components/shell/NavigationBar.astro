@@ -1,6 +1,7 @@
 ---
 import Icon from '@/components/Icon/Icon.astro';
 import type { IconName } from '@/components/Icon/icons';
+import LottieIcon from '@/components/LottieIcon.astro';
 
 interface NavItem {
   label: string;
@@ -24,7 +25,10 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
 <!-- 导航栏全部：logo · 居中菜单 · 下拉子菜单。移动端抽屉另开文件，不在这里堆 -->
 <header class="nav" data-navbar data-overlay={overlay ? '' : undefined}>
   <div class="nav-card">
-    <a href="/" class="nav-brand">{siteName}</a>
+    <a href="/" class="nav-brand">
+      <LottieIcon name="logo" size={32} class="shrink-0" />
+      {siteName}
+    </a>
 
     <ul class="nav-menu">
       {
@@ -74,8 +78,9 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
     margin: 0 auto;
     padding-inline: 1rem;
     border-radius: 0 0 12px 12px;
-    color: var(--foreground);
-    background: var(--glass-bg);
+    /* 颜色与底色走变量：透明态只改这两个变量，不必和层叠权重打架 */
+    color: var(--nav-fg, var(--foreground));
+    background: var(--nav-bg, var(--glass-bg));
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
     backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
     box-shadow:
@@ -95,6 +100,9 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
   }
 
   .nav-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
     font-size: 1.3rem;
     font-weight: 700;
     line-height: 1.5;
@@ -198,23 +206,35 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
     color: var(--primary-ink);
   }
 
-  /* 悬浮在 hero 上且还没滚过首屏：完全透明 + 反白，让壁纸完整露出来 */
+  /* 悬浮在 hero 上且还没滚过首屏：完全透明 + 反白（参考站实测 bgLayers 为空、白字 96%）。
+     壁纸亮的时候靠投影把字托起来，而不是偷偷加一层底 —— 加了就不是「隐身」了。 */
+  .nav[data-overlay]:not([data-scrolled]) {
+    --nav-bg: transparent;
+    --nav-fg: #fff;
+  }
+
   .nav[data-overlay]:not([data-scrolled]) .nav-card {
-    background: transparent;
-    color: #fff;
     box-shadow: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+
+  .nav[data-overlay]:not([data-scrolled]) .nav-link {
+    color: #fff;
+    opacity: 0.86;
+    text-shadow: 0 1px 10px rgb(0 0 0 / 0.45);
   }
 
   .nav[data-overlay]:not([data-scrolled]) .nav-link:hover,
   .nav[data-overlay]:not([data-scrolled]) .nav-link.is-active {
     background: rgb(255 255 255 / 0.16);
     color: #fff;
+    opacity: 1;
   }
 
   .nav[data-overlay]:not([data-scrolled]) .nav-brand {
-    text-shadow: 0 2px 12px rgb(0 0 0 / 0.35);
+    color: #fff;
+    text-shadow: 0 1px 12px rgb(0 0 0 / 0.45);
   }
 
   @media (prefers-reduced-motion: reduce) {

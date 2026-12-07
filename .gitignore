@@ -11,3 +11,8 @@ Thumbs.db
 .workbuddy
 .vscode
 docs
+
+
+# 开发阶段,排除实例文章以及封面
+src/content/posts/
+public/images/posts
