@@ -14,9 +14,11 @@ import BaseLayout from './BaseLayout.astro';
 interface Props {
   title?: string;
   description?: string;
+  /** 当前页是文章页：这类页面会被记进多标签导航栏 */
+  article?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, article = false } = Astro.props;
 
 /* 有 hero 的页面（目前只有首页）：导航栏在顶部透明，内容从首屏底边开始 */
 const hasHero = Astro.slots.has('hero');
@@ -51,7 +53,7 @@ const showRight = showSidebar && sidebarLayoutConfig.position !== 'left';
     }
 
     <div class="min-w-0">
-      <TabNavigationBar />
+      <TabNavigationBar track={article} sticky={!hasHero} />
       <main class="min-w-0">
         <slot />
       </main>
