@@ -1,0 +1,36 @@
+---
+import Container from '@/components/Container.astro';
+import Icon from '@/components/Icon/Icon.astro';
+import type { FaIconName, IconName } from '@/components/Icon/icons';
+import clsx from 'clsx';
+
+/**
+ * CardHeader：侧栏卡的外壳 —— Container + 统一的「图标 + 标题」头部。
+ * 内边距按参考站分两档：有标题的卡片只留底部内边距，标题与内容同样缩进 16px；
+ * 无标题的卡片（资料卡）走统一的 12px 内边距。
+ */
+interface Props {
+  title?: string;
+  /** 标题前的图标；与标题同属一行，几何居中 */
+  icon?: IconName | FaIconName;
+  class?: string;
+}
+
+const { title, icon, class: className } = Astro.props;
+---
+
+<Container as="section" class={clsx(title ? 'pb-4' : 'p-3', className)}>
+  {
+    title && (
+      <header class="mb-2 mt-4 flex items-center justify-between px-4">
+        <h2 class="flex flex-1 items-center gap-2 text-lg font-bold">
+          {icon && <Icon name={icon} size={18} class="shrink-0 text-primary" />}
+          <span>{title}</span>
+        </h2>
+        <slot name="action" />
+      </header>
+    )
+  }
+
+  {title ? <div class="px-4"><slot /></div> : <slot />}
+</Container>

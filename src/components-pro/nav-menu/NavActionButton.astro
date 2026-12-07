@@ -1,30 +1,36 @@
 ---
 import Icon from '@/components/Icon/Icon.astro';
 import type { FaIconName, IconName } from '@/components/Icon/icons';
+import type { HTMLAttributes } from 'astro/types';
 
 /**
  * 导航栏右侧的圆形图标按钮（42×42，悬停微微上浮）。
- * 目前搜索 / 音乐 / 日夜三个都只有外观，功能等对应模块做好再接 —— 所以这里不绑任何行为。
+ * 图标二选一：传 `icon` 用图标库的静态图标，或给默认插槽塞一个 LottieIcon；
+ * `pressed` 给值就渲染成可按压的切换键（音乐），不给就是普通按钮（搜索）。
+ * 余下属性原样落到 <button> 上，脚本靠 data-nav-action 认领各自的行为。
  */
-interface Props {
-  icon: IconName | FaIconName;
+interface Props extends HTMLAttributes<'button'> {
   /** 无障碍名称 */
   label: string;
-  /** 图标高度，默认 1.25rem */
+  icon?: IconName | FaIconName;
+  /** 静态图标的高度，默认 1.25rem */
   iconSize?: string;
-  class?: string;
+  /** 初始按压态；不传则不出 aria-pressed */
+  pressed?: boolean;
 }
 
-const { icon, label, iconSize = '1.25rem', class: className } = Astro.props;
+const { label, icon, iconSize = '1.25rem', pressed, class: className, ...buttonProps } = Astro.props;
 ---
 
 <button
   type="button"
   class:list={['nav-action', className]}
   aria-label={label}
+  aria-pressed={pressed}
   style={`--nav-action-icon:${iconSize}`}
+  {...buttonProps}
 >
-  <Icon name={icon} />
+  {icon ? <Icon name={icon} /> : <slot />}
 </button>
 
 <style>
@@ -44,8 +50,9 @@ const { icon, label, iconSize = '1.25rem', class: className } = Astro.props;
       transform 0.2s var(--ease-standard);
   }
 
-  /* 图标按高度定尺寸、宽度自适应：宽高比不同的 FA 图标都和按钮同心 */
-  .nav-action :global(svg) {
+  /* 静态图标按高度定尺寸、宽度自适应：宽高比不同的 FA 图标都和按钮同心。
+     只认直接子节点，别把 LottieIcon 内部的 svg 也一起缩了。 */
+  .nav-action > :global(svg) {
     height: var(--nav-action-icon, 1.25rem);
     width: auto;
   }

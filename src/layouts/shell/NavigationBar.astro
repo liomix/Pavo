@@ -1,5 +1,6 @@
 ---
 import Icon from '@/components/Icon/Icon.astro';
+import LottieIcon from '@/components/LottieIcon.astro';
 import NavActionButton from '@/components-pro/nav-menu/NavActionButton.astro';
 import NavDropdown from '@/components-pro/nav-menu/NavDropdown.astro';
 import NavMobileDrawer from '@/components-pro/nav-menu/NavMobileDrawer.astro';
@@ -27,7 +28,12 @@ const { siteName, links, overlay = false } = Astro.props;
     <div class="nav-card" data-navbar>
       <div class="nav-inner">
         <a href="/" class="nav-brand">
-          <Icon name="feather" class="h-[1.8rem] w-auto flex-none drop-shadow-[0_1px_4px_rgba(0,0,0,0.28)]" />
+          <LottieIcon
+            name="logo"
+            size={40}
+            playback="once"
+            class="flex-none drop-shadow-[0_1px_4px_rgba(0,0,0,0.28)]"
+          />
           <span class="nav-brand-text">{siteName}</span>
         </a>
 
@@ -54,8 +60,20 @@ const { siteName, links, overlay = false } = Astro.props;
 
         <div class="nav-actions">
           <NavActionButton icon="magnifying-glass" label="搜索" />
-          <NavActionButton icon="music" label="音乐" />
-          <NavActionButton icon="moon" label="切换主题" />
+
+          {/* 三个动图的画布留白不同，尺寸按有效图形折算，肉眼看起来一样大 */}
+          <NavActionButton label="音乐" pressed={false} data-nav-action="music">
+            <LottieIcon name="music" size={26} monochrome autoplay={false} rest="last" />
+          </NavActionButton>
+
+          <NavActionButton label="主题" data-nav-action="theme">
+            <LottieIcon name="theme" size={24} monochrome autoplay={false} rest="last" />
+          </NavActionButton>
+
+          <NavActionButton label="日夜切换" data-nav-action="day-night">
+            <LottieIcon name="moon_sun" size={28} monochrome autoplay={false} />
+          </NavActionButton>
+
           <button
             type="button"
             class="nav-action nav-menu-toggle"
@@ -325,4 +343,39 @@ const { siteName, links, overlay = false } = Astro.props;
 
     syncNavState();
   }
+</script>
+
+<script>
+  import { playLoop, playOnce, stopLottie } from '@/lib/lottie';
+
+  /**
+   * 右侧三个图标按钮的动效行为，全部走「按钮里那颗 lottie」：
+   *  音乐    点一下循环播放，再点一下停回静止态
+   *  主题    每点一次从头播一遍
+   *  日夜    正序、倒序交替 —— 动画本身是一来一回的，点几次都对得上
+   */
+  function bindAction(
+    action: string,
+    run: (host: HTMLElement, button: HTMLButtonElement) => void,
+  ): void {
+    const button = document.querySelector<HTMLButtonElement>(`[data-nav-action="${action}"]`);
+    const host = button?.querySelector<HTMLElement>('[data-lottie]');
+    if (!button || !host) return;
+    button.addEventListener('click', () => run(host, button));
+  }
+
+  bindAction('music', (host, button) => {
+    // aria-pressed 就是播放开关的唯一事实，无需另存状态
+    const playing = button.getAttribute('aria-pressed') === 'true';
+    button.setAttribute('aria-pressed', String(!playing));
+    void (playing ? stopLottie(host) : playLoop(host));
+  });
+
+  bindAction('theme', (host) => void playOnce(host));
+
+  let forward = true;
+  bindAction('day-night', (host) => {
+    void playOnce(host, forward ? 1 : -1);
+    forward = !forward;
+  });
 </script>

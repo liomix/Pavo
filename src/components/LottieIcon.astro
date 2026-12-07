@@ -9,6 +9,9 @@
  *     单色图标能跟着文字颜色走；彩色动图别开，会把配色洗掉。
  *  3. 尊重 prefers-reduced-motion —— 系统要求减少动画时只停在第一帧，不播放。
  *
+ * 本组件只管「画出来」。要按点击播放 / 停止 / 倒放，用 `@/lib/lottie` 的
+ * playOnce / playLoop / stopLottie，传宿主节点（即这里渲染的 [data-lottie]）。
+ *
  * JSON 不进组件：构建期只取它的 URL，体积留在资源文件里。
  */
 interface Props {
@@ -26,8 +29,14 @@ interface Props {
    *  - once 只播一遍，停在最后一帧，适合开场动画
    */
   playback?: 'loop' | 'once';
-  /** 是否自动开始；false 时停在第一帧，等外部调用 */
+  /** 是否自动开始；false 时停下来等外部调用 */
   autoplay?: boolean;
+  /**
+   * 静止时停在哪一帧：
+   *  - first（默认）停开头，适合渐入式动效
+   *  - last 停结尾，适合首帧是空图的动效（如音符弹入），否则按钮会看起来是空的
+   */
+  rest?: 'first' | 'last';
   class?: string;
 }
 
@@ -38,6 +47,7 @@ const {
   monochrome = false,
   playback = 'loop',
   autoplay = true,
+  rest = 'first',
   class: className,
 } = Astro.props;
 
@@ -65,6 +75,7 @@ if (!source) {
   data-lottie={source}
   data-playback={playback}
   data-autoplay={String(autoplay)}
+  data-rest={rest}
   data-monochrome={monochrome ? '' : undefined}
   role={label ? 'img' : undefined}
   aria-label={label || undefined}
@@ -87,8 +98,9 @@ if (!source) {
 </style>
 
 <script>
+  import { mountLottie } from '@/lib/lottie';
+
   const hosts = document.querySelectorAll<HTMLElement>('[data-lottie]');
-  const prefersLessMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* 首屏不抢带宽：等页面画完、浏览器空闲了再拉解析器 */
   const idle = (run: () => void) => {
@@ -98,23 +110,9 @@ if (!source) {
 
   if (hosts.length > 0) {
     idle(() => {
-      void import('lottie-web').then(({ default: lottie }) => {
-        for (const host of hosts) {
-          const animation = lottie.loadAnimation({
-            container: host,
-            renderer: 'svg',
-            loop: host.dataset.playback !== 'once',
-            autoplay: host.dataset.autoplay !== 'false' && !prefersLessMotion,
-            path: host.dataset.lottie,
-            rendererSettings: { preserveAspectRatio: 'xMidYMid meet', progressiveLoad: true },
-          });
-
-          /* 不播放时要的是「一张静态图」，所以停在第一帧而不是留空白 */
-          if (prefersLessMotion) {
-            animation.addEventListener('DOMLoaded', () => animation.goToAndStop(0, true));
-          }
-        }
-      });
+      for (const host of hosts) {
+        void mountLottie(host);
+      }
     });
   }
 </script>

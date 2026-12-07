@@ -1,9 +1,10 @@
 ---
 import Avatar from '@/components/Avatar.astro';
 import Icon from '@/components/Icon/Icon.astro';
+import NumberAnimated from '@/components/NumberAnimated.astro';
 import { siteConfig } from '@/config/site';
 import { getSortedPosts } from '@/lib/posts';
-import CardShell from './_share/CardShell.astro';
+import CardHeader from './_share/CardHeader.astro';
 
 /**
  * 资料卡：对标参考站 Profile.astro（魔改版）。
@@ -32,7 +33,7 @@ const githubLabel = 'Go to Github';
 const statusVisible = status?.enabled && (status.icon || status.text);
 ---
 
-<CardShell>
+<CardHeader>
   <div class="px-2">
     <div class="relative mx-auto mb-3 mt-1 w-28">
       <a
@@ -93,7 +94,7 @@ const statusVisible = status?.enabled && (status.icon || status.text);
       {
         counters.map(({ value, label, href }) => (
           <a class="profile-stat" href={href}>
-            <span class="profile-stat-value">{value}</span>
+            <span class="profile-stat-value"><NumberAnimated value={value} /></span>
             <span class="profile-stat-label">{label}</span>
           </a>
         ))
@@ -145,7 +146,7 @@ const statusVisible = status?.enabled && (status.icon || status.text);
       )
     }
   </div>
-</CardShell>
+</CardHeader>
 
 <script>
   /**

@@ -2,7 +2,7 @@
 import { siteConfig } from '@/config/site';
 import { getSortedPosts } from '@/lib/posts';
 import { readingStats } from '@/lib/reading-time';
-import CardShell from './_share/CardShell.astro';
+import CardHeader from './_share/CardHeader.astro';
 import Heatmap from './_share/Heatmap.astro';
 import StatTile from './_share/StatTile.astro';
 
@@ -14,17 +14,28 @@ const days = Math.max(
   Math.floor((Date.now() - new Date(siteConfig.startDate).getTime()) / 86_400_000),
 );
 
-/** 上万折成 1.6w，一眼能读完；不到一万直接给数字 */
-const compact = (value: number) => (value >= 10_000 ? `${(value / 10_000).toFixed(1)}w` : `${value}`);
+/** 上万折成 1.6w，一眼能读完；不到一万直接给数字。折算在这里做完，组件只认「小数位 + 后缀」 */
+const words =
+  totalWords >= 10_000
+    ? { value: totalWords / 10_000, decimals: 1, suffix: 'w' }
+    : { value: totalWords, decimals: 0, suffix: '' };
 
 const twoDigits = (value: number) => `${value}`.padStart(2, '0');
 
+interface Tile {
+  label: string;
+  /** null = 还没有数据，显示占位符 */
+  value: number | null;
+  decimals?: number;
+  suffix?: string;
+}
+
 /* 访问量 / 访客数要后端，先留白，别拿假数字充数 */
-const tiles = [
-  { value: compact(totalWords), label: '总字数' },
-  { value: '—', label: '访问量' },
-  { value: '—', label: '访客数' },
-  { value: `${days}`, label: '已运行' },
+const tiles: Tile[] = [
+  { label: '总字数', ...words },
+  { label: '访问量', value: null },
+  { label: '访客数', value: null },
+  { label: '已运行', value: days },
 ];
 
 const recent = posts.slice(0, 3).map((post) => ({
@@ -34,9 +45,18 @@ const recent = posts.slice(0, 3).map((post) => ({
 }));
 ---
 
-<CardShell title="站点统计">
+<CardHeader title="站点统计" icon="chart-column">
   <div class="grid grid-cols-2 gap-2">
-    {tiles.map((tile) => <StatTile value={tile.value} label={tile.label} />)}
+    {
+      tiles.map((tile) => (
+        <StatTile
+          value={tile.value}
+          label={tile.label}
+          decimals={tile.decimals}
+          suffix={tile.suffix}
+        />
+      ))
+    }
   </div>
 
   <Heatmap dates={posts.map((post) => post.data.published)} class="pt-3" />
@@ -58,4 +78,4 @@ const recent = posts.slice(0, 3).map((post) => ({
       </ul>
     )
   }
-</CardShell>
+</CardHeader>

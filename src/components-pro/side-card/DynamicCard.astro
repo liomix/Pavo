@@ -1,31 +1,29 @@
 ---
 import Icon from '@/components/Icon/Icon.astro';
 import { dynamicsConfig } from '@/config/dynamics';
-import CardShell from './_share/CardShell.astro';
+import CardHeader from './_share/CardHeader.astro';
 
 const { items, limit, moreHref } = dynamicsConfig;
 const visible = items.slice(0, limit);
 ---
 
-<CardShell title="最新动态">
+<CardHeader title="最新动态" icon="activity">
   <ol class="flex flex-col gap-3">
     {
       visible.map((item) => (
-        <li class="flex gap-2">
-          <Icon name="clock" size={12} class="mt-1 shrink-0 text-primary" />
-
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2">
-              <time class="text-[0.6875rem] leading-[14px] text-muted-foreground">{item.time}</time>
-              {item.pinned && (
-                <span class="rounded-full bg-primary-soft px-1.5 py-px text-[0.625rem] text-primary-ink">
-                  置顶
-                </span>
-              )}
-            </div>
-
-            <p class="mt-1 text-[0.8125rem] leading-5 text-muted-foreground">{item.text}</p>
+        <li>
+          {/* 图标就是时间行的一个 flex 子项，几何中心自动和时间文字齐平；正文缩进对齐时间文字 */}
+          <div class="flex items-center gap-2">
+            <Icon name="clock" size={12} class="shrink-0 text-primary" />
+            <time class="text-[0.6875rem] leading-[14px] text-muted-foreground">{item.time}</time>
+            {item.pinned && (
+              <span class="rounded-full bg-primary-soft px-1.5 py-px text-[0.625rem] text-primary-ink">
+                置顶
+              </span>
+            )}
           </div>
+
+          <p class="mt-1 pl-5 text-[0.8125rem] leading-5 text-muted-foreground">{item.text}</p>
         </li>
       ))
     }
@@ -42,4 +40,4 @@ const visible = items.slice(0, limit);
       </a>
     )
   }
-</CardShell>
+</CardHeader>

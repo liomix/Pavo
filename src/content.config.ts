@@ -12,6 +12,8 @@ const posts = defineCollection({
     tags: z.array(z.string()).default([]),
     category: z.string().optional(),
     image: z.string().optional(),
+    /** 阅读量：没有后端时留空，卡片显示占位符 */
+    views: z.number().int().nonnegative().optional(),
     draft: z.boolean().default(false),
     pinned: z.boolean().default(false),
   }),

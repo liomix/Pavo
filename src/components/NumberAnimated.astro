@@ -1,0 +1,101 @@
+---
+/**
+ * NumberAnimated：进入页面时让数字从 0 递增到目标值。
+ *
+ * 三件事在这里定死，调用方只负责给数：
+ *  1. 目标值由 `value` 传入；null / undefined 表示还没数据，直接显示 `fallback`
+ *  2. 格式只有「小数位 + 后缀」两档 —— 要显示 1.6w 就传 value={1.6} suffix="w"，
+ *     压缩规则属于业务，交给调用方算好再进来
+ *  3. 滚进视口才启动（只播一次）；系统要求减少动画时直接显示目标值
+ *
+ * 服务端先输出目标值（没 JS 也是对的），脚本接管后归零再递增。
+ */
+interface Props {
+  /** 目标数值；不传表示暂无数据 */
+  value?: number | null;
+  /** 小数位，默认 0 */
+  decimals?: number;
+  /** 数字后缀，如 "w" */
+  suffix?: string;
+  /** 没有数据时显示什么 */
+  fallback?: string;
+  /** 递增时长，毫秒 */
+  duration?: number;
+  class?: string;
+}
+
+const {
+  value = null,
+  decimals = 0,
+  suffix = '',
+  fallback = '—',
+  duration = 1200,
+  class: className,
+} = Astro.props;
+
+/* 与浏览器端同一套格式：先去掉多余的 0（12.0 → 12），再拼后缀 */
+const format = (input: number) => `${Number(input.toFixed(decimals))}${suffix}`;
+
+const hasValue = typeof value === 'number' && Number.isFinite(value);
+---
+
+<span
+  class:list={['tabular-nums', className]}
+  data-number
+  data-value={hasValue ? String(value) : undefined}
+  data-decimals={decimals}
+  data-suffix={suffix || undefined}
+  data-duration={duration}
+>
+  {hasValue ? format(value) : fallback}
+</span>
+
+<script>
+  const format = (value: number, decimals: number, suffix: string) =>
+    `${Number(value.toFixed(decimals))}${suffix}`;
+
+  /** 从一个数涨到另一个数，收尾精确落在目标值上 */
+  const countUp = (host: HTMLElement) => {
+    const target = Number(host.dataset.value);
+    const decimals = Number(host.dataset.decimals ?? 0);
+    const suffix = host.dataset.suffix ?? '';
+    const duration = Number(host.dataset.duration ?? 1200);
+    const start = performance.now();
+
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      /* easeOutExpo：开头冲得快、最后稳稳停住，这才是「丝滑」而不是匀速走表 */
+      const eased = 1 - 2 ** (-10 * progress);
+      host.textContent = format(target * eased, decimals, suffix);
+
+      if (progress < 1) requestAnimationFrame(step);
+      else host.textContent = format(target, decimals, suffix);
+    };
+
+    requestAnimationFrame(step);
+  };
+
+  const hosts = [...document.querySelectorAll<HTMLElement>('[data-number][data-value]')];
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (hosts.length > 0 && !prefersReducedMotion) {
+    /* 一进来就归零，免得先看见目标值再被拽回 0 */
+    for (const host of hosts) {
+      host.textContent = format(0, Number(host.dataset.decimals ?? 0), host.dataset.suffix ?? '');
+    }
+
+    /* 首页卡片大多在首屏以下：滚到眼前再涨，别在看不见的地方白播 */
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          observer.unobserve(entry.target);
+          countUp(entry.target as HTMLElement);
+        }
+      },
+      { threshold: 0 },
+    );
+
+    for (const host of hosts) observer.observe(host);
+  }
+</script>

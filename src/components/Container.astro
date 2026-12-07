@@ -6,7 +6,7 @@ import clsx from 'clsx';
  * 通用容器：对标参考站的 `.card-base`。
  * 只负责「材质 + 圆角 + 裁切」，内边距、布局、hover 一律由调用方的 class 决定，
  * 组件不预设 —— 一旦预设，就会为了某张卡的特殊尺寸造一堆 props。
- * 有语义的卡片壳建在它上面，见 side-card/_share/CardShell。
+ * 有语义的卡片壳建在它上面，见 side-card/_share/CardHeader。
  */
 interface Props {
   as?: 'div' | 'article' | 'section' | 'aside' | 'li' | 'header';

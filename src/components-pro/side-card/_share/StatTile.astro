@@ -1,20 +1,35 @@
 ---
+import NumberAnimated from '@/components/NumberAnimated.astro';
+
+/**
+ * 单个数值块：上面数字，下面标签，尺寸与参考站一致（120x60，内边距 10/4）。
+ * 数字走 NumberAnimated：进页面从 0 涨到目标值；没数据就给 null，显示 fallback。
+ */
 interface Props {
-  value: string;
+  /** 目标数值；null 表示还没有数据 */
+  value: number | null;
   label: string;
+  /** 小数位，默认 0 */
+  decimals?: number;
+  /** 数字后缀，如 "w" */
+  suffix?: string;
   class?: string;
 }
 
-const { value, label, class: className } = Astro.props;
+const { value, label, decimals = 0, suffix = '', class: className } = Astro.props;
 ---
 
-<!-- 单个数值块：上面数字，下面标签，尺寸与参考站一致（120x60，内边距 10/4） -->
 <div
   class:list={[
     'flex flex-col items-center justify-center gap-0.5 rounded-xl bg-primary-soft px-1 py-2.5 text-center',
     className,
   ]}
 >
-  <span class="text-lg font-bold leading-6 tracking-[-0.01em] text-primary tabular-nums">{value}</span>
+  <NumberAnimated
+    {value}
+    {decimals}
+    {suffix}
+    class="text-lg font-bold leading-6 tracking-[-0.01em] text-primary"
+  />
   <span class="text-[0.6875rem] leading-[14px] text-muted-foreground">{label}</span>
 </div>

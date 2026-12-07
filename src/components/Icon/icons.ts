@@ -22,12 +22,10 @@ import { faBars } from '@fortawesome/free-solid-svg-icons/faBars';
 import { faBookOpen } from '@fortawesome/free-solid-svg-icons/faBookOpen';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons/faChevronDown';
 import { faEnvelope } from '@fortawesome/free-solid-svg-icons/faEnvelope';
-import { faFeather } from '@fortawesome/free-solid-svg-icons/faFeather';
 import { faFileLines } from '@fortawesome/free-solid-svg-icons/faFileLines';
 import { faFolderOpen } from '@fortawesome/free-solid-svg-icons/faFolderOpen';
 import { faLink } from '@fortawesome/free-solid-svg-icons/faLink';
 import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons/faMagnifyingGlass';
-import { faMoon } from '@fortawesome/free-solid-svg-icons/faMoon';
 import { faMusic } from '@fortawesome/free-solid-svg-icons/faMusic';
 import { faNewspaper } from '@fortawesome/free-solid-svg-icons/faNewspaper';
 import { faTags } from '@fortawesome/free-solid-svg-icons/faTags';
@@ -38,6 +36,7 @@ export const iconNames = [
   'activity',
   'arrow-up-right',
   'calendar',
+  'chart-column',
   'chevron-right',
   'clock',
   'eye',
@@ -58,14 +57,12 @@ export const faIcons = {
   'chevron-down': faChevronDown,
   discord: faDiscord,
   envelope: faEnvelope,
-  feather: faFeather,
   'file-lines': faFileLines,
   'folder-open': faFolderOpen,
   github: faGithub,
   instagram: faInstagram,
   link: faLink,
   'magnifying-glass': faMagnifyingGlass,
-  moon: faMoon,
   music: faMusic,
   newspaper: faNewspaper,
   tags: faTags,
