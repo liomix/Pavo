@@ -1,0 +1,63 @@
+---
+import Icon from '@/components/Icon/Icon.astro';
+import type { FaIconName, IconName } from '@/components/Icon/icons';
+
+/**
+ * 导航栏右侧的圆形图标按钮（42×42，悬停微微上浮）。
+ * 目前搜索 / 音乐 / 日夜三个都只有外观，功能等对应模块做好再接 —— 所以这里不绑任何行为。
+ */
+interface Props {
+  icon: IconName | FaIconName;
+  /** 无障碍名称 */
+  label: string;
+  /** 图标高度，默认 1.25rem */
+  iconSize?: string;
+  class?: string;
+}
+
+const { icon, label, iconSize = '1.25rem', class: className } = Astro.props;
+---
+
+<button
+  type="button"
+  class:list={['nav-action', className]}
+  aria-label={label}
+  style={`--nav-action-icon:${iconSize}`}
+>
+  <Icon name={icon} />
+</button>
+
+<style>
+  .nav-action {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.625rem;
+    height: 2.625rem;
+    border-radius: 50%;
+    color: var(--nav-fg);
+    text-shadow: var(--nav-text-shadow);
+    transition:
+      color 0.2s var(--ease-standard),
+      background-color 0.2s var(--ease-standard),
+      transform 0.2s var(--ease-standard);
+  }
+
+  /* 图标按高度定尺寸、宽度自适应：宽高比不同的 FA 图标都和按钮同心 */
+  .nav-action :global(svg) {
+    height: var(--nav-action-icon, 1.25rem);
+    width: auto;
+  }
+
+  .nav-action:hover {
+    color: var(--nav-fg-hover);
+    background-color: var(--nav-hover-bg);
+    transform: translateY(-1px);
+  }
+
+  .nav-action:active {
+    background-color: var(--nav-active-bg);
+    transform: scale(0.94);
+  }
+</style>

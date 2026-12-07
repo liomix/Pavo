@@ -14,7 +14,7 @@ export interface BannerConfig {
   };
 }
 
-/** 首屏只有文字；壁纸在 components/shell/Wallpaper.astro，换图去 src/assets/images/wallpaper/ */
+/** 首屏只有文字；壁纸在 layouts/shell/Wallpaper.astro，换图去 src/assets/images/wallpaper/ */
 export const bannerConfig: BannerConfig = {
   enable: true,
   title: 'Pavo',

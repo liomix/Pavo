@@ -1,0 +1,205 @@
+---
+import Icon from '@/components/Icon/Icon.astro';
+import type { NavLink } from '@/config/nav';
+import NavDropdownItem from './NavDropdownItem.astro';
+
+/**
+ * 一级菜单 = 一个下拉分组：触发器（图标 + 文案）与二级面板。
+ * 展开只认鼠标悬浮与键盘焦点（:hover / :focus-within），点击触发器不展开 —— 与参考站一致。
+ * 面板以触发器为轴心居中，上方留 0.5rem 的悬停过渡带，鼠标斜着移进去不会断。
+ */
+interface Props {
+  link: NavLink;
+}
+
+const { link } = Astro.props;
+const children = link.children ?? [];
+---
+
+<div class="nav-dropdown" data-nav-dropdown>
+  <button
+    type="button"
+    class="nav-trigger"
+    aria-expanded="false"
+    aria-haspopup="true"
+    data-nav-trigger
+  >
+    {
+      link.icon && (
+        <span class="nav-trigger-icon">
+          <Icon name={link.icon} class="h-[1.2rem] w-auto" />
+        </span>
+      )
+    }
+    <span>{link.label}</span>
+  </button>
+
+  <div class="nav-dropdown-wrap">
+    <div class="nav-dropdown-panel">
+      {children.map((child) => <NavDropdownItem link={child} />)}
+    </div>
+  </div>
+</div>
+
+<style>
+  .nav-dropdown {
+    position: relative;
+  }
+
+  /* 触发器：42 高、左右 16、圆角 0.7rem、1.05rem/600，静止无底色 */
+  .nav-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.625rem;
+    padding-inline: 1rem;
+    border-radius: 0.7rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    color: var(--nav-fg);
+    text-shadow: var(--nav-text-shadow);
+    transition:
+      color 0.2s var(--ease-standard),
+      background-color 0.2s var(--ease-standard),
+      transform 0.2s var(--ease-standard);
+  }
+
+  /* 1280 以下藏起一级图标省空间（参考站同一断点），二级面板里的图标不受影响 */
+  .nav-trigger-icon {
+    display: flex;
+    flex: none;
+    opacity: 0.9;
+  }
+
+  @media (max-width: 1279px) {
+    .nav-trigger-icon {
+      display: none;
+    }
+  }
+
+  .nav-trigger:hover,
+  .nav-dropdown:hover .nav-trigger,
+  .nav-dropdown:has(:focus-visible) .nav-trigger,
+  .nav-trigger[aria-expanded='true'] {
+    color: var(--nav-fg-hover);
+    background-color: var(--nav-hover-bg);
+  }
+
+  .nav-trigger:active {
+    color: var(--nav-fg-active);
+    background-color: var(--nav-active-bg);
+    transform: scale(0.98);
+  }
+
+  /* 面板外层只负责定位与那 0.5rem 的过渡带，展开前不吃鼠标事件 */
+  .nav-dropdown-wrap {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    z-index: 50;
+    padding-top: 0.5rem;
+    translate: -50% 0;
+    pointer-events: none;
+  }
+
+  .nav-dropdown:hover .nav-dropdown-wrap,
+  .nav-dropdown:has(:focus-visible) .nav-dropdown-wrap,
+  .nav-dropdown[data-open] .nav-dropdown-wrap {
+    pointer-events: auto;
+  }
+
+  /* 面板：玻璃底 + 16 圆角 + 8 内边距，从上方 8px 处淡入 */
+  .nav-dropdown-panel {
+    display: grid;
+    min-width: 12rem;
+    row-gap: 2px;
+    padding: 0.5rem;
+    border: 1px solid light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.1));
+    border-radius: var(--radius-large);
+    /* 面板压在壁纸上，文字色必须自己给：不能让透明态的反白字漏进来 */
+    color: var(--deep-text);
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    box-shadow: var(--shadow-xl);
+    opacity: 0;
+    translate: 0 -0.5rem;
+    transition:
+      opacity 0.2s ease-out,
+      translate 0.2s ease-out;
+  }
+
+  .nav-dropdown:hover .nav-dropdown-panel,
+  .nav-dropdown:has(:focus-visible) .nav-dropdown-panel,
+  .nav-dropdown[data-open] .nav-dropdown-panel {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  /* 点过二级项 / 按 Esc 后立刻收起；鼠标还停在上面时不能被 :hover 重新撑开 */
+  .nav-dropdown[data-dismissed]:not(:hover) .nav-dropdown-panel {
+    opacity: 0;
+    translate: 0 -0.5rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-dropdown-panel {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  // 点击二级项或按 Esc：收起当前下拉，等指针离开 / 焦点移走再解除
+  function dismiss(dropdown: Element): void {
+    dropdown.setAttribute('data-dismissed', '');
+    if (!dropdown.matches(':hover')) dropdown.removeAttribute('data-dismissed');
+  }
+
+  document.addEventListener('click', (event) => {
+    const item = (event.target as Element | null)?.closest('.dropdown-item');
+    const dropdown = item?.closest('[data-nav-dropdown]');
+    if (!dropdown) return;
+    dismiss(dropdown);
+    dropdown.addEventListener(
+      'pointerleave',
+      () => dropdown.removeAttribute('data-dismissed'),
+      { once: true },
+    );
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const active = document.activeElement;
+    const dropdown = active?.closest('[data-nav-dropdown]');
+    if (!dropdown) return;
+    event.preventDefault();
+    dismiss(dropdown);
+    dropdown.querySelector<HTMLElement>('[data-nav-trigger]')?.focus();
+  });
+
+  // 焦点彻底离开下拉、指针也不在上面时解除，键盘用户下次 Tab 回来照样展开
+  document.addEventListener('focusout', (event) => {
+    const dropdown = (event.target as Element | null)?.closest('[data-nav-dropdown][data-dismissed]');
+    if (!dropdown || dropdown.matches(':hover')) return;
+    dropdown.removeAttribute('data-dismissed');
+  });
+
+  // aria-expanded 跟随真实的展开来源（悬浮 / 焦点 / 主动打开），只改状态不改样式
+  function syncExpanded(dropdown: Element): void {
+    const open = dropdown.matches(':hover') || !!dropdown.querySelector(':focus-visible');
+    dropdown
+      .querySelector('[data-nav-trigger]')
+      ?.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  document.querySelectorAll('[data-nav-dropdown]').forEach((dropdown) => {
+    dropdown.addEventListener('pointerenter', () => syncExpanded(dropdown));
+    dropdown.addEventListener('pointerleave', () => syncExpanded(dropdown));
+    dropdown.addEventListener('focusin', () => syncExpanded(dropdown));
+    dropdown.addEventListener('focusout', () => syncExpanded(dropdown));
+  });
+</script>

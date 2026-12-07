@@ -1,0 +1,54 @@
+---
+import Icon from '@/components/Icon/Icon.astro';
+import type { NavLink } from '@/config/nav';
+
+/**
+ * 下拉面板里的一个二级菜单项：图标 + 文案，站外链接在右侧补一个外链角标。
+ * 尺寸照参考站：40 高、左右 12、圆角 8、16/500，悬停换主题色并浮出一层浅底。
+ */
+interface Props {
+  link: NavLink;
+}
+
+const { link } = Astro.props;
+---
+
+<a
+  href={link.href}
+  target={link.external ? '_blank' : undefined}
+  rel={link.external ? 'noreferrer noopener' : undefined}
+  class="dropdown-item"
+>
+  {link.icon && <Icon name={link.icon} class="h-5 w-auto flex-none opacity-90" />}
+  <span class="flex-1">{link.label}</span>
+  {
+    link.external && (
+      <Icon name="arrow-up-right-from-square" class="ml-auto h-3 w-auto flex-none opacity-55" />
+    )
+  }
+</a>
+
+<style>
+  .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: 2.5rem;
+    padding-inline: 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.5;
+    white-space: nowrap;
+    color: light-dark(rgb(0 0 0 / 0.75), rgb(255 255 255 / 0.75));
+    transition:
+      color 0.15s var(--ease-standard),
+      background-color 0.15s var(--ease-standard);
+  }
+
+  .dropdown-item:hover,
+  .dropdown-item:focus-visible {
+    color: var(--primary);
+    background: var(--btn-plain-bg-hover);
+  }
+</style>

@@ -12,7 +12,7 @@
 | ② | 基础组件 | `src/components/` | 无业务语义的组合，只吃 props | ① |
 | ③ | 业务组件 | `src/components-pro/` | 带非 UI 逻辑的通用业务块（评论、搜索、分享） | ①②、`lib`、`config` |
 | ④ | 布局 | `src/layouts/` | 骨架与插槽 | ①②③ |
-| ⑤ | 模块 | `src/modules/` | 一个业务域的全部视图与逻辑 | ①②③④、`lib`、`config`、`content` |
+| ⑤ | 模块 | `src/features/` | 一个业务域的全部视图与逻辑 | ①②③④、`lib`、`config`、`content` |
 | — | 页面 | `src/pages/` | 只有路由：挂载模块视图、取 entry | ⑤ |
 
 `src/lib`、`src/config`、`src/content` 是旁路：UI 层可读，它们不 import 任何 UI、布局、模块或页面。依赖方向单向，不成环。
@@ -21,7 +21,7 @@
 
 - **模块之间零 import。** `home`、`post`、`navigation` 互不可见；两个模块要用同一段东西，就上移到 ③ 或 `lib`。上移是唯一的复用方式，不是复制。
 - **模块只被 `src/pages/` 挂载**，反向禁止；模块自己选布局（视图内部套 ④），页面因此只剩一行挂载。
-- **每个模块一个出口** `index.ts`，页面只从 `@/modules/<name>` 取，不深入模块内部路径。
+- **每个模块一个出口** `index.ts`，页面只从 `@/features/<name>` 取，不深入模块内部路径。
 - **模块内四件套**：视图（`*Page.astro`）、`components/`（平级私有组件）、`lib/`（私有逻辑）、`types.ts`。私有物不进公共层。
 - **navigation 是容器模块**：`about/`（关于我）、`book/`（图书）是导航子菜单对应的子模块，彼此零 import；横向共享只走 `navigation/_shared/`，且 `_shared/` 不得反向 import 任何子模块。**加一个子菜单 = 加一个目录**，其余文件不动。
 - **子模块自带数据来源**：`about` 的长文读 `pages` 集合，`book` 的书目读 `books` 集合（`src/content/books/`）；子模块内部用 `lib/` 把集合转成视图要的形状。

@@ -1,0 +1,401 @@
+---
+import Icon from '@/components/Icon/Icon.astro';
+import type { NavLink } from '@/config/nav';
+
+/**
+ * 移动端导航抽屉：右侧滑入、占满整高、内部可滚动，一级分组用手风琴展开二级。
+ * 三层结构照参考站：遮罩（左）→ 毛玻璃（右）→ 内容（右），滑动只作用于右侧两层，
+ * 遮罩单独淡入，这样圆角边缘的模糊采样不会被遮罩染黑。
+ */
+interface Props {
+  title: string;
+  links: NavLink[];
+}
+
+const { title, links } = Astro.props;
+const current = Astro.url.pathname;
+const isActive = (href?: string) =>
+  !!href && (href === '/' ? current === '/' : current.startsWith(href));
+---
+
+<div class="nav-drawer" data-nav-drawer inert aria-hidden="true">
+  <div class="nav-drawer-motion">
+    <div class="nav-drawer-glass" aria-hidden="true"></div>
+    <div class="nav-drawer-scrim" aria-hidden="true" data-drawer-scrim></div>
+
+    <aside class="nav-drawer-body" role="dialog" aria-modal="true" aria-label="导航菜单">
+      <header class="nav-drawer-head">
+        <span class="nav-drawer-title">{title}</span>
+        <button type="button" class="nav-drawer-close" aria-label="关闭菜单" data-drawer-close>
+          <Icon name="xmark" class="h-6 w-auto" />
+        </button>
+      </header>
+
+      <nav class="nav-drawer-list">
+        {
+          links.map((link, index) => (
+            <div class="nav-drawer-group" data-drawer-group>
+              {link.children?.length ? (
+                <>
+                  <button
+                    type="button"
+                    class="nav-drawer-item"
+                    aria-expanded="false"
+                    aria-controls={`nav-sub-${index}`}
+                    data-drawer-trigger
+                  >
+                    {link.icon && <Icon name={link.icon} class="h-6 w-auto flex-none" />}
+                    <span class="nav-drawer-label">{link.label}</span>
+                    <span class="nav-drawer-arrow"><Icon name="chevron-down" class="h-5 w-auto" /></span>
+                  </button>
+
+                  <div id={`nav-sub-${index}`} class="nav-drawer-sub" inert>
+                    {link.children.map((child) => (
+                      <a
+                        href={child.href}
+                        class="nav-drawer-item"
+                        target={child.external ? '_blank' : undefined}
+                        rel={child.external ? 'noreferrer noopener' : undefined}
+                        data-active={isActive(child.href) ? 'true' : 'false'}
+                      >
+                        {child.icon && <Icon name={child.icon} class="h-6 w-auto flex-none" />}
+                        <span class="nav-drawer-label">{child.label}</span>
+                        {child.external ? (
+                          <Icon
+                            name="arrow-up-right-from-square"
+                            class="h-[0.9rem] w-auto flex-none opacity-60"
+                          />
+                        ) : (
+                          <span class="nav-drawer-arrow"><Icon name="angle-right" class="h-5 w-auto" /></span>
+                        )}
+                      </a>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <a
+                  href={link.href}
+                  class="nav-drawer-item"
+                  target={link.external ? '_blank' : undefined}
+                  rel={link.external ? 'noreferrer noopener' : undefined}
+                  data-active={isActive(link.href) ? 'true' : 'false'}
+                >
+                  {link.icon && <Icon name={link.icon} class="h-6 w-auto flex-none" />}
+                  <span class="nav-drawer-label">{link.label}</span>
+                  <span class="nav-drawer-arrow"><Icon name="angle-right" class="h-5 w-auto" /></span>
+                </a>
+              )}
+            </div>
+          ))
+        }
+      </nav>
+    </aside>
+  </div>
+</div>
+
+<style>
+  /* 定位层：全屏、不裁切出错，关闭时先等子层滑出再隐藏 */
+  .nav-drawer {
+    position: fixed;
+    inset: 0 0 auto;
+    height: 100lvh;
+    z-index: var(--z-modal);
+    overflow: clip;
+    visibility: hidden;
+    pointer-events: none;
+    transition: visibility 0s linear 0.3s;
+  }
+
+  .nav-drawer[data-open] {
+    visibility: visible;
+    pointer-events: auto;
+    transition-delay: 0s;
+  }
+
+  .nav-drawer-motion {
+    position: absolute;
+    inset-block: 0;
+    right: 0;
+    width: min(70vw, 340px);
+    translate: 100% 0;
+    transition: translate 0.3s var(--ease-decelerate);
+    will-change: translate;
+  }
+
+  .nav-drawer[data-open] .nav-drawer-motion {
+    translate: 0 0;
+  }
+
+  /* 毛玻璃在遮罩之前，圆角边缘采到的仍是真实页面 */
+  .nav-drawer-glass {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: var(--radius-large) 0 0 var(--radius-large);
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    box-shadow: light-dark(-8px 0 24px rgb(0 0 0 / 0.15), -8px 0 24px rgb(0 0 0 / 0.45));
+  }
+
+  /* 遮罩：左侧矩形 + 两个圆角补集，与抽屉的圆角严丝合缝。
+     它挂在滑动层里、贴在抽屉左边缘，所以 right:100% 正好铺满左半屏。 */
+  .nav-drawer-scrim {
+    --scrim-color: light-dark(rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.62));
+
+    position: absolute;
+    inset-block: 0;
+    right: 100%;
+    width: 100vw;
+    z-index: 1;
+    background: var(--scrim-color);
+    opacity: 0;
+    pointer-events: none;
+    touch-action: none;
+    transition: opacity 0.28s var(--ease-standard);
+  }
+
+  .nav-drawer[data-open] .nav-drawer-scrim {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .nav-drawer-scrim::before,
+  .nav-drawer-scrim::after {
+    content: '';
+    position: absolute;
+    left: 100%;
+    width: var(--radius-large);
+    height: var(--radius-large);
+    background: radial-gradient(
+      circle at 100% 100%,
+      transparent var(--radius-large),
+      var(--scrim-color) var(--radius-large)
+    );
+  }
+
+  .nav-drawer-scrim::before {
+    top: 0;
+  }
+
+  .nav-drawer-scrim::after {
+    bottom: 0;
+    background: radial-gradient(
+      circle at 100% 0%,
+      transparent var(--radius-large),
+      var(--scrim-color) var(--radius-large)
+    );
+  }
+
+  /* 内容层本身透明，底色与模糊只由玻璃层承担 */
+  .nav-drawer-body {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    --drawer-surface: var(--deep-text);
+    --drawer-muted: color-mix(in oklab, var(--deep-text) 70%, transparent);
+    --drawer-hover: color-mix(in oklab, var(--primary) 8%, transparent);
+    --drawer-selected: color-mix(in oklab, var(--primary) 14%, transparent);
+  }
+
+  .nav-drawer-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0.75rem
+      1.5rem;
+  }
+
+  .nav-drawer-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--drawer-surface);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .nav-drawer-close {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius-xl);
+    color: var(--drawer-muted);
+    transition:
+      background-color 0.2s var(--ease-standard),
+      color 0.2s var(--ease-standard);
+  }
+
+  .nav-drawer-close:hover {
+    background: var(--drawer-hover);
+    color: var(--drawer-surface);
+  }
+
+  .nav-drawer-list {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.5rem max(12px, env(safe-area-inset-right))
+      max(16px, env(safe-area-inset-bottom)) 0.75rem;
+  }
+
+  /* 一级项：56 高、左右 16、圆角 1rem，图标 + 文案 + 尾部箭头 */
+  .nav-drawer-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    min-height: 3.5rem;
+    padding: 0 1rem;
+    border-radius: var(--radius-large);
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.25;
+    text-align: left;
+    color: var(--drawer-muted);
+    transition:
+      background-color 0.2s var(--ease-standard),
+      color 0.2s var(--ease-standard);
+  }
+
+  .nav-drawer-item:hover {
+    background: var(--drawer-hover);
+    color: var(--drawer-surface);
+  }
+
+  .nav-drawer-item:active {
+    background: color-mix(in oklab, var(--primary) 12%, transparent);
+  }
+
+  .nav-drawer-item[data-active='true'] {
+    background: var(--drawer-selected);
+    color: var(--primary);
+  }
+
+  .nav-drawer-label {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nav-drawer-arrow {
+    display: flex;
+    flex: none;
+    transition: rotate 0.2s var(--ease-standard);
+  }
+
+  .nav-drawer-group[data-expanded] .nav-drawer-arrow {
+    rotate: 180deg;
+  }
+
+  /* 二级：手风琴，展开后整体缩进 52 */
+  .nav-drawer-sub {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s var(--ease-standard);
+  }
+
+  .nav-drawer-group[data-expanded] .nav-drawer-sub {
+    max-height: 60vh;
+    margin-top: 4px;
+  }
+
+  .nav-drawer-sub .nav-drawer-item {
+    padding-left: 52px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-drawer {
+      transition-delay: 0s;
+    }
+
+    .nav-drawer-motion,
+    .nav-drawer-scrim,
+    .nav-drawer-sub {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const drawer = document.querySelector<HTMLElement>('[data-nav-drawer]');
+  const trigger = document.querySelector<HTMLElement>('[data-drawer-toggle]');
+
+  if (drawer) {
+    const close = (): void => {
+      drawer.removeAttribute('data-open');
+      drawer.setAttribute('aria-hidden', 'true');
+      drawer.inert = true;
+      trigger?.setAttribute('aria-expanded', 'false');
+      document.body.style.overflow = '';
+    };
+
+    const open = (): void => {
+      drawer.setAttribute('data-open', '');
+      drawer.setAttribute('aria-hidden', 'false');
+      drawer.inert = false;
+      trigger?.setAttribute('aria-expanded', 'true');
+      document.body.style.overflow = 'hidden';
+      // 打开时把含当前页的分组自动展开，省得用户再点一次
+      drawer.querySelectorAll<HTMLElement>('[data-active="true"]').forEach((item) => {
+        const group = item.closest<HTMLElement>('[data-drawer-group]');
+        if (group) setExpanded(group, true);
+      });
+    };
+
+    function setExpanded(group: HTMLElement, expanded: boolean): void {
+      group.toggleAttribute('data-expanded', expanded);
+      group
+        .querySelector('[data-drawer-trigger]')
+        ?.setAttribute('aria-expanded', String(expanded));
+      const sub = group.querySelector<HTMLElement>('.nav-drawer-sub');
+      if (sub) sub.inert = !expanded;
+    }
+
+    trigger?.addEventListener('click', () => {
+      drawer.hasAttribute('data-open') ? close() : open();
+    });
+
+    drawer.addEventListener('click', (event) => {
+      const target = event.target as Element;
+      if (target.closest('[data-drawer-close], [data-drawer-scrim]')) {
+        close();
+        return;
+      }
+      // 抽屉里的真实链接：跳走之后收起来，回来不会还敞着
+      if (target.closest('a[href]')) {
+        close();
+        return;
+      }
+      // 手风琴：同时只开一组
+      const groupTrigger = target.closest('[data-drawer-trigger]');
+      if (!groupTrigger) return;
+      const group = groupTrigger.closest<HTMLElement>('[data-drawer-group]');
+      if (!group) return;
+      const expanded = !group.hasAttribute('data-expanded');
+      drawer
+        .querySelectorAll<HTMLElement>('[data-drawer-group]')
+        .forEach((other) => setExpanded(other, other === group && expanded));
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && drawer.hasAttribute('data-open')) close();
+    });
+  }
+</script>

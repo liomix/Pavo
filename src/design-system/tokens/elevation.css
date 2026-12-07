@@ -2,8 +2,11 @@
  * 阴影 / 模糊的「梯度」在 app.css 的 @theme 里定义（那里才能生成 Tailwind 工具类），
  * 这里只留语义型与浮层层级。 */
 :root {
-  --shadow-navbar: light-dark(0 4px 16px rgb(0 0 0 / 0.1), 0 4px 16px rgb(0 0 0 / 0.2));
-  --shadow-button: light-dark(0 4px 12px rgb(0 0 0 / 0.15), 0 4px 12px rgb(255 255 255 / 0.1));
+  /* 注意：light-dark() 只能替换「颜色」这一段，不能把整条阴影（含偏移与模糊）包起来 ——
+   * 包起来后 box-shadow 会整条失效（浏览器按 invalid at computed-value time 处理，结果是没有阴影）。
+   * 所以偏移和模糊写在光里，只有颜色交给 light-dark()。 */
+  --shadow-navbar: 0 4px 16px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.35));
+  --shadow-button: 0 4px 12px light-dark(rgb(0 0 0 / 0.15), rgb(255 255 255 / 0.1));
 
   /* 浮层层级：只登记「跨组件互相遮挡」的那几层 */
   --z-dropdown: 1000;

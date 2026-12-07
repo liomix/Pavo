@@ -1,0 +1,328 @@
+---
+import Icon from '@/components/Icon/Icon.astro';
+import NavActionButton from '@/components-pro/nav-menu/NavActionButton.astro';
+import NavDropdown from '@/components-pro/nav-menu/NavDropdown.astro';
+import NavMobileDrawer from '@/components-pro/nav-menu/NavMobileDrawer.astro';
+import type { NavLink } from '@/config/nav';
+
+/**
+ * 导航栏：品牌区 · 居中一级菜单（带二级下拉）· 右侧图标按钮 · 移动端抽屉。
+ * 两套状态都由根节点上的属性驱动：
+ *   [data-overlay]  首页顶部压在壁纸上 —— 还没滚过 50px 时整体透明反白
+ *   [data-scrolled] 滚动后玻璃化（45% 卡片底 + 12px 模糊 + 1px 内高光）
+ *   [data-hidden]   下滑收起 / 上滑露脸（参考站的 dynamic 模式）
+ */
+interface Props {
+  siteName: string;
+  links: NavLink[];
+  /** 首页有满屏 hero 时传 true：顶部透明反白，滚过 hero 后才玻璃化 */
+  overlay?: boolean;
+}
+
+const { siteName, links, overlay = false } = Astro.props;
+---
+
+<header class="nav-top" data-navbar-root data-overlay={overlay ? '' : undefined}>
+  <div class="nav-motion">
+    <div class="nav-card" data-navbar>
+      <div class="nav-inner">
+        <a href="/" class="nav-brand">
+          <Icon name="feather" class="h-[1.8rem] w-auto flex-none drop-shadow-[0_1px_4px_rgba(0,0,0,0.28)]" />
+          <span class="nav-brand-text">{siteName}</span>
+        </a>
+
+        <nav class="nav-main" aria-label="主导航">
+          {
+            links.map((link) =>
+              link.children?.length ? (
+                <NavDropdown link={link} />
+              ) : (
+                <a href={link.href} class="nav-plain">
+                  {
+                    link.icon && (
+                      <span class="nav-plain-icon">
+                        <Icon name={link.icon} class="h-[1.2rem] w-auto" />
+                      </span>
+                    )
+                  }
+                  <span>{link.label}</span>
+                </a>
+              ),
+            )
+          }
+        </nav>
+
+        <div class="nav-actions">
+          <NavActionButton icon="magnifying-glass" label="搜索" />
+          <NavActionButton icon="music" label="音乐" />
+          <NavActionButton icon="moon" label="切换主题" />
+          <button
+            type="button"
+            class="nav-action nav-menu-toggle"
+            aria-label="菜单"
+            aria-expanded="false"
+            data-drawer-toggle
+          >
+            <Icon name="bars" />
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <NavMobileDrawer title={siteName} links={links} />
+</header>
+
+<style>
+  /* ── 外壳：固定顶部、与内容列同宽，卡片之外不吃鼠标事件 ── */
+  .nav-top {
+    position: fixed;
+    inset-inline: 0;
+    top: 0;
+    z-index: var(--z-fixed);
+    width: 100%;
+    max-width: 92vw;
+    height: 4.5rem;
+    margin-inline: auto;
+    pointer-events: none;
+  }
+
+  @media (min-width: 48rem) {
+    .nav-top {
+      padding-inline: 1rem;
+    }
+  }
+
+  .nav-motion {
+    height: 100%;
+    transition: translate 0.2s ease-out;
+  }
+
+  [data-hidden] .nav-motion {
+    translate: 0 -100%;
+  }
+
+  /* ── 卡片：玻璃态是常态，透明态由 [data-overlay] 覆盖 ── */
+  .nav-card {
+    display: grid;
+    height: 100%;
+    margin-inline: auto;
+    padding-inline: 1rem;
+    border-radius: 0;
+    pointer-events: auto;
+
+    /* 一套变量驱动品牌区、菜单项和图标按钮，不必各自判断当前压在哪层底上 */
+    --nav-fg: light-dark(rgb(0 0 0 / 0.78), rgb(255 255 255 / 0.78));
+    --nav-fg-hover: var(--primary);
+    --nav-fg-active: var(--title-active);
+    --nav-hover-bg: var(--btn-plain-bg-hover);
+    --nav-active-bg: var(--btn-plain-bg-active);
+    --nav-text-shadow: none;
+
+    color: var(--nav-fg);
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    box-shadow:
+      inset 0 1px 0 var(--glass-highlight),
+      0 1px 0 var(--glass-border);
+    transition:
+      background-color 0.36s var(--ease-standard),
+      box-shadow 0.36s var(--ease-standard),
+      border-radius 0.36s var(--ease-standard);
+  }
+
+  @media (min-width: 48rem) {
+    .nav-card {
+      border-radius: 0 0 0.75rem 0.75rem;
+    }
+  }
+
+  /* 滚起来之后加一层向下的投影，和内容区分开 */
+  [data-scrolled] .nav-card {
+    box-shadow:
+      inset 0 1px 0 var(--glass-highlight),
+      0 1px 0 var(--glass-border),
+      var(--shadow-navbar);
+  }
+
+  /* ── 首页顶部：完全透明 + 反白，靠投影把字托起来 ── */
+  [data-overlay]:not([data-scrolled]) .nav-card {
+    --nav-fg: rgb(255 255 255 / 0.96);
+    --nav-fg-hover: #fff;
+    --nav-fg-active: rgb(255 255 255 / 0.82);
+    --nav-hover-bg: rgb(255 255 255 / 0.16);
+    --nav-active-bg: rgb(255 255 255 / 0.26);
+    --nav-text-shadow:
+      0 1px 3px rgb(0 0 0 / 0.45),
+      0 2px 14px rgb(0 0 0 / 0.35);
+
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .nav-inner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    width: 100%;
+    max-width: var(--page-width);
+    height: 100%;
+    margin-inline: auto;
+  }
+
+  /* ── 品牌区：40 高的 logo 位 + 1.3rem 标题 ── */
+  .nav-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 2.75rem;
+    padding-inline: 0.5rem;
+    border-radius: 0.75rem;
+    color: var(--nav-fg);
+    text-shadow: var(--nav-text-shadow);
+    transition:
+      color 0.2s var(--ease-standard),
+      transform 0.2s var(--ease-standard);
+  }
+
+  .nav-brand:hover {
+    color: var(--nav-fg-hover);
+  }
+
+  .nav-brand:active {
+    transform: scale(0.97);
+  }
+
+  .nav-brand-text {
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+
+  /* ── 居中菜单：桌面才出现，居中在「品牌区..右侧按钮」之间 ── */
+  .nav-main {
+    display: none;
+  }
+
+  @media (min-width: 64rem) {
+    .nav-main {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.125rem;
+    }
+  }
+
+  /* 没有子菜单的普通一级项，样式与下拉触发器保持一致 */
+  .nav-plain {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.625rem;
+    padding-inline: 1rem;
+    border-radius: 0.7rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    color: var(--nav-fg);
+    text-shadow: var(--nav-text-shadow);
+    transition:
+      color 0.2s var(--ease-standard),
+      background-color 0.2s var(--ease-standard),
+      transform 0.2s var(--ease-standard);
+  }
+
+  .nav-plain-icon {
+    display: flex;
+    flex: none;
+    opacity: 0.9;
+  }
+
+  @media (max-width: 1279px) {
+    .nav-plain-icon {
+      display: none;
+    }
+  }
+
+  .nav-plain:hover {
+    color: var(--nav-fg-hover);
+    background-color: var(--nav-hover-bg);
+  }
+
+  .nav-plain:active {
+    color: var(--nav-fg-active);
+    background-color: var(--nav-active-bg);
+    transform: scale(0.98);
+  }
+
+  /* ── 右侧按钮组 ── */
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    justify-self: end;
+  }
+
+  .nav-menu-toggle {
+    display: flex;
+  }
+
+  @media (min-width: 64rem) {
+    .nav-menu-toggle {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const navRoot = document.querySelector<HTMLElement>('[data-navbar-root]');
+
+  if (navRoot) {
+    initNav(navRoot);
+  }
+
+  /** 滚动状态机：玻璃化（>50）与下滑收起（>150 且向上滚动才复原） */
+  function initNav(root: HTMLElement): void {
+    let lastScrollY = window.scrollY;
+
+    function syncNavState(): void {
+      const scrollY = window.scrollY;
+      const delta = scrollY - lastScrollY;
+      lastScrollY = scrollY;
+
+      root.toggleAttribute('data-scrolled', scrollY > 50);
+
+      // 压在 hero 上时永不收起，否则下滑刚进内容区导航就没了，观感很怪
+      const heroBoundary = root.hasAttribute('data-overlay') ? window.innerHeight : 0;
+      const overHero = scrollY < heroBoundary;
+
+      if (overHero || delta < 0 || scrollY <= 80) {
+        root.removeAttribute('data-hidden');
+      } else if (delta > 0 && scrollY > 150) {
+        root.setAttribute('data-hidden', '');
+      }
+    }
+
+    let ticking = false;
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          syncNavState();
+          ticking = false;
+        });
+      },
+      { passive: true },
+    );
+
+    syncNavState();
+  }
+</script>
