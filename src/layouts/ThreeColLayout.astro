@@ -1,0 +1,102 @@
+---
+import Footer from '@/layouts/shell/Footer.astro';
+import NavigationBar from '@/layouts/shell/NavigationBar.astro';
+import Sidebar from '@/layouts/shell/Sidebar.astro';
+import Wallpaper from '@/layouts/shell/Wallpaper.astro';
+import SideCards from '@/components-pro/side-card/_share/SideCards.astro';
+import { navLinks } from '@/config/nav';
+import { sidebarLayoutConfig, type SideCardConfig, type SideCardType } from '@/config/sidebar';
+import { siteConfig } from '@/config/site';
+import clsx from 'clsx';
+import BaseLayout from './BaseLayout.astro';
+
+/**
+ * 三列布局：导航 + 左栏 / 内容列 / 右栏 + 页脚。
+ *
+ * 不预置「页面自己的东西」—— 多标签栏这类装机件由页面通过 above 插槽放进内容列。
+ * 侧栏有没有、放哪边、放哪些卡看 config/sidebar；页面还能用 cards 再挑一遍，
+ * 比如图书页只要个人资料卡。
+ */
+interface Props {
+  title?: string;
+  description?: string;
+  /** 本页只显示这些卡片类型（列与 sticky 仍沿用 config/sidebar）；不传就是全局配置 */
+  cards?: SideCardType[];
+}
+
+const { title, description, cards: picked } = Astro.props;
+
+/* 有 hero 的页面（目前只有首页）：导航栏在顶部透明，内容从首屏底边开始 */
+const hasHero = Astro.slots.has('hero');
+
+const pick = (group: SideCardConfig[]) =>
+  group.filter((card) => card.enable && (!picked || picked.includes(card.type)));
+
+const leftCards = pick(sidebarLayoutConfig.left);
+const rightCards = pick(sidebarLayoutConfig.right);
+
+const sidebarEnabled = sidebarLayoutConfig.enable;
+const showLeft = sidebarEnabled && sidebarLayoutConfig.position !== 'right' && leftCards.length > 0;
+const showRight = sidebarEnabled && sidebarLayoutConfig.position !== 'left' && rightCards.length > 0;
+
+/* 列宽跟着实际列数走 —— 少一列时主内容不能落进侧栏的轨道里 */
+const columns = [
+  showLeft && 'var(--sidebar-width-md)',
+  'minmax(0,1fr)',
+  showRight && 'var(--sidebar-width-md)',
+]
+  .filter(Boolean)
+  .join(' ');
+---
+
+<BaseLayout title={title} description={description}>
+  <Wallpaper />
+
+  <NavigationBar siteName={siteConfig.title} links={navLinks} overlay={hasHero} />
+
+  <slot name="hero" />
+
+  <div
+    id="content"
+    class={clsx(
+      'content-grid relative mx-auto grid w-[92vw] max-w-(--page-width) gap-4 px-2 pb-12 md:px-4',
+      hasHero ? 'pt-0' : 'pt-24',
+    )}
+    style={`--grid-columns:${columns}`}
+  >
+    {
+      showLeft && (
+        <Sidebar side="left">
+          <SideCards cards={leftCards} />
+        </Sidebar>
+      )
+    }
+
+    <div class="min-w-0">
+      <slot name="above" />
+
+      <main class="min-w-0">
+        <slot />
+      </main>
+    </div>
+
+    {
+      showRight && (
+        <Sidebar side="right">
+          <SideCards cards={rightCards} />
+        </Sidebar>
+      )
+    }
+  </div>
+
+  <Footer siteName={siteConfig.title} />
+</BaseLayout>
+
+<style>
+  /* 桌面才分列；列模板由布局算好的 --grid-columns 决定，一列两列三列都自洽 */
+  @media (min-width: 64rem) {
+    .content-grid {
+      grid-template-columns: var(--grid-columns);
+    }
+  }
+</style>

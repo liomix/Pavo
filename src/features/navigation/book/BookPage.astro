@@ -1,0 +1,18 @@
+---
+import Container from '@/components/Container.astro';
+import PageHeader from '@/layouts/shell/PageHeader.astro';
+import ThreeColLayout from '@/layouts/ThreeColLayout.astro';
+
+/**
+ * 图书页：目前只有骨架 —— 内容列从上到下是「页面头部卡 + 内容区卡」，
+ * 侧栏只留个人资料卡（站点统计、公告、动态跟书单没关系）。
+ */
+---
+
+<ThreeColLayout title="图书" description="读过和想读的书" cards={['profile']}>
+  <PageHeader title="图书" description="读过和想读的书，之后按状态分一分。" />
+
+  <Container as="section" class="flex min-h-[60vh] items-center justify-center p-6 md:p-8">
+    <p class="text-base text-muted-foreground">书单还在整理。</p>
+  </Container>
+</ThreeColLayout>

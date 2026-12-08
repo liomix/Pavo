@@ -1,1 +1,61 @@
-<!-- 单栏内容页：关于我 / 404 这类不需要侧栏的页面 -->
+---
+import Container from '@/components/Container.astro';
+import NavigationBar from '@/layouts/shell/NavigationBar.astro';
+import Wallpaper from '@/layouts/shell/Wallpaper.astro';
+import { navLinks } from '@/config/nav';
+import { siteConfig } from '@/config/site';
+import BaseLayout from './BaseLayout.astro';
+
+/**
+ * 单栏内容页：关于我 / 404 这类不需要侧栏、也不需要多标签栏的页面。
+ *
+ * 整页只有一个大容器：与导航栏同宽（92vw，上限 --page-width）。
+ * 容器与「导航栏下沿」的间距、与「屏幕底部」的间距是同一条 --panel-gap，
+ * 上下恒等；高度 = 100dvh - 导航 4.5rem - 2 × gap，整页正好一屏、不滚动。
+ *
+ * 注意导航是 fixed 的、不占文档流 —— 顶部留白必须自己把 4.5rem 让出来，
+ * 否则容器上沿会压在导航栏底下，看起来就像贴住了。
+ */
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<BaseLayout title={title} description={description}>
+  <Wallpaper />
+
+  <NavigationBar siteName={siteConfig.title} links={navLinks} />
+
+  <div class="page-shell">
+    <Container as="main" class="page-panel">
+      <slot />
+    </Container>
+  </div>
+</BaseLayout>
+
+<style>
+  .page-shell {
+    /* 上下唯一的间隙旋钮：改它，离导航和离底部就一起变 */
+    --panel-gap: 0.75rem;
+
+    width: 92vw;
+    max-width: var(--page-width);
+    margin-inline: auto;
+    /* 上 = 让开 fixed 导航的 4.5rem + 间隙；下 = 同一个间隙；两侧照导航的 16px */
+    padding: calc(4.5rem + var(--panel-gap)) 0.5rem var(--panel-gap);
+  }
+
+  /* 容器是子组件，作用域选择器够不到它的根节点，所以走 :global */
+  .page-shell :global(.page-panel) {
+    min-height: calc(100dvh - 4.5rem - 2 * var(--panel-gap));
+  }
+
+  @media (min-width: 48rem) {
+    .page-shell {
+      padding-inline: 1rem;
+    }
+  }
+</style>

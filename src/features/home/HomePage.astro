@@ -1,5 +1,6 @@
 ---
-import ThreeColGridLayout from '@/layouts/ThreeColGridLayout.astro';
+import TabNavigationBar from '@/components-pro/tab-navigation/TabNavigationBar.astro';
+import ThreeColLayout from '@/layouts/ThreeColLayout.astro';
 import type { Post } from '@/lib/posts';
 import HomeBanner from './components/HomeBanner.astro';
 import PostGrid from './components/PostGrid.astro';
@@ -11,7 +12,8 @@ interface Props {
 const { posts } = Astro.props;
 ---
 
-<ThreeColGridLayout>
+<ThreeColLayout>
   <HomeBanner slot="hero" />
+  <TabNavigationBar slot="above" />
   <PostGrid posts={posts} />
-</ThreeColGridLayout>
+</ThreeColLayout>

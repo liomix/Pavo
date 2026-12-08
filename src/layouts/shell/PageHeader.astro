@@ -1,0 +1,26 @@
+---
+import Container from '@/components/Container.astro';
+
+/**
+ * 页面头部：内页的标题 + 一句说明，本身也是一张卡，贴在内容列最上面。
+ * 右侧留一个插槽，放筛选 / 排序 / 数量这类轻操作，不和标题抢位置。
+ */
+interface Props {
+  title: string;
+  description?: string;
+  class?: string;
+}
+
+const { title, description, class: className } = Astro.props;
+---
+
+<Container as="header" class:list={['mb-4 p-6 md:p-8', className]}>
+  <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+    <div class="min-w-0">
+      <h1 class="text-3xl font-bold leading-tight">{title}</h1>
+      {description && <p class="mt-1.5 text-base leading-6 text-muted-foreground">{description}</p>}
+    </div>
+
+    <slot />
+  </div>
+</Container>

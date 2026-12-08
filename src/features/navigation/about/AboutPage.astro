@@ -1,0 +1,79 @@
+---
+import Avatar from '@/components/Avatar.astro';
+import Icon from '@/components/Icon/Icon.astro';
+import { siteConfig } from '@/config/site';
+import SingleColLayout from '@/layouts/SingleColLayout.astro';
+
+/**
+ * 关于我：头像 · 名字 · 签名 · 几段自我介绍 · 联系方式。
+ * 卡片壳由 SingleColLayout 给（整页就是一屏大容器），这里只负责内容和内边距；
+ * 名字/头像/签名都取自站点配置，不重复存一份个人信息。
+ */
+const { name, tagline, avatar, avatarPoster, bio, github } = siteConfig.author;
+
+/* 联系方式从社交配置里找，填了才出现，不写死 */
+const email = siteConfig.author.socials.find((item) => item.icon === 'envelope')?.href;
+
+const paragraphs = [
+  '你好，我是 Liomix。这里放我写过的东西、做过的东西，还有一些还没想明白的问题。',
+  '白天写代码，晚上折腾界面。习惯把一个东西反复改到「看起来本来就该是这样」为止 —— 所以这个站点的间距都被量过，动效也收得住。',
+  'Pavo 是我自己的个人站：纯静态、无后端、没有多余的东西。视觉上以 Firefly 的魔改版为准，代码按自己的习惯重写了一遍。',
+  '不太会写自我介绍，更愿意让东西自己说话。想聊点什么，下面的入口都能找到我。',
+];
+
+const linkClass =
+  'inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors';
+---
+
+<SingleColLayout title="关于我" description={`${name} · ${tagline}`}>
+  <div class="p-6 md:p-10">
+    <div class="flex flex-col items-center gap-6 sm:flex-row">
+      <Avatar
+        src={avatar}
+        poster={avatarPoster}
+        fallbackText={name}
+        size={104}
+        loading="eager"
+        fetchpriority="high"
+        class="shrink-0"
+      />
+
+      <div class="min-w-0 text-center sm:text-left">
+        <h1 class="text-3xl font-bold leading-tight">{name}</h1>
+        <p class="mt-1.5 text-base text-muted-foreground">{tagline}</p>
+        <p class="mt-1 text-base text-muted-foreground">{bio}</p>
+      </div>
+    </div>
+
+    <div class="mt-6 flex max-w-[46rem] flex-col gap-4 border-t border-border pt-6 text-base leading-7">
+      {paragraphs.map((text) => <p>{text}</p>)}
+    </div>
+
+    <div class="mt-6 flex flex-wrap items-center gap-2">
+      {
+        github && (
+          <a
+            href={github}
+            target="_blank"
+            rel="noreferrer"
+            class={`${linkClass} bg-primary-soft text-primary-ink hover:bg-primary/12`}
+          >
+            <Icon name="github" size={16} />
+            GitHub
+          </a>
+        )
+      }
+      {
+        email && (
+          <a
+            href={email}
+            class={`${linkClass} text-muted-foreground hover:bg-primary-soft hover:text-primary-ink`}
+          >
+            <Icon name="envelope" size={16} />
+            Email
+          </a>
+        )
+      }
+    </div>
+  </div>
+</SingleColLayout>
