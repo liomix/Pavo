@@ -22,7 +22,7 @@ const { as: Tag = 'div', variant = 'fake', class: className } = Astro.props;
   as={Tag}
   variant={variant}
   border="none"
-  class={clsx('overflow-hidden rounded-2xl text-card-foreground', className)}
+  class={clsx('card-surface overflow-hidden rounded-2xl text-card-foreground', className)}
 >
   <slot />
 </Glass>

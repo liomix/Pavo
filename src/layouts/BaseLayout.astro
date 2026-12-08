@@ -2,6 +2,7 @@
 import Font from '@/components/Font.astro';
 import RightClickMenu from '@/components-pro/RightClickMenu.astro';
 import Search from '@/components-pro/search/Search.astro';
+import ThemePop from '@/components-pro/settings/theme/ThemePop.astro';
 import '@/design-system/app.css';
 import { buildMeta } from '@/lib/seo/meta';
 import { websiteSchema } from '@/lib/seo/schema';
@@ -27,13 +28,44 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
     {/* 字体：@font-face + preload 都在组件里，字体 2MB，早一点开始下载 */}
     <Font />
 
+    {/* 主题得在首帧之前就套上，否则浅底会亮一下再变。
+        语义与 lib/theme.ts 的 applyTheme 一一对应，只是这里没法等模块加载。 */}
+    <script is:inline>
+      try {
+        const raw = localStorage.getItem('pavo:theme');
+        if (raw) {
+          const saved = JSON.parse(raw);
+          const root = document.documentElement;
+          const t = saved.transparency;
+          const alpha = (value) => String((100 - value) / 100);
+
+          if (typeof saved.hue === 'number') root.style.setProperty('--hue', String(saved.hue));
+
+          /* 老版本存的是单个数字（卡片透明度），顺手兼容 */
+          const card = typeof t === 'number' ? t : t && typeof t.card === 'number' ? t.card : 40;
+          const background = t && typeof t.background === 'number' ? t.background : 100;
+          const popup = t && typeof t.popup === 'number' ? t.popup : 22;
+
+          root.style.setProperty('--card-transparent-opacity', alpha(card));
+          root.style.setProperty('--bg-veil-alpha', alpha(background));
+          root.style.setProperty('--popup-alpha', `${100 - popup}%`);
+
+          if (saved.cardStyle === 'solid') root.dataset.cardStyle = 'solid';
+          if (saved.cardBorder === true) root.setAttribute('data-card-border', '');
+        }
+      } catch {
+        /* 存储损坏就用默认主题 */
+      }
+    </script>
+
     <script type="application/ld+json" set:html={JSON.stringify(websiteSchema())} />
   </head>
   <body class="min-h-screen bg-background text-foreground">
     <slot />
 
-    {/* 全站浮层：右键菜单与搜索弹窗。放这里而不是各布局里，一页只需挂一份 */}
+    {/* 全站浮层：右键菜单 · 搜索 · 主题设置。放这里而不是各布局里，一页只需挂一份 */}
     <RightClickMenu />
     <Search />
+    <ThemePop />
   </body>
 </html>

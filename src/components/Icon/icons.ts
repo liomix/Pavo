@@ -18,6 +18,7 @@ import { faInstagram } from '@fortawesome/free-brands-svg-icons/faInstagram';
 import { faTiktok } from '@fortawesome/free-brands-svg-icons/faTiktok';
 import { faAddressCard } from '@fortawesome/free-regular-svg-icons/faAddressCard';
 import { faAngleRight } from '@fortawesome/free-solid-svg-icons/faAngleRight';
+import { faArrowRotateLeft } from '@fortawesome/free-solid-svg-icons/faArrowRotateLeft';
 import { faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons/faArrowUpRightFromSquare';
 import { faBars } from '@fortawesome/free-solid-svg-icons/faBars';
 import { faBookOpen } from '@fortawesome/free-solid-svg-icons/faBookOpen';
@@ -25,12 +26,16 @@ import { faChevronDown } from '@fortawesome/free-solid-svg-icons/faChevronDown';
 import { faCopy } from '@fortawesome/free-solid-svg-icons/faCopy';
 import { faEnvelope } from '@fortawesome/free-solid-svg-icons/faEnvelope';
 import { faFileLines } from '@fortawesome/free-solid-svg-icons/faFileLines';
+import { faFill } from '@fortawesome/free-solid-svg-icons/faFill';
 import { faFolderOpen } from '@fortawesome/free-solid-svg-icons/faFolderOpen';
 import { faGear } from '@fortawesome/free-solid-svg-icons/faGear';
+import { faImage } from '@fortawesome/free-solid-svg-icons/faImage';
 import { faLink } from '@fortawesome/free-solid-svg-icons/faLink';
 import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons/faMagnifyingGlass';
 import { faMusic } from '@fortawesome/free-solid-svg-icons/faMusic';
 import { faNewspaper } from '@fortawesome/free-solid-svg-icons/faNewspaper';
+import { faPalette } from '@fortawesome/free-solid-svg-icons/faPalette';
+import { faTableCells } from '@fortawesome/free-solid-svg-icons/faTableCells';
 import { faTags } from '@fortawesome/free-solid-svg-icons/faTags';
 import { faUser } from '@fortawesome/free-solid-svg-icons/faUser';
 import { faXmark } from '@fortawesome/free-solid-svg-icons/faXmark';
@@ -57,6 +62,7 @@ export const customIcons = ['deepseek'] as const;
 export const faIcons = {
   'address-card': faAddressCard,
   'angle-right': faAngleRight,
+  'arrow-rotate-left': faArrowRotateLeft,
   'arrow-up-right-from-square': faArrowUpRightFromSquare,
   bars: faBars,
   'book-open': faBookOpen,
@@ -65,14 +71,18 @@ export const faIcons = {
   discord: faDiscord,
   envelope: faEnvelope,
   'file-lines': faFileLines,
+  fill: faFill,
   'folder-open': faFolderOpen,
   gear: faGear,
   github: faGithub,
+  image: faImage,
   instagram: faInstagram,
   link: faLink,
   'magnifying-glass': faMagnifyingGlass,
   music: faMusic,
   newspaper: faNewspaper,
+  palette: faPalette,
+  'table-cells': faTableCells,
   tags: faTags,
   tiktok: faTiktok,
   user: faUser,

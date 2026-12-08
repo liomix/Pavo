@@ -97,3 +97,33 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 }
+
+/* 卡片样式（外观设置里可切换）：实心时卡片底不透明，透明度滑块随之失效 */
+:root[data-card-style='solid'] {
+  --card-bg-transparent: var(--card-bg);
+}
+
+/* 色相滑杆的彩虹底：从 0° 到 360° 均匀取 13 个色相 */
+:root {
+  --color-selection-bar: linear-gradient(
+    to right,
+    oklch(0.78 0.1 0),
+    oklch(0.78 0.1 30),
+    oklch(0.78 0.1 60),
+    oklch(0.78 0.1 90),
+    oklch(0.78 0.1 120),
+    oklch(0.78 0.1 150),
+    oklch(0.78 0.1 180),
+    oklch(0.78 0.1 210),
+    oklch(0.78 0.1 240),
+    oklch(0.78 0.1 270),
+    oklch(0.78 0.1 300),
+    oklch(0.78 0.1 330),
+    oklch(0.78 0.1 360)
+  );
+}
+
+/* 卡片边框（外观设置里可开）：给所有 Container 补一条描边 */
+:root[data-card-border] .card-surface {
+  border: 1px solid var(--line-divider);
+}

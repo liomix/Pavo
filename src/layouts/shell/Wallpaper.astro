@@ -16,6 +16,9 @@ import wallpaperImage from '@/assets/wallpaper/website-bg.png';
     loading="eager"
     fetchpriority="high"
   />
+
+  <!-- 背景遮罩：外观设置里的「背景透明度」，值越大这层越淡、壁纸越清楚 -->
+  <div class="wallpaper-veil" aria-hidden="true"></div>
 </div>
 
 <script>
@@ -48,6 +51,14 @@ import wallpaperImage from '@/assets/wallpaper/website-bg.png';
     z-index: -1;
     overflow: hidden;
     background: var(--page-bg);
+  }
+
+  .wallpaper-veil {
+    position: absolute;
+    inset: 0;
+    background: var(--page-bg);
+    opacity: var(--bg-veil-alpha, 0);
+    transition: opacity 0.2s var(--ease-standard);
   }
 
   .wallpaper :global(picture) {

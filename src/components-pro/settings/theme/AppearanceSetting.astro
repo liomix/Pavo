@@ -1,0 +1,510 @@
+---
+import Icon from '@/components/Icon/Icon.astro';
+import { transparencyLimits, type TransparencyKey } from '@/lib/theme';
+
+/**
+ * 外观设置：1. 主题色 2. 透明度 3. 卡片样式。
+ *
+ * 控件形态照参考站：
+ *  - 分组标题 = 标题 + 恢复默认小方块 +（主题色才有的）当前值小方块
+ *  - 主题色 = 彩虹条上的色相滑杆
+ *  - 透明度 = 三行「标签 + 数值 + 通栏滑杆」，滑杆是「已填到进度」的胶囊条
+ *  - 卡片样式 = 一行一个开关（图标 · 文案 · 右侧拨杆）
+ */
+const transparencyItems: { key: TransparencyKey; label: string }[] = [
+  { key: 'card', label: '卡片透明度' },
+  { key: 'background', label: '背景透明度' },
+  { key: 'popup', label: '弹窗透明度' },
+];
+---
+
+<div class="appearance" data-appearance>
+  <section class="setting-section">
+    <div class="section-title">
+      <span>主题色</span>
+      <button
+        type="button"
+        class="reset-btn"
+        data-reset="hue"
+        aria-label="恢复默认主题色"
+        title="恢复默认"
+        hidden
+      >
+        <Icon name="arrow-rotate-left" size={12} />
+      </button>
+      <span class="section-value" data-hue-value></span>
+    </div>
+
+    <div class="hue-shell">
+      <input
+        class="hue-range"
+        type="range"
+        min="0"
+        max="360"
+        step="5"
+        data-hue
+        aria-label="主题色相"
+      />
+    </div>
+  </section>
+
+  <section class="setting-section">
+    <div class="section-title">
+      <span>透明度</span>
+      <button
+        type="button"
+        class="reset-btn"
+        data-reset="transparency"
+        aria-label="恢复默认透明度"
+        title="恢复默认"
+        hidden
+      >
+        <Icon name="arrow-rotate-left" size={12} />
+      </button>
+    </div>
+
+    <div class="slider-list">
+      {
+        transparencyItems.map(({ key, label }) => (
+          <div class="slider-card">
+            <div class="slider-head">
+              <span class="slider-label">{label}</span>
+              <span class="slider-value" data-transparency-value={key} />
+            </div>
+            <input
+              class="slider"
+              type="range"
+              min="0"
+              max={transparencyLimits[key]}
+              step="5"
+              data-transparency={key}
+              aria-label={label}
+            />
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="setting-section">
+    <div class="section-title">
+      <span>卡片样式</span>
+      <button
+        type="button"
+        class="reset-btn"
+        data-reset="card"
+        aria-label="恢复默认卡片样式"
+        title="恢复默认"
+        hidden
+      >
+        <Icon name="arrow-rotate-left" size={12} />
+      </button>
+    </div>
+
+    <div class="switch-list">
+      <button type="button" class="switch-row" data-switch="cardBorder" aria-pressed="false">
+        <Icon name="table-cells" size={20} class="switch-icon" />
+        <span class="switch-label">卡片边框</span>
+        <span class="switch-track"><span class="switch-knob"></span></span>
+      </button>
+
+      <button type="button" class="switch-row" data-switch="solid" aria-pressed="false">
+        <Icon name="fill" size={20} class="switch-icon" />
+        <span class="switch-label">卡片实心</span>
+        <span class="switch-track"><span class="switch-knob"></span></span>
+      </button>
+    </div>
+  </section>
+</div>
+
+<script>
+  import {
+    applyTheme,
+    defaultTheme,
+    readTheme,
+    saveTheme,
+    type ThemeSettings,
+    type TransparencyKey,
+  } from '@/lib/theme';
+
+  const root = document.querySelector<HTMLElement>('[data-appearance]');
+
+  if (root) {
+    initAppearance(root);
+  }
+
+  function initAppearance(root: HTMLElement): void {
+    const hueRange = root.querySelector<HTMLInputElement>('[data-hue]');
+    const hueValue = root.querySelector<HTMLElement>('[data-hue-value]');
+    const sliders = Array.from(root.querySelectorAll<HTMLInputElement>('[data-transparency]'));
+    const borderSwitch = root.querySelector<HTMLButtonElement>('[data-switch="cardBorder"]');
+    const solidSwitch = root.querySelector<HTMLButtonElement>('[data-switch="solid"]');
+    const resets = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-reset]'));
+
+    let theme = readTheme();
+
+    /** 滑块自绘进度：胶囊条的「已填部分」全靠这条变量 */
+    function paint(slider: HTMLInputElement): void {
+      const max = Number(slider.max) || 100;
+      slider.style.setProperty('--range-progress', `${(Number(slider.value) / max) * 100}%`);
+    }
+
+    function toggleReset(name: string, visible: boolean): void {
+      for (const button of resets) {
+        if (button.dataset.reset === name) button.hidden = !visible;
+      }
+    }
+
+    /** DOM 只是状态的投影：每次改完统一从这里刷新，控件自己不记状态 */
+    function sync(): void {
+      if (hueRange) {
+        hueRange.value = String(theme.hue);
+        paint(hueRange);
+      }
+      if (hueValue) hueValue.textContent = String(theme.hue);
+
+      for (const slider of sliders) {
+        const key = slider.dataset.transparency as TransparencyKey;
+        slider.value = String(theme.transparency[key]);
+        paint(slider);
+
+        const output = root.querySelector<HTMLElement>(`[data-transparency-value="${key}"]`);
+        if (output) output.textContent = `${theme.transparency[key]}%`;
+      }
+
+      borderSwitch?.setAttribute('aria-pressed', String(theme.cardBorder));
+      borderSwitch?.toggleAttribute('data-on', theme.cardBorder);
+      solidSwitch?.setAttribute('aria-pressed', String(theme.cardStyle === 'solid'));
+      solidSwitch?.toggleAttribute('data-on', theme.cardStyle === 'solid');
+
+      // 已是默认值的分组不摆「恢复默认」，和参考站一样该出现时才出现
+      const { transparency } = theme;
+      toggleReset('hue', theme.hue !== defaultTheme.hue);
+      toggleReset(
+        'transparency',
+        (['card', 'background', 'popup'] as TransparencyKey[]).some(
+          (key) => transparency[key] !== defaultTheme.transparency[key],
+        ),
+      );
+      toggleReset('card', theme.cardStyle !== defaultTheme.cardStyle || theme.cardBorder);
+    }
+
+    function commit(next: ThemeSettings): void {
+      theme = next;
+      applyTheme(theme);
+      saveTheme(theme);
+      sync();
+    }
+
+    // 拖动时实时预览，松手（change）才落盘，别每帧都写 localStorage
+    hueRange?.addEventListener('input', () => {
+      theme = { ...theme, hue: Number(hueRange.value) };
+      applyTheme(theme);
+      sync();
+    });
+    hueRange?.addEventListener('change', () => commit(theme));
+
+    for (const slider of sliders) {
+      slider.addEventListener('input', () => {
+        const key = slider.dataset.transparency as TransparencyKey;
+        theme = {
+          ...theme,
+          transparency: { ...theme.transparency, [key]: Number(slider.value) },
+        };
+        applyTheme(theme);
+        sync();
+      });
+      slider.addEventListener('change', () => commit(theme));
+    }
+
+    borderSwitch?.addEventListener('click', () => {
+      commit({ ...theme, cardBorder: !theme.cardBorder });
+    });
+
+    solidSwitch?.addEventListener('click', () => {
+      commit({ ...theme, cardStyle: theme.cardStyle === 'solid' ? 'glass' : 'solid' });
+    });
+
+    for (const button of resets) {
+      button.addEventListener('click', () => {
+        if (button.dataset.reset === 'hue') commit({ ...theme, hue: defaultTheme.hue });
+        if (button.dataset.reset === 'transparency') {
+          commit({ ...theme, transparency: { ...defaultTheme.transparency } });
+        }
+        if (button.dataset.reset === 'card') {
+          commit({
+            ...theme,
+            cardStyle: defaultTheme.cardStyle,
+            cardBorder: defaultTheme.cardBorder,
+          });
+        }
+      });
+    }
+
+    sync();
+  }
+</script>
+
+<style>
+  .appearance {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .appearance > .setting-section:first-child .section-title {
+    margin-top: 0;
+  }
+
+  .appearance > .setting-section:last-child .section-title {
+    margin-bottom: 0;
+  }
+
+  /* ── 分组标题：1rem/600，右侧跟「恢复默认」与当前值 ── */
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.75rem 0 0.6rem;
+    color: var(--deep-text);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+  }
+
+  .reset-btn {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    border-radius: 0.375rem;
+    background: var(--btn-regular-bg);
+    color: var(--btn-content);
+    transition:
+      background-color 0.15s var(--ease-standard),
+      scale 0.1s var(--ease-standard);
+  }
+
+  .reset-btn:hover {
+    background: var(--btn-regular-bg-hover);
+  }
+
+  .reset-btn:active {
+    scale: 0.9;
+  }
+
+  .reset-btn[hidden] {
+    display: none;
+  }
+
+  .section-value {
+    flex: none;
+    min-width: 2rem;
+    padding: 0.0625rem 0.375rem;
+    border-radius: 0.375rem;
+    background: var(--btn-regular-bg);
+    color: var(--btn-content);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  /* ── 主题色：彩虹条 + 白色片状滑块 ── */
+  .hue-shell {
+    display: flex;
+    align-items: center;
+    height: 1.5rem;
+    padding-inline: 0.25rem;
+    border-radius: 0.375rem;
+    background-image: var(--color-selection-bar);
+  }
+
+  /* 输入框高度 = 滑块高度，浏览器才会把它垂直居中在彩虹条上 */
+  .hue-range {
+    width: 100%;
+    height: 1rem;
+    appearance: none;
+    background: none;
+    cursor: pointer;
+  }
+
+  .hue-range::-webkit-slider-runnable-track {
+    height: 1rem;
+    background: none;
+  }
+
+  .hue-range::-moz-range-track {
+    height: 1rem;
+    background: none;
+  }
+
+  .hue-range::-webkit-slider-thumb {
+    width: 0.5rem;
+    height: 1rem;
+    appearance: none;
+    border-radius: 0.125rem;
+    background: rgb(255 255 255 / 0.75);
+    transition: background-color 0.15s var(--ease-standard);
+  }
+
+  .hue-range::-moz-range-thumb {
+    width: 0.5rem;
+    height: 1rem;
+    border: 0;
+    border-radius: 0.125rem;
+    background: rgb(255 255 255 / 0.75);
+  }
+
+  .hue-range:hover::-webkit-slider-thumb {
+    background: rgb(255 255 255 / 0.9);
+  }
+
+  .hue-range:hover::-moz-range-thumb {
+    background: rgb(255 255 255 / 0.9);
+  }
+
+  /* ── 透明度：主题色底的小卡，上行标签与数值，下面是「填到进度」的胶囊条 ── */
+  .slider-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .slider-card {
+    padding: 0.5rem;
+    border-radius: 0.375rem;
+    background: var(--btn-regular-bg);
+  }
+
+  .slider-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.25rem;
+  }
+
+  .slider-label {
+    color: var(--btn-content);
+    font-size: 0.75rem;
+    font-weight: 500;
+    opacity: 0.8;
+  }
+
+  .slider-value {
+    color: var(--btn-content);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 输入框本身就是那条胶囊：已填段用主题色，未填段是淡底 */
+  .slider {
+    width: 100%;
+    height: 1rem;
+    appearance: none;
+    border-radius: 0.125rem;
+    background-image: linear-gradient(
+      90deg,
+      var(--primary) 0 var(--range-progress, 0%),
+      color-mix(in oklab, var(--btn-content) 18%, transparent) var(--range-progress, 0%) 100%
+    );
+    cursor: pointer;
+  }
+
+  .slider::-webkit-slider-runnable-track {
+    height: 1rem;
+    background: none;
+  }
+
+  .slider::-moz-range-track {
+    height: 1rem;
+    background: none;
+  }
+
+  .slider::-webkit-slider-thumb {
+    width: 0.5rem;
+    height: 1rem;
+    appearance: none;
+    border-radius: 0.125rem;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  }
+
+  .slider::-moz-range-thumb {
+    width: 0.5rem;
+    height: 1rem;
+    border: 0;
+    border-radius: 0.125rem;
+    background: #fff;
+  }
+
+  /* ── 卡片样式：一行一个开关 ── */
+  .switch-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .switch-row {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.375rem;
+    background: var(--btn-regular-bg);
+    text-align: left;
+    transition:
+      background-color 0.15s var(--ease-standard),
+      scale 0.1s var(--ease-standard);
+  }
+
+  .switch-row:hover {
+    background: var(--btn-regular-bg-hover);
+  }
+
+  .switch-row:active {
+    scale: 0.98;
+  }
+
+  .switch-icon {
+    flex: none;
+    color: var(--btn-content);
+  }
+
+  .switch-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 0.875rem;
+  }
+
+  .switch-track {
+    position: relative;
+    flex: none;
+    width: 2.5rem;
+    height: 1.25rem;
+    border-radius: var(--radius-full);
+    background: var(--btn-regular-bg-active);
+    transition: background-color 0.2s var(--ease-standard);
+  }
+
+  .switch-row[data-on] .switch-track {
+    background: var(--primary);
+  }
+
+  .switch-knob {
+    position: absolute;
+    top: 0.125rem;
+    left: 0.125rem;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+    transition: left 0.2s var(--ease-standard);
+  }
+
+  .switch-row[data-on] .switch-knob {
+    left: 1.25rem;
+  }
+</style>

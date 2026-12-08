@@ -26,9 +26,21 @@ interface Props {
   class?: string;
   /** 默认入场动画；关掉后由使用方接管 */
   motion?: boolean;
+  /** 面板宽度，默认搜索用的 34rem */
+  width?: string;
+  /** 出场位置：正中 / 中间偏右（设置类面板用后者，视线不压在正文中轴） */
+  placement?: 'center' | 'center-right';
 }
 
-const { id, title, label, class: className, motion = true } = Astro.props;
+const {
+  id,
+  title,
+  label,
+  class: className,
+  motion = true,
+  width = 'min(92vw, 34rem)',
+  placement = 'center',
+} = Astro.props;
 ---
 
 <dialog
@@ -36,6 +48,8 @@ const { id, title, label, class: className, motion = true } = Astro.props;
   id={`popup-${id}`}
   data-popup={id}
   data-motion={motion ? undefined : 'none'}
+  data-placement={placement}
+  style={`--popup-width:${width}`}
   aria-labelledby={title ? `popup-${id}-title` : undefined}
   aria-label={title ? undefined : label}
 >
@@ -98,7 +112,10 @@ const { id, title, label, class: className, motion = true } = Astro.props;
         const dialog = document.querySelector<HTMLDialogElement>(
           `dialog[data-popup="${opener.dataset.popupOpen}"]`,
         );
-        dialog?.showModal();
+        if (!dialog) return;
+        // 同一个触发器再点一次就收起：没有标题栏的弹窗全靠这个和遮罩来关
+        if (dialog.open) requestClose(dialog);
+        else dialog.showModal();
         return;
       }
 
@@ -113,7 +130,7 @@ const { id, title, label, class: className, motion = true } = Astro.props;
 <style>
   .popup {
     /* 上部居中：内容往下长，比正中更符合视线习惯 */
-    width: min(92vw, 34rem);
+    width: var(--popup-width, min(92vw, 34rem));
     max-width: none;
     margin: 13vh auto auto;
     padding: 0;
@@ -121,6 +138,19 @@ const { id, title, label, class: className, motion = true } = Astro.props;
     background: none;
     color: inherit;
     overflow: visible;
+  }
+
+  /* 中间偏右：左边界推到 58% 减去半个面板，右侧留白自动 */
+  .popup[data-placement='center-right'] {
+    margin-left: calc(58% - 13rem);
+    margin-right: auto;
+  }
+
+  /* 窄屏放不下「偏右」，回到正中 */
+  @media (width < 48rem) {
+    .popup[data-placement='center-right'] {
+      margin-inline: auto;
+    }
   }
 
   /* 遮罩只压暗、不加模糊 —— 面板自己做真毛玻璃，背景得留着细节 */
@@ -152,7 +182,7 @@ const { id, title, label, class: className, motion = true } = Astro.props;
     border: 1px solid color-mix(in oklab, var(--btn-content) 8%, transparent);
     border-radius: var(--radius-large);
     /* 参考站是 76% 白 / 82% 深灰：用卡片底 + 真模糊，两种主题自动对上 */
-    background: color-mix(in oklab, var(--card-bg) 78%, transparent);
+    background: color-mix(in oklab, var(--card-bg) var(--popup-alpha, 78%), transparent);
     backdrop-filter: blur(var(--glass-panel-blur)) saturate(var(--glass-saturate));
     box-shadow:
       var(--shadow-glass-inset),
