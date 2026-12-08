@@ -27,7 +27,7 @@ const sizes: { value: CursorSize; label: string }[] = [
 <div class="cursor-setting" data-cursor-setting>
   <div class="section-title">光标</div>
 
-  <div class="row-title">指针</div>
+  <div class="row-title">样式</div>
   <div class="tile-row tile-row--2">
     {
       modes.map(({ value, label }) => (
@@ -156,7 +156,7 @@ const sizes: { value: CursorSize; label: string }[] = [
     min-width: 0;
     padding: 0.625rem 0.75rem;
     border-radius: var(--radius-lg);
-    background: var(--btn-regular-bg);
+    background: var(--soft-card-bg);
     color: var(--muted-foreground);
     font-size: 0.8125rem;
     font-weight: 500;
@@ -164,7 +164,8 @@ const sizes: { value: CursorSize; label: string }[] = [
     text-align: left;
     transition:
       background-color 0.18s var(--ease-standard),
-      color 0.18s var(--ease-standard);
+      color 0.18s var(--ease-standard),
+      opacity 0.18s var(--ease-standard);
   }
 
   /* 大小那排只有文字，居中当分段控件 */
@@ -172,19 +173,33 @@ const sizes: { value: CursorSize; label: string }[] = [
     justify-content: center;
   }
 
-  .tile:hover {
-    background: var(--btn-plain-bg-hover);
-    color: var(--deep-text);
+  /* 未选中照参考站的做法：底色不变，整颗压到 60% 退到后面 ——
+     换一个"更浅的色值"反而会让它和面板底色打架 */
+  .tile:not([aria-pressed='true']) {
+    opacity: 0.6;
   }
 
-  /* 选中态只用一层主题色薄底 + 主题色字，和背景设置的格子一致 */
+  .tile:hover {
+    background: var(--soft-card-bg-hover);
+    color: var(--deep-text);
+    opacity: 1;
+  }
+
+  /* 选中态：主题色**混进不透明的底**，不是混进 transparent。
+     半透明的薄底压在毛玻璃上会显得"比未选中还淡"（暗色下尤其明显）。
+     混进 --soft-card-bg 之后仍是不透明色块，只是更亮、更有彩度 = 抬起来了。 */
   .tile[aria-pressed='true'] {
-    background: color-mix(in oklab, var(--primary) 14%, transparent);
+    background: color-mix(in oklab, var(--primary) 22%, var(--soft-card-bg));
     color: var(--primary);
   }
 
-  /* 奶娃的图标是真素材：不换色，尺寸和旁边的 lucide 图标对齐 */
-  .tile-icon {
+  .tile[aria-pressed='true']:hover {
+    background: color-mix(in oklab, var(--primary) 30%, var(--soft-card-bg));
+  }
+
+  /* 奶娃的图标是真素材：不换色，尺寸和旁边的 lucide 图标对齐。
+     :global 是因为「默认光标」那颗是 Icon 组件渲染的 svg，拿不到本组件的 scope 属性 */
+  :global(.tile-icon) {
     flex: none;
     width: 1.25rem;
     height: 1.25rem;

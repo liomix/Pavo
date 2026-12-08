@@ -38,6 +38,21 @@
   --btn-plain-bg-hover: light-dark(oklch(0.95 0.025 var(--hue)), oklch(0.3 0.035 var(--hue)));
   --btn-plain-bg-active: light-dark(oklch(0.98 0.01 var(--hue)), oklch(0.27 0.025 var(--hue)));
 
+  /*
+   * 设置页里那些小卡片（滑块卡、开关行、选择格子）的底。
+   * 参考站用的是 --btn-regular-bg，同一串数字：粉色相下是 #FEE8EE 那种近白，
+   * 绿色相下却是 (224,244,234) —— oklch 的 L 一样，看着却重一档。
+   * 所以这类"本意是淡底"的面混一半白，任何色相都读得轻；暗色下原样不动。
+   */
+  --soft-card-bg: light-dark(
+    color-mix(in oklab, var(--btn-regular-bg) 50%, oklch(1 0 0)),
+    var(--btn-regular-bg)
+  );
+  --soft-card-bg-hover: light-dark(
+    color-mix(in oklab, var(--btn-regular-bg-hover) 45%, oklch(1 0 0)),
+    var(--btn-regular-bg-hover)
+  );
+
   --btn-card-bg-hover: light-dark(oklch(0.98 0.005 var(--hue)), oklch(0.3 0.03 var(--hue)));
   --btn-card-bg-active: light-dark(oklch(0.9 0.03 var(--hue)), oklch(0.35 0.035 var(--hue)));
 

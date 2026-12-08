@@ -7,8 +7,8 @@ import CursorSetting from './CursorSetting.astro';
 /**
  * 主题设置弹窗。
  *
- * 弹窗本身用通用 Popup，走它默认的入场动效；尺寸 26rem（比搜索窄一点、
- * 比参考站那块宽），位置贴着导航栏主题按钮的左侧展开。**里面的东西照参考站来**：
+ * 弹窗本身用通用 Popup，走它默认的入场动效；**宽度照参考站 `#display-setting` 的 20rem**，
+ * 位置贴着导航栏主题按钮的左侧展开。**里面的东西照参考站来**：
  * 顶部四格页签（图标在上、文字在下），选中项由一块「液体」滑块滑过去表示；
  * 外观与「其他」（光标设置）有内容，背景与布局先给一句占位。
  */
@@ -20,7 +20,7 @@ const tabs = [
 ] as const;
 ---
 
-<Popup id="theme" label="主题设置" width="min(92vw, 26rem)">
+<Popup id="theme" label="主题设置" width="min(92vw, 20rem)">
   <nav class="theme-tabs" data-theme-tabs aria-label="主题设置分区">
     <span class="theme-tab-indicator" data-tab-indicator aria-hidden="true"></span>
 
