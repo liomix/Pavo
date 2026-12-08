@@ -75,7 +75,16 @@ const { siteName, links, overlay = false, hideOnScroll = true } = Astro.props;
             <LottieIcon name="music" size={26} monochrome autoplay={false} rest="last" />
           </NavActionButton>
 
-          <NavActionButton label="主题" data-nav-action="theme" data-popup-open="theme" aria-haspopup="dialog">
+          {/* 面板挂在整个导航卡的下沿（不是这一颗按钮）：四个按钮挤在一起，
+              贴谁都会压住邻居；位置锚点是导航卡，生长动画仍从按钮里出来 */}
+          <NavActionButton
+            label="主题"
+            data-nav-action="theme"
+            data-popup-open="theme"
+            data-popup-anchor="[data-navbar]"
+            data-popup-side="bottom"
+            aria-haspopup="dialog"
+          >
             <LottieIcon name="theme" size={24} monochrome autoplay={false} rest="last" />
           </NavActionButton>
 

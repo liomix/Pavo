@@ -33,7 +33,6 @@ import Icon from '@/components/Icon/Icon.astro';
       <Icon name="arrow-up-right" size={12} class="context-hint" />
     </a>
 
-    <!-- 设置弹窗还没做，先用 Popup 接上：把 data-popup-open="settings" 挂到这里即可 -->
     <button type="button" class="context-item" data-context-action="settings">
       <Icon name="gear" size={16} class="context-icon" />
       <span class="context-label">设置</span>
@@ -42,6 +41,8 @@ import Icon from '@/components/Icon/Icon.astro';
 </div>
 
 <script>
+  import { openPopup } from '@/lib/popup';
+
   const menu = document.querySelector<HTMLElement>('[data-context-menu]');
 
   if (menu) {
@@ -51,6 +52,8 @@ import Icon from '@/components/Icon/Icon.astro';
   /** 参数而非闭包变量：函数里不必再判空，读起来也清楚 */
   function initContextMenu(menu: HTMLElement): void {
     const panel = menu.firstElementChild as HTMLElement;
+    /** 右键落点：设置弹窗就从这儿展开，位置和菜单连着 */
+    let point = { x: 0, y: 0 };
     const copyGroup = menu.querySelector<HTMLElement>('[data-context-copy]');
     /** 打开菜单那一刻的选区：点菜单项会让浏览器收掉选区，得先存下来 */
     let selectedText = '';
@@ -99,17 +102,19 @@ import Icon from '@/components/Icon/Icon.astro';
       if (target.closest('dialog')) return;
 
       event.preventDefault();
+      point = { x: event.clientX, y: event.clientY };
       syncCopyItem();
-      show(event.clientX, event.clientY);
+      show(point.x, point.y);
     });
 
-    /* 菜单项点完就收；「复制」在这里做，其余交给元素自身（链接直接跳、设置待接弹窗） */
+    /* 菜单项点完就收；「复制」在这里做，「设置」在同一个落点展开设置弹窗 */
     menu.addEventListener('click', (event) => {
       const action = (event.target as Element | null)
         ?.closest<HTMLElement>('[data-context-action]')
         ?.getAttribute('data-context-action');
       if (action === 'copy') void copySelection();
       hide();
+      if (action === 'settings') openPopup('settings', { anchor: point });
     });
 
     document.addEventListener('pointerdown', (event) => {

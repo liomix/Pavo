@@ -1,5 +1,6 @@
 ---
 import Icon from '@/components/Icon/Icon.astro';
+import { DEFAULT_SIDE } from '@/lib/popup';
 
 /**
  * Popup：通用弹窗（对标参考站的 .search-dialog / .float-panel）。
@@ -12,8 +13,8 @@ import Icon from '@/components/Icon/Icon.astro';
  *   <Popup id="settings" title="设置">内容</Popup>
  *   data-popup-open="settings" 打开、data-popup-close 关闭、点遮罩 / ESC 关闭。
  *
- * 开合动效统一在 lib/popup：从触发按钮长出来、关闭原路缩回去，所有弹窗共用。
- * placement="anchor" 时贴着触发按钮的左侧展开（顶部对齐按钮下沿）。
+ * 开合动效统一在 lib/popup：从锚点长出来、关闭原路缩回去，所有弹窗共用。
+ * 方向不必写：默认往右展开，装不下自动翻；只有想偏离默认（左 / 上 / 下 / 居中）才传 placement。
  */
 interface Props {
   /** 唯一标识；触发方写 data-popup-open="<id>" */
@@ -26,8 +27,10 @@ interface Props {
   class?: string;
   /** 面板宽度，默认搜索用的 34rem */
   width?: string;
-  /** 出场位置：上部居中 / 贴着触发按钮的左侧展开 */
-  placement?: 'center' | 'anchor';
+  /** 面板内边距；菜单类弹窗传小一点就贴边了 */
+  padding?: string;
+  /** 贴锚点的哪一侧；center 不贴锚点、落在视线上半部。默认见 lib/popup 的 DEFAULT_SIDE */
+  placement?: 'center' | 'right' | 'left' | 'top' | 'bottom';
 }
 
 const {
@@ -36,7 +39,8 @@ const {
   label,
   class: className,
   width = 'min(92vw, 34rem)',
-  placement = 'center',
+  padding = '1rem 1.1rem 0.7rem',
+  placement = DEFAULT_SIDE,
 } = Astro.props;
 ---
 
@@ -45,7 +49,7 @@ const {
   id={`popup-${id}`}
   data-popup={id}
   data-placement={placement}
-  style={`--popup-width:${width}`}
+  style={`--popup-width:${width};--popup-padding:${padding}`}
   aria-labelledby={title ? `popup-${id}-title` : undefined}
   aria-label={title ? undefined : label}
 >
@@ -71,6 +75,7 @@ const {
 
 <script>
   import { closePopup, openPopup } from '@/lib/popup';
+  import type { PopupSide } from '@/lib/popup';
 
   const popups = document.querySelectorAll<HTMLDialogElement>('dialog[data-popup]');
 
@@ -89,6 +94,8 @@ const {
     /*
      * 一个委托搞定开与关：脚本由打包器收成一份，整页只执行一次，
      * 所以要按需查 dialog，而不是闭包某一只。
+     * 触发器可以另指锚点与方向：data-popup-anchor 写选择器（面板挂到工具条、
+     * 不挂到这颗按钮），data-popup-side 写方位（比如导航栏要往下开）。
      */
     document.addEventListener('click', (event) => {
       const target = event.target as Element | null;
@@ -101,7 +108,13 @@ const {
         if (!dialog) return;
         // 同一个触发器再点一次就收起：没有标题栏的弹窗全靠这个和遮罩来关
         if (dialog.open) closePopup(dialog);
-        else openPopup(id, opener);
+        else {
+          const anchor = opener.dataset.popupAnchor
+            ? (document.querySelector<HTMLElement>(opener.dataset.popupAnchor) ?? opener)
+            : opener;
+          const side = opener.dataset.popupSide as Exclude<PopupSide, 'center'> | undefined;
+          openPopup(id, { anchor, origin: opener, side });
+        }
         return;
       }
 
@@ -126,8 +139,8 @@ const {
     overflow: visible;
   }
 
-  /* 贴按钮展开时由脚本写 left / top，这里只需要去掉自动居中 */
-  .popup[data-placement='anchor'] {
+  /* 贴锚点展开时由脚本写 left / top 并挂上 data-placed，这里只需要去掉自动居中 */
+  .popup[data-placed] {
     margin: 0;
   }
 
@@ -160,7 +173,7 @@ const {
     max-height: min(72vh, 44rem);
     flex-direction: column;
     gap: 0.8rem;
-    padding: 1rem 1.1rem 0.7rem;
+    padding: var(--popup-padding, 1rem 1.1rem 0.7rem);
     overflow: hidden;
     border: 1px solid color-mix(in oklab, var(--btn-content) 8%, transparent);
     border-radius: var(--radius-large);

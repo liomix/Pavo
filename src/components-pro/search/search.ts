@@ -149,7 +149,7 @@ function initSearch(refs: SearchRefs): void {
 
   // ── 开合：动效归 lib/popup，这里只锁滚动 ───────────────
   function open(trigger: HTMLElement | null): void {
-    openPopup('search', trigger ?? navSearch);
+    openPopup('search', { anchor: trigger ?? navSearch });
   }
 
   dialog.addEventListener('popup:opened', () => {

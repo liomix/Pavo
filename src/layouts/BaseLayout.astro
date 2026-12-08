@@ -2,6 +2,7 @@
 import Font from '@/components/Font.astro';
 import RightClickMenu from '@/components-pro/RightClickMenu.astro';
 import Search from '@/components-pro/search/Search.astro';
+import SettingsPop from '@/components-pro/settings/SettingsPop.astro';
 import ThemePop from '@/components-pro/settings/theme/ThemePop.astro';
 import '@/design-system/app.css';
 import { buildMeta } from '@/lib/seo/meta';
@@ -66,9 +67,10 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
   <body class="min-h-screen bg-background text-foreground">
     <slot />
 
-    {/* 全站浮层：右键菜单 · 搜索 · 主题设置。放这里而不是各布局里，一页只需挂一份 */}
+    {/* 全站浮层：右键菜单 · 搜索 · 设置菜单 · 主题设置。放这里而不是各布局里，一页只需挂一份 */}
     <RightClickMenu />
     <Search />
+    <SettingsPop />
     <ThemePop />
   </body>
 </html>

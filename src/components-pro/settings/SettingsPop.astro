@@ -1,1 +1,121 @@
-<!-- 设置面板外壳：触发器 + 弹层 + 分页签 -->
+---
+import Icon from '@/components/Icon/Icon.astro';
+import Popup from '@/components/Popup.astro';
+
+/**
+ * 设置菜单弹窗：右键菜单点「设置」时，在那个位置就地展开。
+ *
+ * 只是一张入口表，设置项本身在各自的弹窗里：
+ *  主题设置 → 关掉自己、在左侧展开主题弹窗
+ *  音乐设置 → 还没做，明确置灰（不假装可点）
+ */
+---
+
+<Popup id="settings" label="设置" width="min(80vw, 13rem)" padding="0.3rem">
+  <div class="settings-menu">
+    <button type="button" class="settings-item" data-settings-open="theme">
+      <span class="settings-icon"><Icon name="palette" size={16} /></span>
+      <span class="settings-label">主题设置</span>
+      <Icon name="angle-right" size={12} class="settings-chevron" />
+    </button>
+
+    <button type="button" class="settings-item" data-settings-open="music" disabled title="稍后支持">
+      <span class="settings-icon"><Icon name="music" size={16} /></span>
+      <span class="settings-label">音乐设置</span>
+      <span class="settings-badge">稍后</span>
+    </button>
+  </div>
+</Popup>
+
+<script>
+  import { closePopup, openPopup } from '@/lib/popup';
+
+  const menu = document.querySelector<HTMLElement>('[data-settings-open]')?.closest<HTMLElement>('.settings-menu');
+  const dialog = document.querySelector<HTMLDialogElement>('[data-popup="settings"]');
+
+  if (menu && dialog) {
+    initSettingsMenu(menu, dialog);
+  }
+
+  function initSettingsMenu(menu: HTMLElement, dialog: HTMLDialogElement): void {
+    menu.addEventListener('click', (event) => {
+      const item = (event.target as Element | null)?.closest<HTMLElement>('[data-settings-open]');
+      if (!item || item.hasAttribute('disabled')) return;
+
+      if (item.dataset.settingsOpen === 'theme') {
+        // 锚点是这块弹窗本身，不是它里面的 .popup-panel：dialog 的盒子不吃开合动画的
+        // scale，位置量得准；引擎也靠它认出这是「级联」，给一道比控件更紧的缝
+        closePopup(dialog);
+        openPopup('theme', { anchor: dialog });
+      }
+    });
+  }
+</script>
+
+<style>
+  .settings-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  .settings-item {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    width: 100%;
+    padding: 0.4375rem 0.5rem;
+    border-radius: var(--radius-lg);
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s var(--ease-standard);
+  }
+
+  .settings-item:hover:not(:disabled) {
+    background: var(--btn-plain-bg-hover);
+  }
+
+  .settings-item:disabled {
+    cursor: default;
+    opacity: 0.45;
+  }
+
+  /* 图标放在浅色方块里，和参考站的设置菜单一致 */
+  .settings-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 0.5rem;
+    background: var(--btn-regular-bg);
+    color: var(--btn-content);
+  }
+
+  .settings-item:hover:not(:disabled) .settings-icon {
+    color: var(--primary);
+  }
+
+  .settings-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .settings-chevron {
+    flex: none;
+    color: var(--muted-foreground);
+  }
+
+  .settings-badge {
+    flex: none;
+    padding: 0.0625rem 0.375rem;
+    border-radius: var(--radius-full);
+    background: var(--btn-regular-bg-active);
+    color: var(--muted-foreground);
+    font-size: 0.6875rem;
+    line-height: 1rem;
+  }
+</style>
