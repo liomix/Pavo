@@ -25,17 +25,18 @@ const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: r
 const restFrameOf = (host: HTMLElement, animation: AnimationItem) =>
   host.dataset.rest === 'last' ? Math.max(animation.totalFrames - 1, 0) : 0;
 
-/** 播一遍要多久（毫秒），用来给等待它的人兜底 */
-function playDurationOf(animation: AnimationItem, speed: number): number {
-  return Math.round(((animation.totalFrames / animation.frameRate) * 1000) / speed);
+/** 播一遍要多久（毫秒），用来给等待它的人兜底；按实例当前的倍速折算 */
+function playDurationOf(animation: AnimationItem): number {
+  const speed = animation.playSpeed || 1;
+  return Math.round((animation.totalFrames / animation.frameRate) * 1000 / speed);
 }
 
 /**
  * 等这一遍落地：正常靠 complete 事件；动画压根没跑起来（rAF 被挂起、
  * 系统要求减少动效、页面在后台）时按时长兜底，别让等它的人卡死。
  */
-function settled(animation: AnimationItem, speed: number): Promise<void> {
-  const fallback = Math.min(playDurationOf(animation, speed) + 160, 4000);
+function settled(animation: AnimationItem): Promise<void> {
+  const fallback = Math.min(playDurationOf(animation) + 160, 4000);
 
   return new Promise<void>((resolve) => {
     let done = false;
@@ -72,6 +73,10 @@ export function mountLottie(host: HTMLElement): Promise<AnimationItem> {
       rendererSettings: { preserveAspectRatio: 'xMidYMid meet', progressiveLoad: true },
     });
 
+    /* 倍速是「这个图标自己的节奏」，在标记里声明（data-speed），默认 1 */
+    const speed = Number(host.dataset.speed ?? '');
+    if (Number.isFinite(speed) && speed > 0 && speed !== 1) animation.setSpeed(speed);
+
     /* 不自动播时 lottie 只画第一帧；要停在结尾得等它画出 DOM 再跳过去 */
     if (!animation.autoplay && host.dataset.rest === 'last') {
       animation.addEventListener('DOMLoaded', () => {
@@ -88,29 +93,37 @@ export function mountLottie(host: HTMLElement): Promise<AnimationItem> {
 
 const animationOf = (host: HTMLElement) => instances.get(host) ?? mountLottie(host);
 
-/** 从头循环播放，用于「打开就一直放着」的动效（如音乐） */
+/**
+ * 从头循环播放，用于「打开就一直放着」的动效（如音乐）。
+ * `data-start` 指定起播帧：有些素材首帧是空的（音符渐入），从 0 循环等于每圈闪一下。
+ */
 export async function playLoop(host: HTMLElement): Promise<void> {
   const animation = await animationOf(host);
+  const start = Number(host.dataset.start ?? '');
   animation.loop = true;
   animation.setDirection(1);
-  animation.goToAndPlay(0, true);
+  animation.goToAndPlay(Number.isFinite(start) && start > 0 ? start : 0, true);
 }
 
 /**
  * 完整播一遍就停：正序从头播到尾，倒序从尾倒回开头；兑现时这一遍已经落地。
- * speed 是倍速（2 = 两倍速），用完会留在实例上 —— 这个按钮本来就一直是这个节奏。
+ *
+ * 不传 speed 就沿用图标自己的节奏（data-speed，默认 1 倍）；只有「这一遍要更快」
+ * 的场合才传 —— 例如日夜按钮 600ms 的素材要压到 300ms。
  */
 export async function playOnce(
   host: HTMLElement,
   direction: PlayDirection = 1,
-  speed = 1,
+  speed?: number,
 ): Promise<void> {
   const animation = await animationOf(host);
   animation.loop = false;
   animation.setDirection(direction);
-  animation.setSpeed(speed);
+  if (speed !== undefined && speed > 0 && speed !== animation.playSpeed) {
+    animation.setSpeed(speed);
+  }
   animation.goToAndPlay(direction === 1 ? 0 : animation.totalFrames - 1, true);
-  await settled(animation, speed);
+  await settled(animation);
 }
 
 /** 停止并退回静止帧 —— 停止后要的是「静止的图」，不是停在半路或空图 */

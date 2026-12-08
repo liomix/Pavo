@@ -1,0 +1,937 @@
+---
+import Icon from '@/components/Icon/Icon.astro';
+import { musicConfig } from '@/config/music';
+
+/**
+ * 左下角迷你播放条（版式取自魔改版的 APlayer 风格，材质与圆角走本站设计系统）。
+ *
+ * 三层：
+ *   封面色调层 —— 把封面放大加糊铺满，玻璃底色取自唱片本身；
+ *   播放列表 —— 从条的上沿向上展开，无标题栏，用 ≡ 按钮开关；
+ *   主行 —— 圆形唱片（整块就是播放/暂停）· 曲名/歌手与控制 · 进度/时间/音量/模式 · 收起箭头。
+ *
+ * 不是贴边的方块，而是浮起来的一张卡：四边同圆角、玻璃材质、细描边，
+ * 收起后只剩唱片 + 箭头（5.75rem）。状态全在 `lib/music.ts`，这里订阅 `music:change`。
+ */
+const tracks = musicConfig.playlist;
+const first = tracks[0];
+---
+
+<aside
+  class="mini-player bg-glass-fake shadow-glass-inset border-glass-edge"
+  data-mini-player
+  data-open={tracks.length > 0 ? 'true' : 'false'}
+  data-collapsed="true"
+  aria-label="音乐播放器"
+  aria-hidden={tracks.length > 0 ? 'false' : 'true'}
+>
+  <span class="mini-tint-clip" aria-hidden="true">
+    <img class="mini-tint" src={first?.cover ?? musicConfig.defaultCover} alt="" data-tint />
+  </span>
+
+  <div class="mini-list" data-list inert>
+    <ol>
+      {
+        tracks.map((track, index) => (
+          <li>
+            <button
+              type="button"
+              class="mini-item"
+              data-track={index}
+              aria-current={index === 0 ? 'true' : undefined}
+            >
+              <span class="mini-item-index">{index + 1}</span>
+              <span class="mini-item-name">{track.name}</span>
+              <span class="mini-item-artist">{track.artist}</span>
+            </button>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+
+  <div class="mini-row">
+    <button type="button" class="mini-cover" data-toggle aria-label="播放">
+      <span class="mini-disc" data-spinning="false">
+        <img src={first?.cover ?? musicConfig.defaultCover} alt="" data-cover />
+      </span>
+      <span class="mini-cover-btn" aria-hidden="true">
+        <span data-state-icon="play" class="grid place-items-center"><Icon name="play" size={15} class="translate-x-px" /></span>
+        <span data-state-icon="pause" class="hidden grid place-items-center"><Icon name="pause" size={15} /></span>
+      </span>
+    </button>
+
+    <div class="mini-main" data-main inert>
+      <div class="mini-line">
+        <p class="mini-title" data-title>
+          <span data-title-text>{first?.name ?? '暂无曲目'}</span>
+          <span class="mini-artist" data-artist>{first?.artist ?? ''}</span>
+        </p>
+
+        <div class="mini-actions">
+          <button type="button" class="mini-btn" data-prev aria-label="上一首">
+            <Icon name="skip-back" size={17} />
+          </button>
+          <button type="button" class="mini-btn mini-btn-play" data-play aria-label="播放" aria-pressed="false">
+            <span data-state-icon="play" class="grid place-items-center"><Icon name="play" size={19} class="translate-x-px" /></span>
+            <span data-state-icon="pause" class="hidden grid place-items-center"><Icon name="pause" size={19} /></span>
+          </button>
+          <button type="button" class="mini-btn" data-next aria-label="下一首">
+            <Icon name="skip-forward" size={17} />
+          </button>
+          <button type="button" class="mini-btn" data-list-toggle aria-label="播放列表" aria-expanded="false">
+            <Icon name="list-music" size={16} />
+          </button>
+        </div>
+      </div>
+
+      <div class="mini-line">
+        <div
+          class="mini-bar"
+          role="slider"
+          tabindex="0"
+          aria-label="播放进度"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+          aria-valuetext="0:00 / 0:00"
+          data-progress
+        >
+          <span class="mini-bar-track">
+            <span class="mini-bar-fill" data-progress-fill></span>
+            <span class="mini-bar-thumb" data-progress-thumb></span>
+          </span>
+        </div>
+
+        <span class="mini-time" data-time>0:00 / 0:00</span>
+
+        <div class="mini-volume">
+          <div class="mini-volume-pop" data-volume-pop>
+            <div
+              class="mini-volume-track"
+              role="slider"
+              tabindex="0"
+              aria-label="音量"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="70"
+              data-volume
+            >
+              <span class="mini-volume-fill" data-volume-fill></span>
+              <span class="mini-volume-knob" data-volume-knob></span>
+            </div>
+          </div>
+          <button type="button" class="mini-btn mini-btn-quiet" data-mute aria-label="静音">
+            <span data-state-icon="on" class="grid place-items-center"><Icon name="volume-2" size={15} /></span>
+            <span data-state-icon="off" class="hidden grid place-items-center"><Icon name="volume-x" size={15} /></span>
+          </button>
+        </div>
+
+        <button type="button" class="mini-btn mini-btn-quiet" data-mode aria-label="播放模式">
+          <span data-state-icon="list" class="grid place-items-center"><Icon name="repeat" size={15} /></span>
+          <span data-state-icon="one" class="hidden grid place-items-center"><Icon name="repeat-1" size={15} /></span>
+          <span data-state-icon="random" class="hidden grid place-items-center"><Icon name="shuffle" size={15} /></span>
+        </button>
+      </div>
+    </div>
+
+    <button type="button" class="mini-collapse" data-collapse aria-label="收起" aria-expanded="true">
+      <span class="mini-chevron" data-chevron>
+        <Icon name="chevron-right" size={12} />
+      </span>
+    </button>
+  </div>
+</aside>
+
+<style>
+  /* 贴住左下角：无外边距、只留右上圆角，向上长出播放列表 */
+  .mini-player {
+    --mini-ease: cubic-bezier(0.32, 0.72, 0, 1);
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    width: min(22rem, 100vw);
+    /* 材质与描边来自设计系统（bg-glass-fake / shadow-glass-inset / border-glass-edge），
+       这里只补位置、圆角与外投影 */
+    border-width: 1px;
+    border-style: solid;
+    border-radius: 0 var(--radius-large) 0 0;
+    box-shadow:
+      var(--shadow-glass-inset),
+      0 2px 14px rgb(0 0 0 / 0.07);
+    opacity: 0;
+    transform: translateY(0.75rem);
+    transform-origin: 0 100%;
+    pointer-events: none;
+    transition:
+      opacity 0.26s var(--ease-standard),
+      transform 0.26s var(--ease-standard),
+      width 0.32s var(--mini-ease);
+  }
+
+  .mini-player[data-open='true'] {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  /* 收起后只剩唱片 + 箭头：宽度 = 4.5rem 唱片 + 1.5rem 箭头，正好放下，不会叠出第二层背景 */
+  .mini-player[data-collapsed='true'] {
+    width: 6rem;
+  }
+
+  /* 收起后内容不可见，也要不可聚焦（inert 由脚本挂），否则 Tab 会掉进一片黑影里 */
+  .mini-player[data-collapsed='true'] .mini-main {
+    padding-right: 0;
+    padding-left: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* 封面色调层：放大 + 模糊铺满，给玻璃一个取自唱片的底色 */
+  .mini-tint-clip {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  .mini-tint {
+    position: absolute;
+    top: -30%;
+    left: -6.6rem;
+    width: 35.2rem;
+    height: 160%;
+    object-fit: cover;
+    filter: blur(26px) saturate(1.45);
+    opacity: 0.58;
+    user-select: none;
+  }
+
+  /* 色调层之上再垫一层薄卡色，文字不直接压在封面色上 */
+  .mini-tint-clip::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: color-mix(in oklab, var(--card-bg) 52%, transparent);
+  }
+
+  .mini-row {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: stretch;
+    height: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* ── 圆形唱片：整块是播放/暂停按钮 ───────────────── */
+  .mini-cover {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 4.5rem;
+    color: var(--primary);
+  }
+
+  .mini-disc {
+    display: grid;
+    place-items: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    overflow: hidden;
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--primary) 14%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 14%, transparent);
+    /* 用 play-state 而不是加/删动画：暂停后角度不丢 */
+    animation: mini-spin 18s linear infinite;
+    animation-play-state: paused;
+  }
+
+  .mini-disc[data-spinning='true'] {
+    animation-play-state: running;
+  }
+
+  .mini-disc img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  @keyframes mini-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* 减少动效：唱片不转，宽度/淡入也缩短成几乎瞬时 */
+  @media (prefers-reduced-motion: reduce) {
+    .mini-disc {
+      animation: none;
+    }
+
+    .mini-player,
+    .mini-main,
+    .mini-list {
+      transition-duration: 0.01ms;
+    }
+  }
+
+  /* 圆形播放键：默认隐藏，悬浮或键盘聚焦时才浮出 */
+  .mini-cover-btn {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    color: #fff;
+    background: rgb(0 0 0 / 0.34);
+    border: 1px solid rgb(255 255 255 / 0.8);
+    backdrop-filter: blur(2px);
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.86);
+    transition:
+      opacity 0.18s var(--ease-standard),
+      transform 0.18s var(--ease-standard),
+      background-color 0.18s var(--ease-standard);
+  }
+
+  .mini-cover:hover .mini-cover-btn,
+  .mini-cover:focus-visible .mini-cover-btn {
+    opacity: 1;
+    background: rgb(0 0 0 / 0.46);
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  /* 触屏没有 hover，常显否则根本看不到入口 */
+  @media (hover: none) {
+    .mini-cover-btn {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+  }
+
+  /* ── 右半：两行（曲名 + 控制 / 进度 + 时间 + 音量 + 模式） ── */
+  .mini-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    min-width: 0;
+    /* 展开动画期间容器还在变宽：内容先被裁住，避免文字/按钮溢出去 */
+    overflow: hidden;
+    padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+    transition:
+      opacity 0.24s var(--mini-ease),
+      padding 0.32s var(--mini-ease);
+  }
+
+  .mini-line {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  /* 曲名 + 歌手排一行：歌手跟在后头、颜色更淡；长标题先被截断 */
+  .mini-title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.375rem;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    color: var(--deep-text);
+    white-space: nowrap;
+  }
+
+  .mini-title [data-title-text] {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mini-artist {
+    flex: none;
+    max-width: 45%;
+    overflow: hidden;
+    font-size: 0.6875rem;
+    font-weight: 400;
+    color: var(--content-meta);
+    text-overflow: ellipsis;
+  }
+
+  .mini-artist::before {
+    content: '·';
+    margin-right: 0.375rem;
+    opacity: 0.6;
+  }
+
+  .mini-artist:empty {
+    display: none;
+  }
+
+  .mini-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+    flex: none;
+  }
+
+  .mini-btn {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.875rem;
+    height: 1.875rem;
+    border-radius: 50%;
+    color: var(--content-meta);
+    transition:
+      background-color 0.18s var(--ease-standard),
+      color 0.18s var(--ease-standard),
+      transform 0.18s var(--ease-standard);
+  }
+
+  .mini-btn:hover {
+    color: var(--primary);
+    background: var(--btn-plain-bg-hover);
+  }
+
+  .mini-btn:active {
+    transform: scale(0.92);
+  }
+
+  /* 键盘用户也要看得见焦点：一圈主题色描边，内缩以免被卡片裁掉 */
+  .mini-btn:focus-visible,
+  .mini-cover:focus-visible,
+  .mini-collapse:focus-visible,
+  .mini-item:focus-visible,
+  .mini-bar:focus-visible,
+  .mini-volume-track:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+    border-radius: 0.5rem;
+  }
+
+  .mini-btn-play {
+    color: var(--primary);
+  }
+
+  .mini-btn-quiet {
+    width: 1.5rem;
+    height: 1.5rem;
+    opacity: 0.75;
+  }
+
+  /* ── 进度条：4px 细轨，命中区撑到 24px ─────────────── */
+  .mini-bar {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+    height: 1.5rem;
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  .mini-bar-track {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--primary) 14%, transparent);
+    transition: height 0.18s var(--ease-standard);
+  }
+
+  .mini-bar:hover .mini-bar-track,
+  .mini-bar:focus-visible .mini-bar-track,
+  .mini-bar[data-dragging] .mini-bar-track {
+    height: 5px;
+  }
+
+  .mini-bar-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 999px;
+    background: var(--primary);
+    transition: width 0.2s linear;
+  }
+
+  .mini-bar[data-dragging] .mini-bar-fill {
+    transition: none;
+  }
+
+  .mini-bar-thumb {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 18%, transparent);
+    transform: translate(-50%, -50%) scale(0);
+    transition: transform 0.16s var(--ease-standard);
+  }
+
+  .mini-bar:hover .mini-bar-thumb,
+  .mini-bar:focus-visible .mini-bar-thumb,
+  .mini-bar[data-dragging] .mini-bar-thumb {
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .mini-time {
+    flex: none;
+    font-size: 0.625rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--content-meta);
+  }
+
+  /* 音量：从按钮上方浮出的横向滑杆（竖向那条在这么小的卡里太难点） */
+  .mini-volume {
+    position: relative;
+    display: flex;
+    flex: none;
+  }
+
+  .mini-volume-pop {
+    position: absolute;
+    right: -0.25rem;
+    bottom: calc(100% + 0.25rem);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    width: 7.5rem;
+    height: 1.75rem;
+    padding: 0 0.625rem;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--card-bg) 94%, transparent);
+    border: 1px solid var(--line-divider);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.16);
+    transform-origin: 100% 100%;
+    transform: translateY(0.25rem) scale(0.96);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 0.16s var(--ease-standard),
+      transform 0.16s var(--ease-standard),
+      visibility 0.16s;
+  }
+
+  /* 浮层和按钮之间留了 4px 视觉缝，用一块透明桥接住 hover，不然鼠标一往上滑它就收回去 */
+  .mini-volume-pop::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.375rem;
+    height: 0.375rem;
+  }
+
+  .mini-volume:hover .mini-volume-pop,
+  .mini-volume:focus-within .mini-volume-pop,
+  .mini-volume-pop[data-open] {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  .mini-volume-track {
+    position: relative;
+    width: 100%;
+    height: 0.25rem;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--primary) 20%, transparent);
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  /* 4px 的细轨靠上下各 8px 的透明区撑出命中范围 */
+  .mini-volume-track::before {
+    content: '';
+    position: absolute;
+    inset: -0.5rem 0;
+  }
+
+  .mini-volume-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 999px;
+    background: var(--primary);
+    transition: width 0.08s linear;
+  }
+
+  .mini-volume-knob {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background: var(--card-bg);
+    box-shadow:
+      0 0 0 2px var(--primary),
+      0 1px 3px rgb(0 0 0 / 0.25);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  .mini-volume-pop[data-open] .mini-volume-fill,
+  .mini-volume-pop[data-open] .mini-volume-knob {
+    /* 拖动中不做补间，避免手感发黏 */
+    transition: none;
+  }
+
+  /* ── 收起/展开箭头（贴右边缘的窄条） ─────────────── */
+  .mini-collapse {
+    display: grid;
+    place-items: center;
+    flex: none;
+    /* 24px 宽：贴边的窄条也要够点（WCAG 目标尺寸下限） */
+    width: 1.5rem;
+    border-left: 1px solid var(--line-divider);
+    /* 自带背景是直角矩形，得自己跟着卡片右上角圆，否则会把圆角盖掉 */
+    border-top-right-radius: var(--radius-large);
+    border-bottom-right-radius: 0;
+    color: var(--content-meta);
+    background: color-mix(in oklab, var(--btn-plain-bg-hover) 70%, transparent);
+    transition:
+      color 0.18s var(--ease-standard),
+      background-color 0.18s var(--ease-standard);
+  }
+
+  .mini-collapse:hover {
+    color: var(--primary);
+  }
+
+  .mini-chevron {
+    display: grid;
+    place-items: center;
+    transform: rotate(180deg);
+    transition: transform 0.24s var(--ease-standard);
+  }
+
+  .mini-chevron[data-flipped] {
+    transform: none;
+  }
+
+  /* ── 播放列表：上沿向上展开 ─────────────────────── */
+  .mini-list {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    /* 列表在最上面，它的右上角就是整张卡的右上角 */
+    border-radius: 0 var(--radius-large) 0 0;
+    transition:
+      max-height 0.28s var(--ease-standard),
+      opacity 0.2s var(--ease-standard);
+  }
+
+  .mini-list[data-open] {
+    max-height: min(38vh, 15rem);
+    opacity: 1;
+  }
+
+  .mini-list ol {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.375rem;
+    scrollbar-width: none;
+  }
+
+  .mini-list ol::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mini-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.5rem;
+    text-align: left;
+    transition: background-color 0.18s var(--ease-standard);
+  }
+
+  .mini-item:hover {
+    background: var(--primary-soft);
+  }
+
+  .mini-item[aria-current='true'] {
+    color: var(--primary);
+  }
+
+  .mini-item-index {
+    flex: none;
+    width: 1rem;
+    text-align: center;
+    font-size: 0.625rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--content-meta);
+  }
+
+  .mini-item-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .mini-item-artist {
+    flex: none;
+    font-size: 0.625rem;
+    color: var(--content-meta);
+  }
+</style>
+
+<script>
+  import { musicConfig } from '@/config/music';
+  import {
+    cyclePlayMode,
+    musicState,
+    nextTrack,
+    onMusicChange,
+    primeMusic,
+    prevTrack,
+    seekMusic,
+    selectTrack,
+    setMusicVolume,
+    toggleMusic,
+    type MusicState,
+  } from '@/lib/music';
+
+  const MODE_LABEL = { list: '列表循环', one: '单曲循环', random: '随机播放' } as const;
+  const tracks = musicConfig.playlist;
+
+  const player = document.querySelector<HTMLElement>('[data-mini-player]');
+
+  if (player) {
+    const tint = player.querySelector<HTMLImageElement>('[data-tint]');
+    const cover = player.querySelector<HTMLImageElement>('[data-cover]');
+    const disc = player.querySelector<HTMLElement>('.mini-disc');
+    const titleText = player.querySelector<HTMLElement>('[data-title-text]');
+    const artist = player.querySelector<HTMLElement>('[data-artist]');
+    const timeLabel = player.querySelector<HTMLElement>('[data-time]');
+    const progress = player.querySelector<HTMLElement>('[data-progress]');
+    const progressFill = player.querySelector<HTMLElement>('[data-progress-fill]');
+    const progressThumb = player.querySelector<HTMLElement>('[data-progress-thumb]');
+    const volume = player.querySelector<HTMLElement>('[data-volume]');
+    const volumePop = player.querySelector<HTMLElement>('[data-volume-pop]');
+    const volumeFill = player.querySelector<HTMLElement>('[data-volume-fill]');
+    const volumeKnob = player.querySelector<HTMLElement>('[data-volume-knob]');
+    const coverButton = player.querySelector<HTMLButtonElement>('[data-toggle]');
+    const playButton = player.querySelector<HTMLButtonElement>('[data-play]');
+    const modeButton = player.querySelector<HTMLButtonElement>('[data-mode]');
+    const muteButton = player.querySelector<HTMLButtonElement>('[data-mute]');
+    const listButton = player.querySelector<HTMLButtonElement>('[data-list-toggle]');
+    const list = player.querySelector<HTMLElement>('[data-list]');
+    const main = player.querySelector<HTMLElement>('[data-main]');
+    const collapseButton = player.querySelector<HTMLButtonElement>('[data-collapse]');
+    const chevron = player.querySelector<HTMLElement>('[data-chevron]');
+    const trackButtons = [...player.querySelectorAll<HTMLButtonElement>('[data-track]')];
+
+    /** 秒 → m:ss */
+    const clock = (seconds: number): string => {
+      if (!Number.isFinite(seconds) || seconds <= 0) return '0:00';
+      const total = Math.floor(seconds);
+      return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+    };
+
+    /** 只显示当前状态对应的那一枚图标（同一按钮里预置几枚，切换 hidden） */
+    const showIcon = (host: Element, key: string): void => {
+      for (const icon of host.querySelectorAll('[data-state-icon]')) {
+        icon.classList.toggle('hidden', icon.getAttribute('data-state-icon') !== key);
+      }
+    };
+
+    /** 上一次的音量：静音后点回来恢复它，而不是恢复到 0 */
+    let lastVolume = musicState().volume;
+
+    const render = (state: MusicState): void => {
+      const track = tracks[state.index];
+      if (track) {
+        if (titleText) titleText.textContent = track.name;
+        if (artist) artist.textContent = track.artist;
+        const src = track.cover ?? musicConfig.defaultCover;
+        if (cover) cover.src = src;
+        if (tint) tint.src = src;
+      }
+
+      const played = state.duration > 0 ? (state.time / state.duration) * 100 : 0;
+      if (progressFill) progressFill.style.width = `${played}%`;
+      if (progressThumb) progressThumb.style.left = `${played}%`;
+      progress?.setAttribute('aria-valuenow', String(Math.round(played)));
+      progress?.setAttribute('aria-valuetext', `${clock(state.time)} / ${clock(state.duration)}`);
+      if (timeLabel) timeLabel.textContent = `${clock(state.time)} / ${clock(state.duration)}`;
+
+      if (volumeFill) volumeFill.style.width = `${state.volume * 100}%`;
+      if (volumeKnob) volumeKnob.style.left = `${state.volume * 100}%`;
+      volume?.setAttribute('aria-valuenow', String(Math.round(state.volume * 100)));
+
+      if (disc) disc.dataset.spinning = String(state.playing);
+      if (playButton) {
+        playButton.setAttribute('aria-pressed', String(state.playing));
+        playButton.setAttribute('aria-label', state.playing ? '暂停' : '播放');
+        showIcon(playButton, state.playing ? 'pause' : 'play');
+      }
+      if (coverButton) {
+        coverButton.setAttribute('aria-label', state.playing ? '暂停' : '播放');
+        /* 封面上的那颗浮出按钮也要跟着换图标，否则悬停时永远显示"播放" */
+        showIcon(coverButton, state.playing ? 'pause' : 'play');
+      }
+      if (modeButton) {
+        modeButton.setAttribute('aria-label', `播放模式：${MODE_LABEL[state.mode]}`);
+        showIcon(modeButton, state.mode);
+      }
+      if (muteButton) showIcon(muteButton, state.volume === 0 ? 'off' : 'on');
+
+      for (const item of trackButtons) {
+        item.setAttribute('aria-current', String(Number(item.dataset.track) === state.index));
+      }
+
+      if (state.volume > 0) lastVolume = state.volume;
+    };
+
+    /** 进度（横向）与音量（竖向）共用一套拖拽：按指针在轴上的比例取值 */
+    const bindSlider = (
+      element: HTMLElement,
+      axis: 'x' | 'y',
+      apply: (ratio: number) => void,
+      onDragState?: (dragging: boolean) => void,
+    ): void => {
+      const ratioOf = (event: PointerEvent): number => {
+        const rect = element.getBoundingClientRect();
+        const size = axis === 'x' ? rect.width : rect.height;
+        if (size === 0) return 0;
+        const offset = axis === 'x' ? event.clientX - rect.left : rect.bottom - event.clientY;
+        return Math.min(1, Math.max(0, offset / size));
+      };
+
+      const start = (event: PointerEvent): void => {
+        element.setPointerCapture(event.pointerId);
+        element.setAttribute('data-dragging', '');
+        onDragState?.(true);
+        apply(ratioOf(event));
+      };
+
+      const move = (event: PointerEvent): void => {
+        if (!element.hasAttribute('data-dragging')) return;
+        apply(ratioOf(event));
+      };
+
+      const release = (event: PointerEvent): void => {
+        if (!element.hasAttribute('data-dragging')) return;
+        element.removeAttribute('data-dragging');
+        element.releasePointerCapture(event.pointerId);
+        onDragState?.(false);
+      };
+
+      element.addEventListener('pointerdown', start);
+      element.addEventListener('pointermove', move);
+      element.addEventListener('pointerup', release);
+      element.addEventListener('pointercancel', release);
+
+      element.addEventListener('keydown', (event) => {
+        const current = Number(element.getAttribute('aria-valuenow') ?? 0) / 100;
+        let next: number | null = null;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowUp') next = current + 0.05;
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') next = current - 0.05;
+        if (event.key === 'Home') next = 0;
+        if (event.key === 'End') next = 1;
+        if (next === null) return;
+        event.preventDefault();
+        apply(Math.min(1, Math.max(0, next)));
+      });
+    };
+
+    /* 封面与播放键都是"播放/暂停"：整块封面就是按钮 */
+    coverButton?.addEventListener('click', toggleMusic);
+    playButton?.addEventListener('click', toggleMusic);
+    player.querySelector('[data-prev]')?.addEventListener('click', prevTrack);
+    player.querySelector('[data-next]')?.addEventListener('click', nextTrack);
+    modeButton?.addEventListener('click', cyclePlayMode);
+
+    muteButton?.addEventListener('click', () => {
+      setMusicVolume(musicState().volume > 0 ? 0 : lastVolume || musicConfig.volume);
+    });
+
+    listButton?.addEventListener('click', () => {
+      const open = list?.hasAttribute('data-open') ?? false;
+      list?.toggleAttribute('data-open', !open);
+      /* 收起的抽屉不从 Tab 序列里捞焦点 */
+      if (open) {
+        list?.setAttribute('inert', '');
+        listButton.setAttribute('aria-expanded', 'false');
+      } else {
+        list?.removeAttribute('inert');
+        listButton.setAttribute('aria-expanded', 'true');
+      }
+    });
+
+    /* 收起：列表还开着就先让它滑回去，收窄在中途接上，避免两段动画串行 */
+    collapseButton?.addEventListener('click', () => {
+      const collapsed = player.dataset.collapsed === 'true';
+      if (collapsed) {
+        player.dataset.collapsed = 'false';
+        main?.removeAttribute('inert');
+        chevron?.removeAttribute('data-flipped');
+        collapseButton.setAttribute('aria-expanded', 'true');
+        collapseButton.setAttribute('aria-label', '收起');
+        return;
+      }
+      list?.removeAttribute('data-open');
+      list?.setAttribute('inert', '');
+      listButton?.setAttribute('aria-expanded', 'false');
+      window.setTimeout(
+        () => {
+          player.dataset.collapsed = 'true';
+          main?.setAttribute('inert', '');
+          chevron?.setAttribute('data-flipped', '');
+          collapseButton.setAttribute('aria-expanded', 'false');
+          collapseButton.setAttribute('aria-label', '展开');
+        },
+        list ? 160 : 0,
+      );
+    });
+
+    for (const item of trackButtons) {
+      item.addEventListener('click', () => selectTrack(Number(item.dataset.track)));
+    }
+
+    if (progress) bindSlider(progress, 'x', seekMusic);
+    if (volume) {
+      bindSlider(volume, 'x', setMusicVolume, (dragging) => {
+        volumePop?.toggleAttribute('data-open', dragging);
+      });
+    }
+
+    onMusicChange(render);
+    primeMusic();
+    render(musicState());
+  }
+</script>

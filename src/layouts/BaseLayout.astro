@@ -1,5 +1,6 @@
 ---
 import Font from '@/components/Font.astro';
+import MiniPlayer from '@/components-pro/music/MiniPlayer.astro';
 import RightClickMenu from '@/components-pro/RightClickMenu.astro';
 import Search from '@/components-pro/search/Search.astro';
 import SettingsPop from '@/components-pro/settings/SettingsPop.astro';
@@ -71,6 +72,9 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
   </head>
   <body class="min-h-screen bg-background text-foreground">
     <slot />
+
+    {/* 左下角迷你播放条：全站只挂一份，音频与状态都在 lib/music */}
+    <MiniPlayer />
 
     {/* 全站浮层：右键菜单 · 搜索 · 设置菜单 · 主题设置。放这里而不是各布局里，一页只需挂一份 */}
     <RightClickMenu />

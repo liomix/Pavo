@@ -72,8 +72,9 @@ const { siteName, links, overlay = false, hideOnScroll = true } = Astro.props;
           <NavActionButton icon="magnifying-glass" label="搜索" data-nav-action="search" aria-haspopup="dialog" />
 
           {/* 三个动图的画布留白不同，尺寸按有效图形折算，肉眼看起来一样大 */}
+          {/* 音乐图标 61 帧只有 1 秒、且第 0 帧是空的：慢到 0.55 才像在呼吸，从第 10 帧起播才不闪 */}
           <NavActionButton label="音乐" pressed={false} data-nav-action="music">
-            <LottieIcon name="music" size={26} monochrome autoplay={false} rest="last" />
+            <LottieIcon name="music" size={26} monochrome autoplay={false} rest="last" speed={0.55} start={10} />
           </NavActionButton>
 
           {/* 面板挂在整个导航卡的下沿（不是这一颗按钮）：四个按钮挤在一起，
@@ -368,12 +369,13 @@ const { siteName, links, overlay = false, hideOnScroll = true } = Astro.props;
 
 <script>
   import { playLoop, playOnce, stopLottie } from '@/lib/lottie';
+  import { onMusicChange, toggleMusic } from '@/lib/music';
 
   /**
    * 右侧三个图标按钮的动效行为，全部走「按钮里那颗 lottie」：
-   *  音乐    点一下循环播放，再点一下停回静止态
+   *  音乐    点一下播放/暂停，图标随播放状态跑均衡器
    *  主题    每点一次从头播一遍
-   *  日夜    正序、倒序交替 —— 动画本身是一来一回的，点几次都对得上
+   *  （日夜按钮有自己的组件，见 DayAndNightSwitch）
    */
   function bindAction(
     action: string,
@@ -385,11 +387,20 @@ const { siteName, links, overlay = false, hideOnScroll = true } = Astro.props;
     button.addEventListener('click', () => run(host, button));
   }
 
-  bindAction('music', (host, button) => {
-    // aria-pressed 就是播放开关的唯一事实，无需另存状态
-    const playing = button.getAttribute('aria-pressed') === 'true';
-    button.setAttribute('aria-pressed', String(!playing));
-    void (playing ? stopLottie(host) : playLoop(host));
+  /*
+   * 音乐按钮 = 播放开关的唯一入口：点它只调引擎，图标与 aria 全部由
+   * `music:change` 回写 —— 侧栏卡片切歌、锁屏按键，这里都会跟着变。
+   */
+  bindAction('music', () => toggleMusic());
+
+  onMusicChange((state) => {
+    const button = document.querySelector<HTMLButtonElement>('[data-nav-action="music"]');
+    const host = button?.querySelector<HTMLElement>('[data-lottie]');
+    if (!button || !host) return;
+
+    button.setAttribute('aria-pressed', String(state.playing));
+    button.setAttribute('aria-label', state.playing ? '暂停音乐' : '播放音乐');
+    void (state.playing ? playLoop(host) : stopLottie(host));
   });
 
   bindAction('theme', (host) => void playOnce(host));

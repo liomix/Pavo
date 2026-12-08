@@ -37,6 +37,17 @@ interface Props {
    *  - last 停结尾，适合首帧是空图的动效（如音符弹入），否则按钮会看起来是空的
    */
   rest?: 'first' | 'last';
+  /**
+   * 这个图标自己的播放倍速，默认 1。
+   * 素材帧数少、按原速播像抽筋时才调（音乐图标 61 帧只有 1 秒，慢到 0.55 才像"在呼吸"）。
+   */
+  speed?: number;
+  /**
+   * 循环起播帧，默认 0。
+   * 有些素材首帧是空的（音符从无到有地渐入），从 0 起播等于每循环一圈闪一下 ——
+   * 把起点挪到「已经画出来」的那一帧，画面才是连续的。
+   */
+  start?: number;
   class?: string;
 }
 
@@ -48,6 +59,8 @@ const {
   playback = 'loop',
   autoplay = true,
   rest = 'first',
+  speed,
+  start,
   class: className,
 } = Astro.props;
 
@@ -76,6 +89,8 @@ if (!source) {
   data-playback={playback}
   data-autoplay={String(autoplay)}
   data-rest={rest}
+  data-speed={speed && speed !== 1 ? String(speed) : undefined}
+  data-start={start && start > 0 ? String(start) : undefined}
   data-monochrome={monochrome ? '' : undefined}
   role={label ? 'img' : undefined}
   aria-label={label || undefined}
