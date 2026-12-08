@@ -25,6 +25,32 @@ const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: r
 const restFrameOf = (host: HTMLElement, animation: AnimationItem) =>
   host.dataset.rest === 'last' ? Math.max(animation.totalFrames - 1, 0) : 0;
 
+/** 播一遍要多久（毫秒），用来给等待它的人兜底 */
+function playDurationOf(animation: AnimationItem, speed: number): number {
+  return Math.round(((animation.totalFrames / animation.frameRate) * 1000) / speed);
+}
+
+/**
+ * 等这一遍落地：正常靠 complete 事件；动画压根没跑起来（rAF 被挂起、
+ * 系统要求减少动效、页面在后台）时按时长兜底，别让等它的人卡死。
+ */
+function settled(animation: AnimationItem, speed: number): Promise<void> {
+  const fallback = Math.min(playDurationOf(animation, speed) + 160, 4000);
+
+  return new Promise<void>((resolve) => {
+    let done = false;
+    const finish = (): void => {
+      if (done) return;
+      done = true;
+      animation.removeEventListener('complete', finish);
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = window.setTimeout(finish, fallback);
+    animation.addEventListener('complete', finish);
+  });
+}
+
 /**
  * 按宿主元素上的 data-* 声明挂载动画（LottieIcon 已写好这些属性）：
  *  data-lottie     JSON 地址
@@ -70,12 +96,21 @@ export async function playLoop(host: HTMLElement): Promise<void> {
   animation.goToAndPlay(0, true);
 }
 
-/** 完整播一遍就停：正序从头播到尾，倒序从尾倒回开头 */
-export async function playOnce(host: HTMLElement, direction: PlayDirection = 1): Promise<void> {
+/**
+ * 完整播一遍就停：正序从头播到尾，倒序从尾倒回开头；兑现时这一遍已经落地。
+ * speed 是倍速（2 = 两倍速），用完会留在实例上 —— 这个按钮本来就一直是这个节奏。
+ */
+export async function playOnce(
+  host: HTMLElement,
+  direction: PlayDirection = 1,
+  speed = 1,
+): Promise<void> {
   const animation = await animationOf(host);
   animation.loop = false;
   animation.setDirection(direction);
+  animation.setSpeed(speed);
   animation.goToAndPlay(direction === 1 ? 0 : animation.totalFrames - 1, true);
+  await settled(animation, speed);
 }
 
 /** 停止并退回静止帧 —— 停止后要的是「静止的图」，不是停在半路或空图 */

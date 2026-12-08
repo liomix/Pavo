@@ -1,1 +1,105 @@
-<!-- 亮暗切换 -->
+---
+import LottieIcon from '@/components/LottieIcon.astro';
+import NavActionButton from '@/components-pro/nav-menu/NavActionButton.astro';
+
+/**
+ * 日 / 夜切换：导航栏最右那颗「月 ⇄ 日」的动图按钮。
+ *
+ * 一条动作，两段接力：
+ *   ① 点下去立刻播 lottie —— 月亮 ⇄ 太阳，两倍速（300ms）；
+ *   ② 它落地后接圆形揭示 —— 夜幕从按钮发散 / 收敛（500ms）。
+ *
+ * 为什么不能同时：View Transition 只给两张静止快照，过渡期间活页不绘制，
+ * 而且 VT 层压在 top layer 之上一律盖不过。所以图标要么在快照里冻着（收尾硬切），
+ * 要么排到前面自己播 —— 接力是唯一既看得见、又不闪的排法。tweb 也是这么做的：
+ * 它在揭示期间直接 dispatchHeavyAnimationEvent 把 lottie 暂停掉。
+ *
+ * 形变不再和揭示等长（完美同时做不到，那条约束就失去意义），所以直接加速，
+ * 别让人等它 —— 260ms 的形变 + 500ms 的夜幕，看起来像一条连着的手势。
+ *
+ * 另外两件事：
+ *  · 图标画的是**当下的样子** —— 白天太阳、夜里月亮（不是「点它会去哪」）；
+ *  · 转场方向跟着它走：进夜 太阳→月亮（倒放），回昼 月亮→太阳（正放），
+ *    状态只有「现在是夜吗」，不靠一个 forward 布尔来回翻。
+ */
+---
+
+<NavActionButton label="日夜切换" data-day-night>
+  <LottieIcon name="moon_sun" size={28} monochrome autoplay={false} />
+</NavActionButton>
+
+<style is:global>
+  /* VT 默认会交叉淡化两张快照，和圆形裁剪叠在一起就发灰 —— 掐掉，
+     只留 clip-path 这一条动画，图层也不用额外混合采样 */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  /* 变亮时动画跑在「暗的旧快照」上，得把它抬到最上层才看得见收敛 */
+  html[data-scheme-reveal='to-light']::view-transition-old(root) {
+    z-index: 2;
+  }
+
+  /* 揭示期间全站别跑 transition：color-scheme 一改，所有 light-dark() 同时重新求值，
+     不掐的话每张卡片、每行文字各自补一段颜色过渡，快照也就不干净了 */
+  html[data-scheme-reveal] *,
+  html[data-scheme-reveal] *::before,
+  html[data-scheme-reveal] *::after {
+    transition: none !important;
+  }
+</style>
+
+<script>
+  import { playOnce, stopLottie } from '@/lib/lottie';
+  import { oppositeScheme, readScheme, revealScheme } from '@/lib/moon_sun';
+
+  /** 形变倍速：它只负责「点下去有回应」，不该占满时间 */
+  const SHAPE_SPEED = 2;
+
+  const button = document.querySelector<HTMLButtonElement>('[data-day-night]');
+  const host = button?.querySelector<HTMLElement>('[data-lottie]');
+
+  if (button && host) {
+    /* 首屏只摆停帧，不播：data-rest 决定 lottie 挂载后停在哪一帧，交给 lib 就行了 */
+    host.dataset.rest = restOf(readScheme());
+    void stopLottie(host);
+
+    /* 连点时只让最后一次走完整套：前一次还排在接力里等着，不能插队 */
+    let round = 0;
+
+    button.addEventListener('click', () => {
+      const next = oppositeScheme(readScheme());
+      /* 停帧先对齐：形变播到哪儿，静止帧都已经是「现在」的那一帧 */
+      host.dataset.rest = restOf(next);
+
+      const mine = ++round;
+
+      if (prefersReducedMotion()) {
+        void stopLottie(host);
+        void revealScheme(next, button, 0);
+        return;
+      }
+
+      /* ① 立刻播形变；② 它落地的同一拍接圆形揭示 */
+      void playOnce(host, next === 'dark' ? -1 : 1, SHAPE_SPEED).then(() => {
+        if (mine !== round) return;
+        void revealScheme(next, button).then(() => {
+          if (mine !== round) return;
+          /* 兜底：动画万一没跑完（后台标签、掉帧），收尾时把图标钉回它该在的那一帧 */
+          void stopLottie(host);
+        });
+      });
+    });
+  }
+
+  /** 动图是「月 → 日」：白天要落在结尾（太阳），夜里落在开头（月亮） */
+  function restOf(scheme: string): 'first' | 'last' {
+    return scheme === 'dark' ? 'first' : 'last';
+  }
+
+  function prefersReducedMotion(): boolean {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+</script>

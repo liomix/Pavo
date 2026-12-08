@@ -1,6 +1,7 @@
 ---
 import Icon from '@/components/Icon/Icon.astro';
 import LottieIcon from '@/components/LottieIcon.astro';
+import DayAndNightSwitch from '@/components-pro/DayAndNightSwitch.astro';
 import NavActionButton from '@/components-pro/nav-menu/NavActionButton.astro';
 import NavDropdown from '@/components-pro/nav-menu/NavDropdown.astro';
 import NavMobileDrawer from '@/components-pro/nav-menu/NavMobileDrawer.astro';
@@ -88,9 +89,8 @@ const { siteName, links, overlay = false, hideOnScroll = true } = Astro.props;
             <LottieIcon name="theme" size={24} monochrome autoplay={false} rest="last" />
           </NavActionButton>
 
-          <NavActionButton label="日夜切换" data-nav-action="day-night">
-            <LottieIcon name="moon_sun" size={28} monochrome autoplay={false} />
-          </NavActionButton>
+          {/* 日/夜是独立的一块：图标停帧、圆形揭示、记忆都在自己的组件里 */}
+          <DayAndNightSwitch />
 
           <button
             type="button"
@@ -393,10 +393,4 @@ const { siteName, links, overlay = false, hideOnScroll = true } = Astro.props;
   });
 
   bindAction('theme', (host) => void playOnce(host));
-
-  let forward = true;
-  bindAction('day-night', (host) => {
-    void playOnce(host, forward ? 1 : -1);
-    forward = !forward;
-  });
 </script>

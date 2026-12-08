@@ -29,14 +29,19 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
     {/* 字体：@font-face + preload 都在组件里，字体 2MB，早一点开始下载 */}
     <Font />
 
-    {/* 主题得在首帧之前就套上，否则浅底会亮一下再变。
-        语义与 lib/theme.ts 的 applyTheme 一一对应，只是这里没法等模块加载。 */}
+    {/* 主题与明暗都得在首帧之前套上，否则浅底会亮一下再变。
+        语义与 lib/theme.ts / lib/moon_sun.ts 一一对应，只是这里没法等模块加载。 */}
     <script is:inline>
       try {
+        const root = document.documentElement;
+
+        /* 明暗：只改 color-scheme，token 全是 light-dark()，会一起翻 */
+        const scheme = localStorage.getItem('pavo:scheme');
+        if (scheme === 'light' || scheme === 'dark') root.style.colorScheme = scheme;
+
         const raw = localStorage.getItem('pavo:theme');
         if (raw) {
           const saved = JSON.parse(raw);
-          const root = document.documentElement;
           const t = saved.transparency;
           const alpha = (value) => String((100 - value) / 100);
 
