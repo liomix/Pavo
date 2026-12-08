@@ -1,0 +1,104 @@
+---
+import Icon from '@/components/Icon/Icon.astro';
+
+/**
+ * 搜索结果的一行：标题 · 摘要 · 分类/日期（对标参考站的结果条目）。
+ * 只摆结构 —— 内容由 search.ts 克隆模板后填，命中片段包成 <mark>。
+ */
+---
+
+<li class="suggestion">
+  <a class="suggestion-card" data-suggestion-link>
+    <span class="suggestion-top">
+      <span class="suggestion-title" data-suggestion-title></span>
+      <Icon name="angle-right" size={12} class="suggestion-arrow" is:inline />
+    </span>
+    <span class="suggestion-desc" data-suggestion-desc></span>
+    <span class="suggestion-meta">
+      <span data-suggestion-category></span>
+      <span class="suggestion-dot" aria-hidden="true">·</span>
+      <time data-suggestion-date></time>
+    </span>
+  </a>
+</li>
+
+<style>
+  .suggestion-card {
+    display: block;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-xl);
+    color: inherit;
+    transition: background-color 0.15s var(--ease-standard);
+  }
+
+  .suggestion-card:hover,
+  .suggestion[data-active] .suggestion-card {
+    background: var(--btn-plain-bg-hover);
+  }
+
+  .suggestion-top {
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+    min-width: 0;
+  }
+
+  .suggestion-title {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.75rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color 0.15s var(--ease-standard);
+  }
+
+  .suggestion-card:hover .suggestion-title,
+  .suggestion[data-active] .suggestion-title {
+    color: var(--primary);
+  }
+
+  /* 箭头只在「当前项」和 hover 时露出来，平时藏起来，免得每行都伸一个 */
+  .suggestion-arrow {
+    flex: none;
+    color: var(--primary);
+    opacity: 0;
+    transition: opacity 0.15s var(--ease-standard);
+  }
+
+  .suggestion-card:hover .suggestion-arrow,
+  .suggestion[data-active] .suggestion-arrow {
+    opacity: 1;
+  }
+
+  .suggestion-desc {
+    display: -webkit-box;
+    overflow: hidden;
+    color: color-mix(in oklab, currentcolor 55%, transparent);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .suggestion-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    color: color-mix(in oklab, currentcolor 42%, transparent);
+    font-size: 0.6875rem;
+    line-height: 1rem;
+  }
+
+  .suggestion-meta > :first-child:empty,
+  .suggestion-meta > :first-child:empty + .suggestion-dot {
+    display: none;
+  }
+
+  /* 命中片段：参考站是「文字变主题色」，不铺底色 */
+  .suggestion-card :global(mark) {
+    background: transparent;
+    color: var(--primary);
+  }
+</style>

@@ -68,7 +68,7 @@ const { siteName, links, overlay = false, hideOnScroll = true } = Astro.props;
         </nav>
 
         <div class="nav-actions">
-          <NavActionButton icon="magnifying-glass" label="搜索" />
+          <NavActionButton icon="magnifying-glass" label="搜索" data-nav-action="search" aria-haspopup="dialog" />
 
           {/* 三个动图的画布留白不同，尺寸按有效图形折算，肉眼看起来一样大 */}
           <NavActionButton label="音乐" pressed={false} data-nav-action="music">

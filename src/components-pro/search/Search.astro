@@ -1,1 +1,126 @@
-<!-- 搜索：Pagefind 索引查询 · 快捷键 · 结果分组 -->
+---
+import Icon from '@/components/Icon/Icon.astro';
+import Popup from '@/components/Popup.astro';
+import SearchSuggestion from './SearchSuggestion.astro';
+
+/**
+ * 搜索弹窗。
+ *
+ * 壳子直接用 Popup（面板 · 真毛玻璃都归它），但不给标题 —— 搜索不需要「搜索」两个字，
+ * 输入行本身就是标题。这里只补三件东西：胶囊输入行、结果轨道、空态。
+ * 结果行的原型在 SearchSuggestion，行为在 search.ts。
+ *
+ * 入场动效由 search.ts 掌镜（从触发按钮长出来），所以给 Popup 关掉默认动效。
+ */
+---
+
+<Popup id="search" label="搜索文章" motion={false}>
+  <div class="search-input-row">
+    <input
+      id="search-input"
+      class="search-input"
+      data-search-input
+      type="search"
+      placeholder="搜索文章…"
+      aria-label="搜索文章"
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <Icon name="magnifying-glass" size={19} class="search-input-icon" />
+  </div>
+
+  <ol class="search-results" data-search-list></ol>
+
+  <p class="search-empty" data-search-empty hidden>没有匹配的文章，换个关键词试试。</p>
+</Popup>
+
+<template data-search-template>
+  <SearchSuggestion />
+</template>
+
+<script>
+  import './search';
+</script>
+
+<style>
+  /* 弹窗期间锁页面滚动；padding 补上消失的滚动条，内容不会横向跳 */
+  :global(html.is-search-open) {
+    overflow: hidden;
+    padding-right: var(--search-gutter, 0px);
+  }
+
+  /* 胶囊输入行：主题色描边，聚焦时换成实色 + 一圈淡光 */
+  .search-input-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.75rem;
+    padding-inline: 1rem;
+    border: 1.5px solid color-mix(in oklab, var(--primary) 42%, transparent);
+    border-radius: var(--radius-full);
+    background: color-mix(in oklab, var(--card-bg) 55%, transparent);
+    transition:
+      border-color 0.18s var(--ease-standard),
+      box-shadow 0.18s var(--ease-standard);
+  }
+
+  .search-input-row:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 16%, transparent);
+  }
+
+  .search-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 0.9rem;
+    outline: none;
+  }
+
+  .search-input::placeholder {
+    color: color-mix(in oklab, currentcolor 42%, transparent);
+  }
+
+  /* type=search 的原生叉号会和右侧放大镜挤在一起 */
+  .search-input::-webkit-search-decoration,
+  .search-input::-webkit-search-cancel-button {
+    appearance: none;
+  }
+
+  .search-input-icon {
+    flex: none;
+    color: var(--primary);
+    opacity: 0.85;
+  }
+
+  /* 结果区自己滚，弹窗整体不超出视口；滚动条 UI 一律隐藏 */
+  .search-results {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    flex-direction: column;
+    gap: 0.125rem;
+    margin: 0;
+    padding: 0 0 0.15rem;
+    overflow-y: auto;
+    list-style: none;
+    scrollbar-width: none;
+  }
+
+  .search-results::-webkit-scrollbar {
+    display: none;
+  }
+
+  .search-empty {
+    padding: 0.5rem 0.75rem 1rem;
+    color: var(--muted-foreground);
+    font-size: 0.95rem;
+  }
+
+  .search-empty[hidden] {
+    display: none;
+  }
+</style>

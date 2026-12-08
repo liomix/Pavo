@@ -1,6 +1,7 @@
 ---
 import Font from '@/components/Font.astro';
 import RightClickMenu from '@/components-pro/RightClickMenu.astro';
+import Search from '@/components-pro/search/Search.astro';
 import '@/design-system/app.css';
 import { buildMeta } from '@/lib/seo/meta';
 import { websiteSchema } from '@/lib/seo/schema';
@@ -31,7 +32,8 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
   <body class="min-h-screen bg-background text-foreground">
     <slot />
 
-    {/* 全站浮层：右键菜单。放这里而不是各布局里，一页只需挂一份 */}
+    {/* 全站浮层：右键菜单与搜索弹窗。放这里而不是各布局里，一页只需挂一份 */}
     <RightClickMenu />
+    <Search />
   </body>
 </html>

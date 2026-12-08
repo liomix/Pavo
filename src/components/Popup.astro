@@ -2,34 +2,56 @@
 import Icon from '@/components/Icon/Icon.astro';
 
 /**
- * Popup：通用弹窗。
+ * Popup：通用弹窗（对标参考站的 .search-dialog / .float-panel）。
  *
- * 结构交给原生 <dialog>：焦点陷阱、ESC 关闭、顶层渲染（盖过 fixed 导航）都是浏览器给的，
- * 我们只负责把它装饰成一块真毛玻璃。
+ * 结构交给原生 <dialog>：焦点陷阱、ESC、顶层渲染都是浏览器给的，我们只管外观。
+ * 尺寸与间距照参考站：宽 min(92vw, 34rem)、离顶 13vh、内边距 1rem 1.1rem .7rem、
+ * 头与内容之间 0.8rem；标题主题色、关闭按钮低对比，也都是参考站的取值。
  *
  * 用法：
  *   <Popup id="settings" title="设置">内容</Popup>
- *   任意元素写 data-popup-open="settings" 打开；面板内 data-popup-close 关闭；
- *   ESC、点遮罩同样能关。
+ *   data-popup-open="settings" 打开、data-popup-close 关闭、点遮罩 / ESC 关闭。
+ *
+ * 需要自己掌镜入场动效的（搜索要从触发按钮长出来）传 motion={false}，
+ * 并监听 popup:beforeclose 拦下关闭、播完退场动画再调 dialog.close()。
  */
 interface Props {
   /** 唯一标识；触发方写 data-popup-open="<id>" */
   id: string;
-  title: string;
+  /** 面板标题；不传就只有内容，没有头部与关闭钮（搜索这种自己带输入行的） */
+  title?: string;
+  /** 没有标题时的可读名称，给读屏用 */
+  label?: string;
+  /** 落在面板上，供使用者覆盖尺寸 */
   class?: string;
+  /** 默认入场动画；关掉后由使用方接管 */
+  motion?: boolean;
 }
 
-const { id, title, class: className } = Astro.props;
+const { id, title, label, class: className, motion = true } = Astro.props;
 ---
 
-<dialog class="popup" id={`popup-${id}`} data-popup={id} aria-labelledby={`popup-${id}-title`}>
+<dialog
+  class="popup"
+  id={`popup-${id}`}
+  data-popup={id}
+  data-motion={motion ? undefined : 'none'}
+  aria-labelledby={title ? `popup-${id}-title` : undefined}
+  aria-label={title ? undefined : label}
+>
   <section class:list={['popup-panel', className]}>
-    <header class="popup-head">
-      <h2 class="popup-title" id={`popup-${id}-title`}>{title}</h2>
-      <button type="button" class="popup-close" data-popup-close aria-label="关闭">
-        <Icon name="x" size={16} />
-      </button>
-    </header>
+    {
+      title && (
+        <header class="popup-head">
+          <h2 class="popup-title" id={`popup-${id}-title`}>
+            {title}
+          </h2>
+          <button type="button" class="popup-close" data-popup-close aria-label="关闭">
+            <Icon name="x" size={18} />
+          </button>
+        </header>
+      )
+    }
 
     <div class="popup-body">
       <slot />
@@ -41,9 +63,31 @@ const { id, title, class: className } = Astro.props;
   const popups = document.querySelectorAll<HTMLDialogElement>('dialog[data-popup]');
 
   if (popups.length > 0) {
+    /**
+     * 关闭的唯一入口：先问一句 popup:beforeclose（可取消）。
+     * 使用方可以拦下来先播退场动画，播完自己 dialog.close()，就回到这里。
+     */
+    function requestClose(dialog: HTMLDialogElement): void {
+      const allowed = dialog.dispatchEvent(
+        new CustomEvent('popup:beforeclose', { cancelable: true }),
+      );
+      if (allowed) dialog.close();
+    }
+
+    for (const dialog of popups) {
+      dialog.addEventListener('cancel', (event) => {
+        event.preventDefault();
+        requestClose(dialog);
+      });
+      // 面板外的那圈就是 dialog 自己（::backdrop 不接收事件）
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) requestClose(dialog);
+      });
+    }
+
     /*
-     * 一个委托搞定三种「开 / 关」：触发器、关闭按钮、点遮罩。
-     * 脚本由打包器收成一份，整页只执行一次，所以要按需查 dialog，而不是闭包某一只。
+     * 一个委托搞定开与关：脚本由打包器收成一份，整页只执行一次，
+     * 所以要按需查 dialog，而不是闭包某一只。
      */
     document.addEventListener('click', (event) => {
       const target = event.target as Element | null;
@@ -59,21 +103,19 @@ const { id, title, class: className } = Astro.props;
       }
 
       if (target.closest('[data-popup-close]')) {
-        target.closest('dialog')?.close();
-        return;
+        const dialog = target.closest('dialog');
+        if (dialog) requestClose(dialog);
       }
-
-      // 遮罩就是 dialog 自己（面板只占内容盒子，四周全是遮罩）
-      if (target instanceof HTMLDialogElement) target.close();
     });
   }
 </script>
 
 <style>
   .popup {
-    /* 原生 dialog 默认居中（margin: auto），外观全部交给里面的面板 */
-    width: min(92vw, 32rem);
+    /* 上部居中：内容往下长，比正中更符合视线习惯 */
+    width: min(92vw, 34rem);
     max-width: none;
+    margin: 13vh auto auto;
     padding: 0;
     border: 0;
     background: none;
@@ -81,31 +123,50 @@ const { id, title, class: className } = Astro.props;
     overflow: visible;
   }
 
-  /* 遮罩只压暗、不再加模糊 —— 面板要做真毛玻璃，背景得留着细节 */
+  /* 遮罩只压暗、不加模糊 —— 面板自己做真毛玻璃，背景得留着细节 */
   .popup::backdrop {
-    background: rgb(0 0 0 / 0.28);
+    background: rgb(0 0 0 / 0.34);
+    animation: popup-backdrop-in 0.2s ease-out;
+  }
+
+  /* 使用方自己播退场动画时挂这个属性，遮罩跟着一起淡出 */
+  .popup[data-closing]::backdrop {
+    animation: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  @keyframes popup-backdrop-in {
+    from {
+      opacity: 0;
+    }
   }
 
   .popup-panel {
+    display: flex;
+    max-height: min(72vh, 44rem);
+    flex-direction: column;
+    gap: 0.8rem;
+    padding: 1rem 1.1rem 0.7rem;
     overflow: hidden;
-    border: 1px solid var(--glass-border);
-    border-radius: var(--radius-2xl);
-    /* 弹窗是浮层，模糊比卡片厚一档（--glass-panel-blur） */
-    background: var(--glass-bg);
+    border: 1px solid color-mix(in oklab, var(--btn-content) 8%, transparent);
+    border-radius: var(--radius-large);
+    /* 参考站是 76% 白 / 82% 深灰：用卡片底 + 真模糊，两种主题自动对上 */
+    background: color-mix(in oklab, var(--card-bg) 78%, transparent);
     backdrop-filter: blur(var(--glass-panel-blur)) saturate(var(--glass-saturate));
     box-shadow:
       var(--shadow-glass-inset),
       0 24px 60px -24px rgb(0 0 0 / 0.45);
   }
 
-  .popup[open] .popup-panel {
-    animation: popup-in 0.2s var(--ease-decelerate);
+  .popup:not([data-motion='none'])[open] .popup-panel {
+    animation: popup-in 0.22s var(--ease-decelerate);
   }
 
   @keyframes popup-in {
     from {
       opacity: 0;
-      transform: translateY(8px) scale(0.98);
+      transform: translateY(6px) scale(0.985);
     }
   }
 
@@ -113,14 +174,14 @@ const { id, title, class: className } = Astro.props;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    padding: 1rem 1rem 0.75rem 1.25rem;
-    border-bottom: 1px solid var(--glass-border);
+    padding-inline: 0.15rem;
   }
 
   .popup-title {
-    font-size: 1.125rem;
+    color: var(--primary);
+    font-size: 1.05rem;
     font-weight: 700;
+    letter-spacing: 0.02em;
     line-height: 1.6rem;
   }
 
@@ -130,27 +191,32 @@ const { id, title, class: className } = Astro.props;
     place-items: center;
     width: 2rem;
     height: 2rem;
-    border-radius: 50%;
-    color: var(--muted-foreground);
+    border-radius: 0.6rem;
+    opacity: 0.6;
     transition:
-      background-color 0.15s ease,
-      color 0.15s ease;
+      background-color 0.18s var(--ease-standard),
+      opacity 0.18s var(--ease-standard);
   }
 
   .popup-close:hover {
-    color: var(--primary-ink);
-    background: var(--primary-soft);
+    background: var(--btn-plain-bg-hover);
+    opacity: 1;
   }
 
+  /* 内容区自己撑满剩余高度，内部再决定谁滚动（搜索是结果列表滚） */
   .popup-body {
-    padding: 1.25rem;
-    font-size: 1rem;
-    line-height: 1.7;
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    gap: 0.8rem;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .popup[open] .popup-panel {
+    .popup:not([data-motion='none'])[open] .popup-panel,
+    .popup::backdrop,
+    .popup[data-closing]::backdrop {
       animation: none;
+      transition: none;
     }
   }
 </style>
