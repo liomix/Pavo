@@ -1,12 +1,13 @@
 /** 全站图标清单：唯一来源。
- *  astro.config 的 include 只把这里登记的图标载入构建（离线、构建期内联），
- *  <Icon name> 的类型也由它推导，写错名字在类型检查阶段就报错。
+ *  <Icon name> 的类型由这里推导，写错名字在类型检查阶段就报错。
  *  新增图标：这里加一条原名，重启 dev 生效。
  *
- *  两套来源分工：
+ *  三套来源分工：
  *  - 界面图标走 Lucide（线性、统一描边），写原名即可，代码见 https://lucide.dev/icons
  *  - Font Awesome 走官方包，写下面的 key。用在两处：品牌 logo（Lucide 没有），
- *    以及只有 FA 才有对应造型的图标（如 address-card）。
+ *    以及只有 FA 才有对应造型的图标（如 address-card、gear）。
+ *  - 自备 SVG 放 src/assets/icons/，文件名即图标名（deepseek）。这类「只能自己找图」的品牌标
+ *    不要放 public —— 只有进构建才能内联、跟 currentColor 与尺寸走。
  *
  *  导航栏整体改用 FA（logo、一级二级菜单、右侧按钮），所以那里的名字都落在 faIcons 里。
  *  FA 必须按图标深层引入（一个图标一个文件），产物里才只带上用到的这几个。
@@ -21,9 +22,11 @@ import { faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons/faAr
 import { faBars } from '@fortawesome/free-solid-svg-icons/faBars';
 import { faBookOpen } from '@fortawesome/free-solid-svg-icons/faBookOpen';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons/faChevronDown';
+import { faCopy } from '@fortawesome/free-solid-svg-icons/faCopy';
 import { faEnvelope } from '@fortawesome/free-solid-svg-icons/faEnvelope';
 import { faFileLines } from '@fortawesome/free-solid-svg-icons/faFileLines';
 import { faFolderOpen } from '@fortawesome/free-solid-svg-icons/faFolderOpen';
+import { faGear } from '@fortawesome/free-solid-svg-icons/faGear';
 import { faLink } from '@fortawesome/free-solid-svg-icons/faLink';
 import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons/faMagnifyingGlass';
 import { faMusic } from '@fortawesome/free-solid-svg-icons/faMusic';
@@ -47,6 +50,9 @@ export const iconNames = [
   'x',
 ] as const;
 
+/** src/assets/icons/ 下的自备 SVG：文件名即图标名，astro-icon 按目录整体扫入 */
+export const customIcons = ['deepseek'] as const;
+
 /** Font Awesome 图标：key 即 <Icon name> 可用的名字 */
 export const faIcons = {
   'address-card': faAddressCard,
@@ -55,10 +61,12 @@ export const faIcons = {
   bars: faBars,
   'book-open': faBookOpen,
   'chevron-down': faChevronDown,
+  copy: faCopy,
   discord: faDiscord,
   envelope: faEnvelope,
   'file-lines': faFileLines,
   'folder-open': faFolderOpen,
+  gear: faGear,
   github: faGithub,
   instagram: faInstagram,
   link: faLink,
@@ -73,3 +81,4 @@ export const faIcons = {
 
 export type IconName = (typeof iconNames)[number];
 export type FaIconName = keyof typeof faIcons;
+export type CustomIconName = (typeof customIcons)[number];

@@ -1,5 +1,6 @@
 ---
 import Font from '@/components/Font.astro';
+import RightClickMenu from '@/components-pro/RightClickMenu.astro';
 import '@/design-system/app.css';
 import { buildMeta } from '@/lib/seo/meta';
 import { websiteSchema } from '@/lib/seo/schema';
@@ -29,5 +30,8 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
   </head>
   <body class="min-h-screen bg-background text-foreground">
     <slot />
+
+    {/* 全站浮层：右键菜单。放这里而不是各布局里，一页只需挂一份 */}
+    <RightClickMenu />
   </body>
 </html>

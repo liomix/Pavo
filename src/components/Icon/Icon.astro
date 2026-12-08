@@ -1,11 +1,17 @@
 ---
 import { Icon as Iconify } from 'astro-icon/components';
 import type { Icon as IconifyName } from 'virtual:astro-icon';
-import { faIcons, type FaIconName, type IconName } from './icons';
+import {
+  customIcons,
+  faIcons,
+  type CustomIconName,
+  type FaIconName,
+  type IconName,
+} from './icons';
 
 interface Props {
-  /** 界面图标写 Lucide 原名（house），品牌图标写品牌名（discord） */
-  name: IconName | FaIconName;
+  /** 界面图标写 Lucide 原名（house）· 品牌图标写 FA 名（github）· 自备图标写 src/assets/icons 的文件名（deepseek） */
+  name: IconName | FaIconName | CustomIconName;
   size?: number;
   /** 传了就作为可读名称输出，不传则对辅助技术隐藏 */
   label?: string;
@@ -16,14 +22,16 @@ interface Props {
 
 const { name, size = 16, label, class: className, 'is:inline': inline = false } = Astro.props;
 
-// 图标唯一出口，两个来源二选一：
-//   Lucide      → 走 astro-icon（symbol + use）
+// 图标唯一出口，三个来源依次认领：
 //   Font Awesome → 内联 <svg>，图标元组是 [宽, 高, 连字, 码位, 路径]
+//   自备 SVG     → astro-icon 的本地集合（src/assets/icons），名字不带前缀
+//   Lucide       → astro-icon，名字必须带集合前缀
 const faIcon = name in faIcons ? faIcons[name as FaIconName] : null;
 const [viewWidth, viewHeight, , , svgPath] = faIcon?.icon ?? [];
 const pathData = Array.isArray(svgPath) ? svgPath.join(' ') : svgPath;
-// astro-icon 的 name 必须带集合前缀
-const lucideName = `lucide:${name}` as IconifyName;
+
+const isCustom = (customIcons as readonly string[]).includes(name);
+const iconifyName = (isCustom ? name : `lucide:${name}`) as IconifyName;
 ---
 
 {
@@ -42,7 +50,7 @@ const lucideName = `lucide:${name}` as IconifyName;
     </svg>
   ) : (
     <Iconify
-      name={lucideName}
+      name={iconifyName}
       {size}
       class={className}
       title={label}
