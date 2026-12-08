@@ -30,8 +30,8 @@ const { track = false, sticky = false } = Astro.props;
     <span class="tab-divider" aria-hidden="true"></span>
 
     <div class="tab-scroll">
-      <!-- 标签由脚本按访问历史渲染 -->
-      <div class="tab-strip" data-tab-strip></div>
+      <!-- 标签由脚本按访问历史渲染；整条轨道都能拖动排序，所以光标在容器上标一次 -->
+      <div class="tab-strip" data-tab-strip data-cursor-face="drag"></div>
     </div>
   </nav>
 </div>

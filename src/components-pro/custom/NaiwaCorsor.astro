@@ -1,0 +1,306 @@
+---
+import defaultArt from '@/assets/cursor/naiwa-default.webp';
+import dragArt from '@/assets/cursor/naiwa-drag.webp';
+import enlargeArt from '@/assets/cursor/naiwa-enlarge.webp';
+import pointerArt from '@/assets/cursor/naiwa-pointer.webp';
+import textArt from '@/assets/cursor/naiwa-text.webp';
+import waitArt from '@/assets/cursor/naiwa-wait.webp';
+import type { ImageMetadata } from 'astro';
+
+/**
+ * 站点光标：奶蛙（Naiwa）四态 —— 默认箭头 / 指人 / 文本 / 等。
+ *
+ * 原图都是 3D 渲图（渐变、高光、软阴影），整张矢量化只会得到几千条近似路径，
+ * 既不是无损也不优雅。所以按「谁适合什么」拆：
+ *   ① 箭头与 I 形这两块是**纯色面**（原图 #37373b，内部亮度标准差 3.67 / 2.05）
+ *      → 矢量化成路径，直接吃 var(--primary)，换主题色 / 调色相立刻跟着走；
+ *   ② 有体积感的角色本体 → 位图（256px，够 4 倍屏），把纯色块所在的区域挖空
+ *      （外扩 1px + 羽化，接缝看不见）。位图盖在路径之上，手和白描边照旧压着它。
+ * 路径按原图暗部外轮廓提取（1024 空间）再补 3px 同色描边：
+ * 多出来的部分永远藏在白描边底下，折线误差与羽化边都被盖住。
+ */
+const ARROW_PATH =
+  'M126 40 L139 94 L210 324 L238 325 L244 334 L244 347 L237 354 L246 353 L257 362 L257 378 L247 387 L258 395 L259 405 L252 417 L239 424 L317 677 L320 680 L406 577 L417 570 L427 578 L513 729 L521 729 L594 686 L596 676 L531 550 L528 533 L534 527 L548 523 L713 502 L717 495 L682 467 L626 480 L546 489 L466 511 L439 512 L432 508 L426 496 L435 486 L413 480 L408 470 L410 460 L422 452 L412 442 L412 431 L419 422 L428 419 L470 420 L460 416 L451 406 L451 394 L457 387 L473 384 L515 400 L534 402 L580 384 Z';
+
+const TEXT_PATH =
+  'M627 25 L230 24 L216 33 L213 91 L220 104 L226 107 L317 108 L333 116 L343 129 L347 147 L347 355 L365 363 L371 373 L367 387 L352 393 L370 402 L372 415 L367 427 L352 433 L362 441 L362 453 L346 468 L347 875 L340 891 L319 905 L282 907 L269 915 L266 975 L276 987 L637 988 L648 985 L654 977 L655 923 L649 911 L640 907 L536 905 L515 893 L504 869 L504 143 L511 125 L533 109 L620 107 L628 104 L634 97 L636 44 L634 33 Z';
+
+/** 十字准星：同样是纯色面（标准差 2.72）。只取最大暗块，眼镜那几块留着原色 */
+const CROSS_PATH =
+  'M454 315 L444 322 L441 329 L441 508 L438 516 L425 526 L228 528 L220 537 L219 556 L232 561 L242 578 L236 595 L219 604 L219 610 L226 613 L235 626 L233 640 L220 651 L233 662 L424 662 L431 665 L441 680 L441 897 L444 904 L458 912 L564 912 L573 909 L580 896 L582 674 L597 662 L799 660 L806 651 L792 640 L790 624 L799 612 L806 610 L806 604 L788 595 L783 575 L792 561 L805 557 L805 539 L792 526 L592 524 L580 509 L580 330 L577 322 L567 315 Z';
+
+/**
+ * 每一态的热点（原图 1024 空间里的坐标）—— 光标钉在这儿，点击才落在该落的地方：
+ *   箭头尖 / 食指尖 / I 形竖笔正中（插入点）/ 蓝环圆心 / 十字交点 / 掌心
+ */
+const HOTSPOTS: Record<string, [number, number]> = {
+  default: [109, 22],
+  pointer: [4, 180],
+  text: [424.5, 505.5],
+  wait: [307, 521],
+  enlarge: [513, 614],
+  drag: [256, 296],
+};
+
+/** 有纯色面的三态额外带一条路径；其余态只有位图 */
+const FACES: { name: string; art: ImageMetadata; ink?: string }[] = [
+  { name: 'default', art: defaultArt, ink: ARROW_PATH },
+  { name: 'pointer', art: pointerArt },
+  { name: 'text', art: textArt, ink: TEXT_PATH },
+  { name: 'wait', art: waitArt },
+  { name: 'enlarge', art: enlargeArt, ink: CROSS_PATH },
+  { name: 'drag', art: dragArt },
+];
+
+const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
+---
+
+<!-- popover 是为了进顶层：站内弹窗都是 dialog.showModal()，只用 z-index 永远被它们盖住 -->
+<div class="site-cursor" data-site-cursor data-face="default" popover="manual" aria-hidden="true">
+  <!-- 外层只平移（脚本写），每一态自己让出热点偏移 + 缩放（样式写），各管一件事 -->
+  {FACES.map((face) => {
+    const [x, y] = HOTSPOTS[face.name];
+    const style = `--tip-x:${toPercent(x)}%;--tip-y:${toPercent(y)}%`;
+    return (
+      <div class="cursor-face" data-face={face.name} style={style} hidden={face.name !== 'default'}>
+        {face.ink ? (
+          <svg class="cursor-art" viewBox="0 0 1024 1024" aria-hidden="true">
+            <path class="cursor-ink" d={face.ink} />
+            <image href={face.art.src} width="1024" height="1024" />
+          </svg>
+        ) : (
+          <img class="cursor-art" src={face.art.src} alt="" draggable="false" />
+        )}
+      </div>
+    );
+  })}
+</div>
+
+<script>
+  /**
+   * 跟手 + 四态切换：默认（箭头）/ 指人（可点）/ 文本（可选文字）/ 等（忙）。
+   *
+   * 系统光标只在脚本接管之后才隐藏（根节点挂 data-cursor），
+   * 脚本没跑起来时站点还是普通光标，不会出现"鼠标不见了"的页面。
+   *
+   * 「等」是公开状态：任何功能把 data-cursor-busy 挂到 <html> 上就生效，
+   * 不用来改光标组件；搜索首次拉索引就是这么用的。
+   */
+  const cursor = document.querySelector<HTMLElement>('[data-site-cursor]');
+
+  /* any-pointer：触屏笔记本接了鼠标也该有光标；纯触屏设备则整块跳过 */
+  if (cursor && window.matchMedia('(any-pointer: fine)').matches) initCursor(cursor);
+
+  function initCursor(cursor: HTMLElement): void {
+    const root = document.documentElement;
+    root.dataset.cursor = 'custom';
+
+    /* 顶层按「谁后展示谁在上面」排序：弹窗一开，就把光标重新顶上去 */
+    const promote = () => {
+      if (cursor.matches(':popover-open')) cursor.hidePopover();
+      cursor.showPopover();
+    };
+    promote();
+
+    document.addEventListener(
+      'toggle',
+      (event) => {
+        const target = event.target as Element;
+        if (target !== cursor && target.matches?.('dialog[open]')) promote();
+      },
+      true,
+    );
+
+    /** 能点的东西 → 指人的那只手 */
+    const CLICKABLE =
+      'a[href], button, [role="button"], summary, label, select, [data-cursor-hover]';
+
+    /** 能选字的地方 → I 形。输入框优先按控件类型判断，正文按标签判断 */
+    const SELECTABLE =
+      'p, li, h1, h2, h3, h4, h5, h6, blockquote, dd, dt, figcaption, td, th, pre, code, time, textarea, [contenteditable]:not([contenteditable="false"]), input:not([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"])';
+
+    type Face = 'default' | 'pointer' | 'text' | 'wait' | 'enlarge' | 'drag';
+
+    const faces = [...cursor.querySelectorAll<HTMLElement>('.cursor-face')];
+    /** 只有把标记写成真实存在的一态才认，写错了就按自动判断走 */
+    const known = new Set(faces.map((node) => node.dataset.face));
+    let x = 0;
+    let y = 0;
+    let frame = 0;
+    let hovering: Face = 'default';
+
+    /**
+     * 谁是这一态：
+     *   元素上写了 data-cursor-face="drag" / "enlarge" → 听它的（拖拽区、可放大图）
+     *   但按钮例外 —— 关闭、播放这类控件永远是指人的手，容器上的标记不该盖掉它
+     *
+     * 注意用 data-cursor-face 而不是 data-cursor：后者已经被 <html> 占用（全局禁用系统光标），
+     * closest 会一路走到根节点，把每一态都判成那个值。
+     */
+    const faceOf = (target: Element | null): Face => {
+      const marked = target?.closest<HTMLElement>('[data-cursor-face]')?.dataset.cursorFace;
+      if (marked && known.has(marked) && !target?.closest('button')) return marked as Face;
+      if (target?.closest(CLICKABLE)) return 'pointer';
+      if (target?.closest(SELECTABLE)) return 'text';
+      return 'default';
+    };
+
+    const showFace = (face: Face) => {
+      cursor.dataset.face = face;
+      for (const node of faces) node.toggleAttribute('hidden', node.dataset.face !== face);
+    };
+
+    const paint = () => {
+      frame = 0;
+      cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      cursor.dataset.visible = '';
+    };
+
+    /* pointermove 在高刷屏上很密，一帧只写一次样式 */
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(paint);
+    };
+
+    /** 忙压过一切：卸载/搜索拉数据时不显示"能点"，免得误导 */
+    const applyFace = () => showFace(root.hasAttribute('data-cursor-busy') ? 'wait' : hovering);
+
+    /* 只在目标换了才判断，不必跟着每一次移动做 closest */
+    document.addEventListener(
+      'pointerover',
+      (event) => {
+        if (event.pointerType !== 'mouse') return;
+        hovering = faceOf(event.target as Element | null);
+        applyFace();
+      },
+      { passive: true },
+    );
+
+    /* 「等」可能由任何功能打开或关闭，属性一变就换脸 */
+    new MutationObserver(applyFace).observe(root, {
+      attributes: true,
+      attributeFilter: ['data-cursor-busy'],
+    });
+
+    document.addEventListener(
+      'pointermove',
+      (event) => {
+        if (event.pointerType !== 'mouse') return;
+        x = event.clientX;
+        y = event.clientY;
+        schedule();
+      },
+      { passive: true },
+    );
+
+    document.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse') cursor.dataset.state = 'press';
+    });
+
+    document.addEventListener('pointerup', (event) => {
+      if (event.pointerType === 'mouse') delete cursor.dataset.state;
+    });
+
+    /* 指针离开文档（去了别的窗口）就收起来，别把小家伙留在原地 */
+    const hide = () => {
+      /* 还有一帧没画就取消掉，否则它会在离开之后又把光标摆回来 */
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      cursor.removeAttribute('data-visible');
+    };
+
+    document.addEventListener('pointerout', (event) => {
+      if (!event.relatedTarget) hide();
+    });
+
+    window.addEventListener('blur', hide);
+
+    /* 从 bfcache 回来时别把「等」的脸一直挂着 */
+    window.addEventListener('pageshow', () => root.removeAttribute('data-cursor-busy'));
+
+    /* 点了站内链接、120ms 还没走，说明这次真的在等 —— 才给「等」的脸 */
+    document.addEventListener('click', (event) => {
+      const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[href]');
+      if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      if (link.target && link.target !== '_self') return;
+
+      const url = new URL(link.href, location.href);
+      if (url.origin !== location.origin || url.pathname === location.pathname) return;
+
+      setTimeout(() => {
+        if (document.visibilityState === 'visible') root.toggleAttribute('data-cursor-busy', true);
+      }, 120);
+    });
+  }
+</script>
+
+<style>
+  .site-cursor {
+    /* 唯一的旋钮：热点比例与它相乘，改大小不用动路径 */
+    --site-cursor-size: 2.5rem;
+
+    position: fixed;
+    /* popover 自带 inset:0 + margin:auto，得一条条拆掉，否则会被居中到视口中间 */
+    inset: 0 auto auto 0;
+    margin: 0;
+    width: var(--site-cursor-size);
+    height: var(--site-cursor-size);
+    padding: 0;
+    border: 0;
+    background: none;
+    overflow: visible;
+    /* 首帧停在视口外，等第一次 pointermove 再露出来 */
+    transform: translate3d(-100px, -100px, 0);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s var(--ease-standard);
+    will-change: transform;
+  }
+
+  .site-cursor[data-visible] {
+    opacity: 1;
+  }
+
+  /* 按下的那一下整体缩一点：像被手指按住 */
+  .site-cursor[data-state='press'] {
+    --cursor-scale: 0.93;
+  }
+
+  .cursor-face {
+    position: absolute;
+    inset: 0;
+    /* 盒子上左角跟着指针走，图形自己往左上让出热点；缩放原点同样落在热点上 */
+    transform-origin: var(--tip-x) var(--tip-y);
+    transform: translate(calc(var(--tip-x) * -1), calc(var(--tip-y) * -1))
+      scale(var(--cursor-scale, 1));
+    transition: transform 0.16s var(--ease-standard);
+  }
+
+  /* 白描边落在浅色壁纸上会糊掉，一圈软投影把这张贴纸托起来 */
+  .cursor-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.26));
+  }
+
+  /* 填充与描边同色：描边顺手把挖空区的羽化边、折线误差盖掉 */
+  .cursor-ink {
+    fill: var(--primary);
+    stroke: var(--primary);
+    stroke-width: 6;
+    stroke-linejoin: round;
+  }
+
+  /* 系统光标只在脚本接管之后隐藏（没 JS 就不隐藏） */
+  :global(:root[data-cursor='custom']),
+  :global(:root[data-cursor='custom'] *) {
+    cursor: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-cursor,
+    .cursor-face {
+      transition: none;
+    }
+  }
+</style>

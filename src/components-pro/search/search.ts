@@ -56,11 +56,15 @@ function initSearch(refs: SearchRefs): void {
   async function ensureIndex(): Promise<void> {
     if (entries.length > 0 || loading) return;
     loading = true;
+    /* 拉索引这段时间让光标变成「等」（契约见 components-pro/custom/NaiwaCorsor） */
+    document.documentElement.toggleAttribute('data-cursor-busy', true);
     try {
       const response = await fetch(INDEX_URL);
       entries = (await response.json()) as SearchEntry[];
     } catch {
       entries = [];
+    } finally {
+      document.documentElement.toggleAttribute('data-cursor-busy', false);
     }
     loading = false;
     // 拉索引期间用户可能已经打字了，回来就按当前输入重画一次

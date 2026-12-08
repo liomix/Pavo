@@ -1,5 +1,6 @@
 ---
 import Font from '@/components/Font.astro';
+import NaiwaCursor from '@/components-pro/custom/NaiwaCorsor.astro';
 import MiniPlayer from '@/components-pro/music/MiniPlayer.astro';
 import RightClickMenu from '@/components-pro/RightClickMenu.astro';
 import Search from '@/components-pro/search/Search.astro';
@@ -75,6 +76,9 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
 
     {/* 左下角迷你播放条：全站只挂一份，音频与状态都在 lib/music */}
     <MiniPlayer />
+
+    {/* 自定义光标：奶蛙四态（默认/指人/文本/等）；无 JS 或纯触屏时不接管，仍是系统光标 */}
+    <NaiwaCursor />
 
     {/* 全站浮层：右键菜单 · 搜索 · 设置菜单 · 主题设置。放这里而不是各布局里，一页只需挂一份 */}
     <RightClickMenu />
