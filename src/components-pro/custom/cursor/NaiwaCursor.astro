@@ -23,7 +23,7 @@ const ARROW_PATH =
   'M126 40 L139 94 L210 324 L238 325 L244 334 L244 347 L237 354 L246 353 L257 362 L257 378 L247 387 L258 395 L259 405 L252 417 L239 424 L317 677 L320 680 L406 577 L417 570 L427 578 L513 729 L521 729 L594 686 L596 676 L531 550 L528 533 L534 527 L548 523 L713 502 L717 495 L682 467 L626 480 L546 489 L466 511 L439 512 L432 508 L426 496 L435 486 L413 480 L408 470 L410 460 L422 452 L412 442 L412 431 L419 422 L428 419 L470 420 L460 416 L451 406 L451 394 L457 387 L473 384 L515 400 L534 402 L580 384 Z';
 
 const TEXT_PATH =
-  'M627 25 L230 24 L216 33 L213 91 L220 104 L226 107 L317 108 L333 116 L343 129 L347 147 L347 355 L365 363 L371 373 L367 387 L352 393 L370 402 L372 415 L367 427 L352 433 L362 441 L362 453 L346 468 L347 875 L340 891 L319 905 L282 907 L269 915 L266 975 L276 987 L637 988 L648 985 L654 977 L655 923 L649 911 L640 907 L536 905 L515 893 L504 869 L504 143 L511 125 L533 109 L620 107 L628 104 L634 97 L636 44 L634 33 Z';
+  'M624 24 L337 24 L328 32 L326 92 L330 104 L334 107 L387 107 L401 117 L407 129 L409 355 L421 364 L424 372 L421 388 L412 393 L424 404 L423 424 L412 433 L419 443 L418 455 L408 469 L398 472 L407 469 L409 472 L410 865 L407 885 L401 897 L391 905 L366 908 L361 914 L359 977 L361 983 L368 988 L637 988 L648 985 L654 977 L655 924 L650 912 L640 907 L541 905 L532 901 L522 891 L514 868 L514 144 L522 122 L538 109 L620 107 L632 100 L636 76 L635 36 Z';
 
 /** 十字准星：同样是纯色面（标准差 2.72）。只取最大暗块，眼镜那几块留着原色 */
 const CROSS_PATH =
@@ -36,7 +36,7 @@ const CROSS_PATH =
 const HOTSPOTS: Record<string, [number, number]> = {
   default: [109, 22],
   pointer: [4, 180],
-  text: [424.5, 505.5],
+  text: [461, 505.5],
   wait: [307, 521],
   enlarge: [513, 614],
   drag: [256, 296],
@@ -77,11 +77,13 @@ const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
 </div>
 
 <script>
+  import { applyCursorSettings, readCursorSettings, type CursorSettings } from '@/lib/cursor';
+
   /**
-   * 跟手 + 四态切换：默认（箭头）/ 指人（可点）/ 文本（可选文字）/ 等（忙）。
+   * 跟手 + 六态切换：默认（箭头）/ 指人（可点）/ 文本（可选文字）/ 等（忙）/ 放大 / 拖动。
    *
-   * 系统光标只在脚本接管之后才隐藏（根节点挂 data-cursor），
-   * 脚本没跑起来时站点还是普通光标，不会出现"鼠标不见了"的页面。
+   * 是否接管由设置决定（lib/cursor 的 data-cursor-mode）：选了「默认指针」这里就完全不接管，
+   * 系统光标照常；切换当场生效、不用刷新。没有 JS 时也不会隐藏光标。
    *
    * 「等」是公开状态：任何功能把 data-cursor-busy 挂到 <html> 上就生效，
    * 不用来改光标组件；搜索首次拉索引就是这么用的。
@@ -93,18 +95,18 @@ const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
 
   function initCursor(cursor: HTMLElement): void {
     const root = document.documentElement;
-    root.dataset.cursor = 'custom';
+    let enabled = false;
 
     /* 顶层按「谁后展示谁在上面」排序：弹窗一开，就把光标重新顶上去 */
     const promote = () => {
       if (cursor.matches(':popover-open')) cursor.hidePopover();
       cursor.showPopover();
     };
-    promote();
 
     document.addEventListener(
       'toggle',
       (event) => {
+        if (!enabled) return;
         const target = event.target as Element;
         if (target !== cursor && target.matches?.('dialog[open]')) promote();
       },
@@ -127,6 +129,8 @@ const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
     let x = 0;
     let y = 0;
     let frame = 0;
+    /** 记下来过没：切回奶娃指针时好判断要不要立刻摆一次 */
+    let seen = false;
     let hovering: Face = 'default';
 
     /**
@@ -152,6 +156,7 @@ const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
 
     const paint = () => {
       frame = 0;
+      if (!enabled) return;
       cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
       cursor.dataset.visible = '';
     };
@@ -187,6 +192,7 @@ const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
         if (event.pointerType !== 'mouse') return;
         x = event.clientX;
         y = event.clientY;
+        seen = true;
         schedule();
       },
       { passive: true },
@@ -230,13 +236,46 @@ const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
         if (document.visibilityState === 'visible') root.toggleAttribute('data-cursor-busy', true);
       }, 120);
     });
+
+    /**
+     * 接管 / 交还系统光标。设置里随时可切，切完立刻生效：
+     *   naiwa  → 隐藏系统光标，把 popover 光标挂进顶层
+     *   system → 全部撤回，原生箭头马上回来
+     */
+    const enable = () => {
+      if (enabled) return;
+      enabled = true;
+      root.dataset.cursor = 'custom';
+      promote();
+      applyFace();
+      /* 之前记过坐标就直接摆到那儿，不必等下一次移动 */
+      if (seen) paint();
+    };
+
+    const disable = () => {
+      if (!enabled) return;
+      enabled = false;
+      delete root.dataset.cursor;
+      if (cursor.matches(':popover-open')) cursor.hidePopover();
+      cursor.removeAttribute('data-visible');
+    };
+
+    /* 设置里可切模式；尺寸由 CSS 变量直接生效，不必再过一遍脚本 */
+    window.addEventListener('cursor:change', (event) => {
+      const { mode } = (event as CustomEvent<CursorSettings>).detail;
+      if (mode === 'naiwa') enable();
+      else disable();
+    });
+
+    /* 初始状态也走同一条路：apply 写 DOM 并广播，enable/disable 由上面那个监听统一收口 */
+    applyCursorSettings(readCursorSettings());
   }
 </script>
 
 <style>
   .site-cursor {
-    /* 唯一的旋钮：热点比例与它相乘，改大小不用动路径 */
-    --site-cursor-size: 2.5rem;
+    /* 唯一的旋钮：宽度、高度、热点比例、投影都由它乘出来；设置里三档（1 / 2 / 3rem） */
+    --site-cursor-size: var(--cursor-size, 2rem);
 
     position: fixed;
     /* popover 自带 inset:0 + margin:auto，得一条条拆掉，否则会被居中到视口中间 */
@@ -275,12 +314,16 @@ const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
     transition: transform 0.16s var(--ease-standard);
   }
 
-  /* 白描边落在浅色壁纸上会糊掉，一圈软投影把这张贴纸托起来 */
+  /* 白描边落在浅色壁纸上会糊掉，一圈软投影把这张贴纸托起来。
+     投影跟着尺寸同比缩，三档大小时深浅观感一致 */
   .cursor-art {
     display: block;
     width: 100%;
     height: 100%;
-    filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.26));
+    filter: drop-shadow(
+      0 calc(var(--site-cursor-size) * 0.025) calc(var(--site-cursor-size) * 0.075)
+        rgb(0 0 0 / 0.26)
+    );
   }
 
   /* 填充与描边同色：描边顺手把挖空区的羽化边、折线误差盖掉 */

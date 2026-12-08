@@ -1,0 +1,205 @@
+---
+import Icon from '@/components/Icon/Icon.astro';
+import naiwaIcon from '@/assets/icons/setting-naiwa-egg.webp';
+import { defaultCursor, type CursorMode, type CursorSize } from '@/lib/cursor';
+
+/**
+ * 「其他」页里的光标设置：1. 指针（奶娃 / 默认） 2. 大小（小 / 中 / 大）。
+ *
+ * 两排都是同一种格子：左边图标 + 右边文案，选中 = 主题色薄底 + 主题色字，
+ * 和背景设置那颗格子的版式一致；大小那排没有图标，文字居中当分段控件用。
+ *
+ * 奶娃那颗用真实素材（webp + <img>）而不是 Icon 组件 —— astro-icon 只吃 SVG，
+ * 且它是只黄蛙，跟着主题色变就不是它了；尺寸与旁边的图标统一 1.25rem。
+ */
+const modes: { value: CursorMode; label: string }[] = [
+  { value: 'naiwa', label: '奶娃光标' },
+  { value: 'system', label: '默认光标' },
+];
+
+const sizes: { value: CursorSize; label: string }[] = [
+  { value: 'small', label: '小' },
+  { value: 'medium', label: '中' },
+  { value: 'large', label: '大' },
+];
+---
+
+<div class="cursor-setting" data-cursor-setting>
+  <div class="section-title">光标</div>
+
+  <div class="row-title">指针</div>
+  <div class="tile-row tile-row--2">
+    {
+      modes.map(({ value, label }) => (
+        <button
+          type="button"
+          class="tile"
+          data-pick-mode={value}
+          aria-pressed={value === defaultCursor.mode ? 'true' : 'false'}
+        >
+          {value === 'naiwa' ? (
+            <img class="tile-icon" src={naiwaIcon.src} alt="" draggable="false" />
+          ) : (
+            <Icon name="mouse-pointer" size={20} class="tile-icon" />
+          )}
+          <span>{label}</span>
+        </button>
+      ))
+    }
+  </div>
+
+  <div class="row-title">大小</div>
+  <div class="tile-row tile-row--3">
+    {
+      sizes.map(({ value, label }) => (
+        <button
+          type="button"
+          class="tile tile--center"
+          data-pick-size={value}
+          aria-pressed={value === defaultCursor.size ? 'true' : 'false'}
+        >
+          {label}
+        </button>
+      ))
+    }
+  </div>
+</div>
+
+<script>
+  import {
+    readCursorSettings,
+    saveCursorSettings,
+    type CursorMode,
+    type CursorSettings,
+    type CursorSize,
+  } from '@/lib/cursor';
+
+  const root = document.querySelector<HTMLElement>('[data-cursor-setting]');
+
+  if (root) {
+    initCursorSetting(root);
+  }
+
+  function initCursorSetting(root: HTMLElement): void {
+    const modeTiles = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-pick-mode]'));
+    const sizeTiles = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-pick-size]'));
+
+    let settings = readCursorSettings();
+
+    /** DOM 只是状态的投影：每次改完统一从这里刷新，格子自己不记状态 */
+    function sync(): void {
+      for (const tile of modeTiles) {
+        tile.setAttribute('aria-pressed', String(tile.dataset.pickMode === settings.mode));
+      }
+      for (const tile of sizeTiles) {
+        tile.setAttribute('aria-pressed', String(tile.dataset.pickSize === settings.size));
+      }
+    }
+
+    function commit(patch: Partial<CursorSettings>): void {
+      settings = { ...settings, ...patch };
+      saveCursorSettings(settings);
+      sync();
+    }
+
+    for (const tile of modeTiles) {
+      tile.addEventListener('click', () => commit({ mode: tile.dataset.pickMode as CursorMode }));
+    }
+
+    for (const tile of sizeTiles) {
+      tile.addEventListener('click', () => commit({ size: tile.dataset.pickSize as CursorSize }));
+    }
+
+    sync();
+  }
+</script>
+
+<style>
+  .section-title {
+    margin: 0 0 0.6rem;
+    color: var(--deep-text);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+  }
+
+  /* 一排一个小标题：光标 → 指针 / 大小，层级靠字重与色深拉开 */
+  .row-title {
+    margin: 0.75rem 0 0.4rem;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1rem;
+  }
+
+  .cursor-setting > .row-title:first-of-type {
+    margin-top: 0;
+  }
+
+  .tile-row {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .tile-row--2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .tile-row--3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .tile {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.625rem 0.75rem;
+    border-radius: var(--radius-lg);
+    background: var(--btn-regular-bg);
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    text-align: left;
+    transition:
+      background-color 0.18s var(--ease-standard),
+      color 0.18s var(--ease-standard);
+  }
+
+  /* 大小那排只有文字，居中当分段控件 */
+  .tile--center {
+    justify-content: center;
+  }
+
+  .tile:hover {
+    background: var(--btn-plain-bg-hover);
+    color: var(--deep-text);
+  }
+
+  /* 选中态只用一层主题色薄底 + 主题色字，和背景设置的格子一致 */
+  .tile[aria-pressed='true'] {
+    background: color-mix(in oklab, var(--primary) 14%, transparent);
+    color: var(--primary);
+  }
+
+  /* 奶娃的图标是真素材：不换色，尺寸和旁边的 lucide 图标对齐 */
+  .tile-icon {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    object-fit: contain;
+  }
+
+  .tile span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tile {
+      transition: none;
+    }
+  }
+</style>

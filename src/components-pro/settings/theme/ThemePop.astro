@@ -2,19 +2,21 @@
 import Icon from '@/components/Icon/Icon.astro';
 import Popup from '@/components/Popup.astro';
 import AppearanceSetting from './AppearanceSetting.astro';
+import CursorSetting from './CursorSetting.astro';
 
 /**
  * 主题设置弹窗。
  *
  * 弹窗本身用通用 Popup，走它默认的入场动效；尺寸 26rem（比搜索窄一点、
  * 比参考站那块宽），位置贴着导航栏主题按钮的左侧展开。**里面的东西照参考站来**：
- * 顶部三格页签（图标在上、文字在下），选中项由一块「液体」滑块滑过去表示；
- * 目前只有「外观」有内容，另外两格先给一句占位。
+ * 顶部四格页签（图标在上、文字在下），选中项由一块「液体」滑块滑过去表示；
+ * 外观与「其他」（光标设置）有内容，背景与布局先给一句占位。
  */
 const tabs = [
   { key: 'appearance', label: '外观', icon: 'palette' },
   { key: 'background', label: '背景', icon: 'image' },
   { key: 'layout', label: '布局', icon: 'table-cells' },
+  { key: 'other', label: '其他', icon: 'ellipsis' },
 ] as const;
 ---
 
@@ -47,6 +49,9 @@ const tabs = [
     </div>
     <div data-pane="layout" hidden>
       <p class="pane-hint">布局设置还没做。</p>
+    </div>
+    <div data-pane="other" hidden>
+      <CursorSetting />
     </div>
   </div>
 </Popup>

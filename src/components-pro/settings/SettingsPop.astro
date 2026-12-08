@@ -42,12 +42,11 @@ import Popup from '@/components/Popup.astro';
       const item = (event.target as Element | null)?.closest<HTMLElement>('[data-settings-open]');
       if (!item || item.hasAttribute('disabled')) return;
 
-      if (item.dataset.settingsOpen === 'theme') {
-        // 锚点是这块弹窗本身，不是它里面的 .popup-panel：dialog 的盒子不吃开合动画的
-        // scale，位置量得准；引擎也靠它认出这是「级联」，给一道比控件更紧的缝
-        closePopup(dialog);
-        openPopup('theme', { anchor: dialog });
-      }
+      /* 每一项都是「关掉自己、就地展开另一个弹窗」。锚点是这块弹窗本身，不是它里面的
+         .popup-panel：dialog 的盒子不吃开合动画的 scale，位置量得准；引擎也靠它认出
+         这是「级联」，给一道比控件更紧的缝 */
+      closePopup(dialog);
+      openPopup(item.dataset.settingsOpen ?? '', { anchor: dialog });
     });
   }
 </script>
