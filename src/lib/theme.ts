@@ -4,7 +4,7 @@
  * 全部落成 CSS 变量 / data 属性，不额外维护主题类名：
  *  - 色相      → --hue
  *  - 卡片透明度 → --card-transparent-opacity（token 要「不透明度」，所以取反）
- *  - 背景透明度 → --bg-veil-alpha（壁纸上的遮罩：值越大越透，壁纸越清楚）
+ *  - 背景透明度 → --wallpaper-blur-max（100% = 0px 模糊，0% = 20px；越高越清楚）
  *  - 弹窗透明度 → --popup-alpha（弹窗底的 alpha）
  *  - 卡片样式   → <html data-card-style> / [data-card-border]（CSS 里派生，见 tokens/color.css）
  *
@@ -33,7 +33,7 @@ export const THEME_STORAGE_KEY = 'pavo:theme';
 
 export const defaultTheme: ThemeSettings = {
   hue: 165,
-  transparency: { card: 40, background: 100, popup: 20 },
+  transparency: { card: 40, background: 30, popup: 20 },
   cardStyle: 'glass',
   cardBorder: false,
 };
@@ -85,7 +85,8 @@ export function applyTheme(theme: ThemeSettings): void {
 
   const { card, background, popup } = theme.transparency;
   root.style.setProperty('--card-transparent-opacity', alpha(card));
-  root.style.setProperty('--bg-veil-alpha', alpha(background));
+  /* 背景透明度 = 壁纸模糊的反向刻度：0% 最糊（20px），100% 完全清晰 */
+  root.style.setProperty('--wallpaper-blur-max', `${(((100 - background) / 100) * 20).toFixed(1)}px`);
   root.style.setProperty('--popup-alpha', `${100 - popup}%`);
 
   root.dataset.cardStyle = theme.cardStyle;

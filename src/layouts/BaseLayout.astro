@@ -47,7 +47,10 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
           const popup = t && typeof t.popup === 'number' ? t.popup : 22;
 
           root.style.setProperty('--card-transparent-opacity', alpha(card));
-          root.style.setProperty('--bg-veil-alpha', alpha(background));
+          root.style.setProperty(
+            '--wallpaper-blur-max',
+            `${(((100 - background) / 100) * 20).toFixed(1)}px`,
+          );
           root.style.setProperty('--popup-alpha', `${100 - popup}%`);
 
           if (saved.cardStyle === 'solid') root.dataset.cardStyle = 'solid';

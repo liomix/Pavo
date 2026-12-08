@@ -2,13 +2,14 @@
  * 搜索弹窗的行为层。
  *
  * 壳子在 Popup，结构在 Search.astro，结果行原型在 SearchSuggestion.astro。
- * 这里做四件事：
+ * 这里只管四件事：
  *  - 取索引：构建期生成的 /search-index.json，第一次打开才拉
  *  - 检索：词表 + 打分交给 lib/search（纯函数），这里只管把结果画出来
  *  - 键盘：↑↓ 选择、↵ 打开、esc 关闭，外加 `/` 与 ⌘/Ctrl+K 唤起
- *  - 动效：从触发的按钮位置长出来，关闭时原路缩回去（WAAPI，时序只在这里定义）
+ *  - 开合：动效归 lib/popup（从触发按钮长出来 / 缩回去），这里只负责滚动锁
  */
 
+import { closePopup, openPopup } from '@/lib/popup';
 import { searchIndex, tokenize, type SearchEntry, type SearchHit } from '@/lib/search';
 
 const INDEX_URL = '/search-index.json';
@@ -17,7 +18,6 @@ const IDLE_LIMIT = 6;
 
 interface SearchRefs {
   dialog: HTMLDialogElement;
-  panel: HTMLElement;
   input: HTMLInputElement;
   list: HTMLOListElement;
   empty: HTMLElement;
@@ -33,28 +33,24 @@ if (dialog) {
 
 /** 一次把节点查齐、类型收窄好，后面的事件回调里就不用反复判空 */
 function collectRefs(dialog: HTMLDialogElement): SearchRefs | null {
-  const panel = dialog.querySelector<HTMLElement>('.popup-panel');
   const input = dialog.querySelector<HTMLInputElement>('[data-search-input]');
   const list = dialog.querySelector<HTMLOListElement>('[data-search-list]');
   const empty = dialog.querySelector<HTMLElement>('[data-search-empty]');
   const template = document.querySelector<HTMLTemplateElement>('[data-search-template]');
 
-  if (!panel || !input || !list || !empty || !template) return null;
+  if (!input || !list || !empty || !template) return null;
 
-  return { dialog, panel, input, list, empty, template };
+  return { dialog, input, list, empty, template };
 }
 
 function initSearch(refs: SearchRefs): void {
-  const { dialog, panel, input, list, empty, template } = refs;
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const { dialog, input, list, empty, template } = refs;
   const navSearch = document.querySelector<HTMLElement>('[data-nav-action="search"]');
 
   let entries: SearchEntry[] = [];
   let loading = false;
   let rows: HTMLElement[] = [];
   let active = -1;
-  /** 触发按钮的位置：打开时量一次，关闭时原路缩回去 */
-  let origin: DOMRect | null = null;
 
   // ── 索引 ──────────────────────────────────────────────
   async function ensureIndex(): Promise<void> {
@@ -151,73 +147,20 @@ function initSearch(refs: SearchRefs): void {
     rows[active]?.scrollIntoView({ block: 'nearest' });
   }
 
-  // ── 开与关：从按钮长出来 / 缩回去 ──────────────────────
-  /** 面板与触发点的位移差 + 缩放比；两个方向共用，算一次就够 */
-  function growVector(): { dx: number; dy: number; scale: number } {
-    const target = panel.getBoundingClientRect();
-    const from = origin ?? target;
-    return {
-      dx: from.left + from.width / 2 - (target.left + target.width / 2),
-      dy: from.top + from.height / 2 - (target.top + target.height / 2),
-      scale: Math.min(1, Math.max(0.08, from.width / target.width)),
-    };
+  // ── 开合：动效归 lib/popup，这里只锁滚动 ───────────────
+  function open(trigger: HTMLElement | null): void {
+    openPopup('search', trigger ?? navSearch);
   }
 
-  function open(trigger: HTMLElement | null): void {
-    if (dialog.open) return;
-
-    dialog.showModal();
+  dialog.addEventListener('popup:opened', () => {
     lockScroll(true);
-
-    origin = (trigger ?? input).getBoundingClientRect();
     render(input.value);
     input.focus({ preventScroll: true });
-
-    if (!reduceMotion.matches) {
-      const { dx, dy, scale } = growVector();
-      panel.animate(
-        [
-          { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
-          { opacity: 1, transform: 'none' },
-        ],
-        { duration: 280, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
-      );
-    }
-
     void ensureIndex();
-  }
-
-  /**
-   * 关闭由 Popup 统一发起（× / 遮罩 / ESC 都走 popup:beforeclose）。
-   * 拦下来播完退场动画，再自己 close —— 到时 Popup 那边的事件链已经结束，不会重复关。
-   */
-  dialog.addEventListener('popup:beforeclose', (event) => {
-    if (reduceMotion.matches || !origin) return;
-
-    event.preventDefault();
-    const { dx, dy, scale } = growVector();
-
-    // 让遮罩的 CSS 过渡一起跑起来（面板本身交给 WAAPI）
-    dialog.dataset.closing = '';
-
-    const animation = panel.animate(
-      [
-        { opacity: 1, transform: 'none' },
-        { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
-      ],
-      { duration: 220, easing: 'cubic-bezier(0.4, 0, 1, 1)' },
-    );
-
-    animation.finished.then(
-      () => dialog.close(),
-      () => dialog.close(),
-    );
   });
 
-  /* 不管从哪条路关掉，收尾都在这里：解锁滚动、清掉退场标记 */
+  /* 不管从哪条路关掉，收尾都在这里 */
   dialog.addEventListener('close', () => {
-    delete dialog.dataset.closing;
-    origin = null;
     lockScroll(false);
   });
 
@@ -244,11 +187,8 @@ function initSearch(refs: SearchRefs): void {
     if (!trigger) return;
     event.preventDefault();
     // 再点一次同一个按钮就收起：没有标题栏之后，这是最顺手的关闭入口
-    if (dialog.open) {
-      dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
-      return;
-    }
-    open(trigger);
+    if (dialog.open) closePopup(dialog);
+    else open(trigger);
   });
 
   input.addEventListener('input', () => render(input.value));
@@ -259,7 +199,12 @@ function initSearch(refs: SearchRefs): void {
       event.preventDefault();
       const down = event.key === 'ArrowDown';
       // 从「没选」出发：下是第一条，上是最后一条
-      active = active < 0 ? (down ? 0 : rows.length - 1) : (active + (down ? 1 : -1) + rows.length) % rows.length;
+      active =
+        active < 0
+          ? down
+            ? 0
+            : rows.length - 1
+          : (active + (down ? 1 : -1) + rows.length) % rows.length;
       syncActive();
       return;
     }

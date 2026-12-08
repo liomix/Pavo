@@ -6,14 +6,14 @@ import AppearanceSetting from './AppearanceSetting.astro';
 /**
  * 主题设置弹窗。
  *
- * 弹窗本身用通用 Popup，走它默认的入场动效；尺寸 26rem（比搜索窄一点，
- * 比参考站那块宽），位置「中间偏右」。**里面的东西照参考站来**：
+ * 弹窗本身用通用 Popup，走它默认的入场动效；尺寸 26rem（比搜索窄一点、
+ * 比参考站那块宽），位置贴着导航栏主题按钮的左侧展开。**里面的东西照参考站来**：
  * 顶部三格页签（图标在上、文字在下，选中项浅底 + 主题色），下面是各段的设置项；
  * 目前只做「外观」，另外两格先置灰占位。
  */
 ---
 
-<Popup id="theme" label="主题设置" width="min(92vw, 26rem)" placement="center-right">
+<Popup id="theme" label="主题设置" width="min(92vw, 26rem)" placement="anchor">
   <nav class="theme-tabs" aria-label="主题设置分区">
     <button type="button" class="theme-tab" data-active aria-current="true">
       <Icon name="palette" size={22} />

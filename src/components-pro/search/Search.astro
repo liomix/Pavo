@@ -10,11 +10,11 @@ import SearchSuggestion from './SearchSuggestion.astro';
  * 输入行本身就是标题。这里只补三件东西：胶囊输入行、结果轨道、空态。
  * 结果行的原型在 SearchSuggestion，行为在 search.ts。
  *
- * 入场动效由 search.ts 掌镜（从触发按钮长出来），所以给 Popup 关掉默认动效。
+ * 开合动效由 lib/popup 统一负责：从导航栏的搜索按钮长出来、关闭原路缩回去。
  */
 ---
 
-<Popup id="search" label="搜索文章" motion={false}>
+<Popup id="search" label="搜索文章">
   <div class="search-input-row">
     <input
       id="search-input"

@@ -16,23 +16,17 @@ import wallpaperImage from '@/assets/wallpaper/website-bg.png';
     loading="eager"
     fetchpriority="high"
   />
-
-  <!-- 背景遮罩：外观设置里的「背景透明度」，值越大这层越淡、壁纸越清楚 -->
-  <div class="wallpaper-veil" aria-hidden="true"></div>
 </div>
 
 <script>
   const root = document.documentElement;
-  const maxBlur =
-    Number.parseFloat(getComputedStyle(root).getPropertyValue('--wallpaper-blur-max')) || 14;
-
   let frame = 0;
 
+  /* 只写滚动进度，模糊量交给 CSS 乘 --wallpaper-blur-max —— 设置里改了上限能立刻生效 */
   const syncBlur = () => {
     frame = 0;
-    /* 一屏半之内把模糊推到上限，再往下不再变化 */
     const ratio = Math.min(1, window.scrollY / (window.innerHeight * 1.5));
-    root.style.setProperty('--wallpaper-blur', `${(ratio * maxBlur).toFixed(2)}px`);
+    root.style.setProperty('--wallpaper-scroll', ratio.toFixed(3));
   };
 
   const scheduleSync = () => {
@@ -53,14 +47,6 @@ import wallpaperImage from '@/assets/wallpaper/website-bg.png';
     background: var(--page-bg);
   }
 
-  .wallpaper-veil {
-    position: absolute;
-    inset: 0;
-    background: var(--page-bg);
-    opacity: var(--bg-veil-alpha, 0);
-    transition: opacity 0.2s var(--ease-standard);
-  }
-
   .wallpaper :global(picture) {
     display: block;
     width: 100%;
@@ -73,7 +59,8 @@ import wallpaperImage from '@/assets/wallpaper/website-bg.png';
     height: 100%;
     object-fit: cover;
     scale: 1.04;
-    filter: blur(var(--wallpaper-blur, 0px));
+    /* 模糊 = 滚动进度 × 上限；上限由外观设置的「背景透明度」给（100% = 0px） */
+    filter: blur(calc(var(--wallpaper-scroll, 0) * var(--wallpaper-blur-max, 14px)));
     transition: filter 0.15s linear;
   }
 
