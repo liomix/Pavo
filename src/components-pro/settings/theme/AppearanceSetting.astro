@@ -1,5 +1,6 @@
 ---
 import Icon from '@/components/Icon/Icon.astro';
+import Switch from '@/components/Switch.astro';
 import { transparencyLimits, type TransparencyKey } from '@/lib/theme';
 
 /**
@@ -102,17 +103,8 @@ const transparencyItems: { key: TransparencyKey; label: string }[] = [
     </div>
 
     <div class="switch-list">
-      <button type="button" class="switch-row" data-switch="cardBorder" aria-pressed="false">
-        <Icon name="table-cells" size={20} class="switch-icon" />
-        <span class="switch-label">卡片边框</span>
-        <span class="switch-track"><span class="switch-knob"></span></span>
-      </button>
-
-      <button type="button" class="switch-row" data-switch="solid" aria-pressed="false">
-        <Icon name="fill" size={20} class="switch-icon" />
-        <span class="switch-label">卡片实心</span>
-        <span class="switch-track"><span class="switch-knob"></span></span>
-      </button>
+      <Switch label="卡片边框" icon="table-cells" data-switch="cardBorder" />
+      <Switch label="卡片实心" icon="fill" data-switch="solid" />
     </div>
   </section>
 </div>
@@ -137,8 +129,8 @@ const transparencyItems: { key: TransparencyKey; label: string }[] = [
     const hueRange = root.querySelector<HTMLInputElement>('[data-hue]');
     const hueValue = root.querySelector<HTMLElement>('[data-hue-value]');
     const sliders = Array.from(root.querySelectorAll<HTMLInputElement>('[data-transparency]'));
-    const borderSwitch = root.querySelector<HTMLButtonElement>('[data-switch="cardBorder"]');
-    const solidSwitch = root.querySelector<HTMLButtonElement>('[data-switch="solid"]');
+    const borderSwitch = root.querySelector<HTMLInputElement>('[data-switch="cardBorder"]');
+    const solidSwitch = root.querySelector<HTMLInputElement>('[data-switch="solid"]');
     const resets = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-reset]'));
 
     let theme = readTheme();
@@ -172,10 +164,8 @@ const transparencyItems: { key: TransparencyKey; label: string }[] = [
         if (output) output.textContent = `${theme.transparency[key]}%`;
       }
 
-      borderSwitch?.setAttribute('aria-pressed', String(theme.cardBorder));
-      borderSwitch?.toggleAttribute('data-on', theme.cardBorder);
-      solidSwitch?.setAttribute('aria-pressed', String(theme.cardStyle === 'solid'));
-      solidSwitch?.toggleAttribute('data-on', theme.cardStyle === 'solid');
+      if (borderSwitch) borderSwitch.checked = theme.cardBorder;
+      if (solidSwitch) solidSwitch.checked = theme.cardStyle === 'solid';
 
       // 已是默认值的分组不摆「恢复默认」，和参考站一样该出现时才出现
       const { transparency } = theme;
@@ -217,12 +207,12 @@ const transparencyItems: { key: TransparencyKey; label: string }[] = [
       slider.addEventListener('change', () => commit(theme));
     }
 
-    borderSwitch?.addEventListener('click', () => {
-      commit({ ...theme, cardBorder: !theme.cardBorder });
+    borderSwitch?.addEventListener('change', () => {
+      commit({ ...theme, cardBorder: borderSwitch.checked });
     });
 
-    solidSwitch?.addEventListener('click', () => {
-      commit({ ...theme, cardStyle: theme.cardStyle === 'solid' ? 'glass' : 'solid' });
+    solidSwitch?.addEventListener('change', () => {
+      commit({ ...theme, cardStyle: solidSwitch.checked ? 'solid' : 'glass' });
     });
 
     for (const button of resets) {
@@ -445,66 +435,4 @@ const transparencyItems: { key: TransparencyKey; label: string }[] = [
     gap: 0.25rem;
   }
 
-  .switch-row {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.5rem 0.75rem;
-    border-radius: 0.375rem;
-    background: var(--btn-regular-bg);
-    text-align: left;
-    transition:
-      background-color 0.15s var(--ease-standard),
-      scale 0.1s var(--ease-standard);
-  }
-
-  .switch-row:hover {
-    background: var(--btn-regular-bg-hover);
-  }
-
-  .switch-row:active {
-    scale: 0.98;
-  }
-
-  .switch-icon {
-    flex: none;
-    color: var(--btn-content);
-  }
-
-  .switch-label {
-    flex: 1 1 auto;
-    min-width: 0;
-    font-size: 0.875rem;
-  }
-
-  .switch-track {
-    position: relative;
-    flex: none;
-    width: 2.5rem;
-    height: 1.25rem;
-    border-radius: var(--radius-full);
-    background: var(--btn-regular-bg-active);
-    transition: background-color 0.2s var(--ease-standard);
-  }
-
-  .switch-row[data-on] .switch-track {
-    background: var(--primary);
-  }
-
-  .switch-knob {
-    position: absolute;
-    top: 0.125rem;
-    left: 0.125rem;
-    width: 1rem;
-    height: 1rem;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
-    transition: left 0.2s var(--ease-standard);
-  }
-
-  .switch-row[data-on] .switch-knob {
-    left: 1.25rem;
-  }
 </style>

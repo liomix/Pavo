@@ -8,33 +8,102 @@ import AppearanceSetting from './AppearanceSetting.astro';
  *
  * 弹窗本身用通用 Popup，走它默认的入场动效；尺寸 26rem（比搜索窄一点、
  * 比参考站那块宽），位置贴着导航栏主题按钮的左侧展开。**里面的东西照参考站来**：
- * 顶部三格页签（图标在上、文字在下，选中项浅底 + 主题色），下面是各段的设置项；
- * 目前只做「外观」，另外两格先置灰占位。
+ * 顶部三格页签（图标在上、文字在下），选中项由一块「液体」滑块滑过去表示；
+ * 目前只有「外观」有内容，另外两格先给一句占位。
  */
+const tabs = [
+  { key: 'appearance', label: '外观', icon: 'palette' },
+  { key: 'background', label: '背景', icon: 'image' },
+  { key: 'layout', label: '布局', icon: 'table-cells' },
+] as const;
 ---
 
 <Popup id="theme" label="主题设置" width="min(92vw, 26rem)" placement="anchor">
-  <nav class="theme-tabs" aria-label="主题设置分区">
-    <button type="button" class="theme-tab" data-active aria-current="true">
-      <Icon name="palette" size={22} />
-      <span>外观</span>
-    </button>
-    <button type="button" class="theme-tab" disabled title="稍后支持">
-      <Icon name="image" size={22} />
-      <span>背景</span>
-    </button>
-    <button type="button" class="theme-tab" disabled title="稍后支持">
-      <Icon name="table-cells" size={22} />
-      <span>布局</span>
-    </button>
+  <nav class="theme-tabs" data-theme-tabs aria-label="主题设置分区">
+    <span class="theme-tab-indicator" data-tab-indicator aria-hidden="true"></span>
+
+    {
+      tabs.map((tab, index) => (
+        <button
+          type="button"
+          class="theme-tab"
+          data-tab={tab.key}
+          data-active={index === 0 ? '' : undefined}
+          aria-current={index === 0 ? 'true' : undefined}
+        >
+          <Icon name={tab.icon} size={22} />
+          <span>{tab.label}</span>
+        </button>
+      ))
+    }
   </nav>
 
-  <AppearanceSetting />
+  <div class="theme-panes">
+    <div data-pane="appearance">
+      <AppearanceSetting />
+    </div>
+    <div data-pane="background" hidden>
+      <p class="pane-hint">背景设置还没做。</p>
+    </div>
+    <div data-pane="layout" hidden>
+      <p class="pane-hint">布局设置还没做。</p>
+    </div>
+  </div>
 </Popup>
+
+<script>
+  const nav = document.querySelector<HTMLElement>('[data-theme-tabs]');
+
+  if (nav) {
+    initTabs(nav);
+  }
+
+  function initTabs(nav: HTMLElement): void {
+    const indicator = nav.querySelector<HTMLElement>('[data-tab-indicator]');
+    const tabs = Array.from(nav.querySelectorAll<HTMLButtonElement>('[data-tab]'));
+    const panes = Array.from(document.querySelectorAll<HTMLElement>('[data-pane]'));
+    const dialog = nav.closest('dialog');
+
+    /** 滑块的大小与位置直接取目标页签的盒子，三格等宽时就是一次纯平移 */
+    function slideTo(target: HTMLButtonElement): void {
+      if (!indicator) return;
+      indicator.style.width = `${target.offsetWidth}px`;
+      indicator.style.transform = `translateX(${target.offsetLeft}px)`;
+    }
+
+    function select(target: HTMLButtonElement): void {
+      for (const tab of tabs) {
+        const on = tab === target;
+        tab.toggleAttribute('data-active', on);
+        tab.setAttribute('aria-current', on ? 'true' : 'false');
+      }
+
+      for (const pane of panes) {
+        pane.hidden = pane.dataset.pane !== target.dataset.tab;
+      }
+
+      slideTo(target);
+    }
+
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => select(tab));
+    }
+
+    /* 弹窗关着的时候量不到尺寸（display: none），打开后再摆一次 */
+    const restore = (): void => {
+      const current = tabs.find((tab) => tab.hasAttribute('data-active')) ?? tabs[0];
+      if (current) slideTo(current);
+    };
+
+    dialog?.addEventListener('popup:opened', () => requestAnimationFrame(restore));
+    window.addEventListener('resize', restore);
+  }
+</script>
 
 <style>
   /* 页签贴着弹窗上沿铺满：负外边距抵消面板内边距，底边一条细分隔线 */
   .theme-tabs {
+    position: relative;
     display: flex;
     gap: 0.25rem;
     margin: -1rem -1.1rem 0;
@@ -42,7 +111,23 @@ import AppearanceSetting from './AppearanceSetting.astro';
     border-bottom: 1px solid var(--line-divider);
   }
 
+  /* 选中态是这块滑块在动，不是背景在闪 */
+  .theme-tab-indicator {
+    position: absolute;
+    inset-block: 0.75rem 0.25rem;
+    left: 0;
+    width: 0;
+    border-radius: var(--radius-lg);
+    background: var(--btn-plain-bg-hover);
+    pointer-events: none;
+    transition:
+      transform 0.34s var(--ease-standard),
+      width 0.34s var(--ease-standard);
+  }
+
   .theme-tab {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex: 1 1 0;
     min-width: 0;
@@ -56,9 +141,7 @@ import AppearanceSetting from './AppearanceSetting.astro';
     font-size: 0.75rem;
     font-weight: 500;
     line-height: 1rem;
-    transition:
-      background-color 0.15s var(--ease-standard),
-      color 0.15s var(--ease-standard);
+    transition: color 0.2s var(--ease-standard);
   }
 
   .theme-tab span {
@@ -67,19 +150,24 @@ import AppearanceSetting from './AppearanceSetting.astro';
     white-space: nowrap;
   }
 
-  .theme-tab:hover:not(:disabled) {
+  .theme-tab:hover {
     color: var(--deep-text);
-    background: var(--btn-plain-bg-hover);
   }
 
-  /* 选中：浅底 + 主题色，和参考站的一级页签一致 */
   .theme-tab[data-active] {
     color: var(--primary);
-    background: var(--btn-plain-bg-hover);
   }
 
-  .theme-tab:disabled {
-    cursor: default;
-    opacity: 0.4;
+  .pane-hint {
+    padding: 1.5rem 0.25rem;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+    text-align: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .theme-tab-indicator {
+      transition: none;
+    }
   }
 </style>

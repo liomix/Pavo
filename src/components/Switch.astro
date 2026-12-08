@@ -1,0 +1,156 @@
+---
+import Icon from '@/components/Icon/Icon.astro';
+import type { CustomIconName, FaIconName, IconName } from '@/components/Icon/icons';
+
+/**
+ * Switch：开关行（图标 + 文案 + 拨杆）。
+ *
+ * UI 与动效都照参考那段 CSS：
+ *  - 轨道 4px 透明边框 + overflow: hidden，里面是一块 **和轨道等宽**的白片（::before）；
+ *  - 白片往左/右各推 `宽 - 高`，露出来的那一条正好是圆点 —— 滑动的是白片的边缘；
+ *  - 按住时白片回到 translate(0)：整条轨道被铺满，松开才滑向另一侧；
+ *  - 内外两层投影、0.3s 过渡，都是他的参数。
+ *
+ * 只改了两处：尺寸收紧（60×30 → 52×26），配色换成本站令牌（关 = 淡底、开 = 主题色）。
+ */
+interface Props {
+  /** 可读名称，同时作为行内文案 */
+  label: string;
+  /** 行首图标，不传就只有文字 */
+  icon?: IconName | FaIconName | CustomIconName;
+  /** 初始选中态 */
+  checked?: boolean;
+  class?: string;
+  /** 余下属性（data-*、name、value…）落到 input 上，方便外部按需接管 */
+  [key: string]: unknown;
+}
+
+const { label, icon, checked = false, class: className, ...inputProps } = Astro.props;
+---
+
+<label class:list={['switch-row', className]}>
+  {icon && <Icon name={icon} size={20} class="switch-icon" />}
+  <span class="switch-label">{label}</span>
+
+  <input
+    type="checkbox"
+    class="switch-input"
+    aria-label={label}
+    checked={checked}
+    {...inputProps}
+  />
+  <span class="switch-slider" aria-hidden="true">
+    <span class="switch-clip"></span>
+  </span>
+</label>
+
+<style>
+  .switch-row {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.375rem;
+    background: var(--btn-regular-bg);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s var(--ease-standard);
+  }
+
+  .switch-row:hover {
+    background: var(--btn-regular-bg-hover);
+  }
+
+  .switch-icon {
+    flex: none;
+    color: var(--btn-content);
+  }
+
+  .switch-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 0.875rem;
+  }
+
+  /* 原生 checkbox 只留语义，外观全交给拨杆 */
+  .switch-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* 轨道：没有边框盒，就是一个纯色胶囊 */
+  .switch-slider {
+    --switch-w: 3.25rem;
+    --switch-h: 1.625rem;
+    --switch-inset: 4px;
+    --switch-inner-w: calc(var(--switch-w) - var(--switch-inset) * 2);
+    --switch-inner-h: calc(var(--switch-h) - var(--switch-inset) * 2);
+    /* 位移 = 内宽 - 内高：白片推到边上时，露出来的那条正好是个圆点 */
+    --switch-shift: calc(var(--switch-inner-w) - var(--switch-inner-h));
+
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    width: var(--switch-w);
+    height: var(--switch-h);
+    border-radius: var(--radius-full);
+    background: var(--btn-regular-bg-active);
+    box-shadow: inset 0 0 10px 0 rgb(0 0 0 / 0.25);
+    cursor: pointer;
+    transition: 0.3s;
+  }
+
+  /* 裁剪层：白片在这里被裁掉，圆点自然落在轨道内部 4px 处 */
+  .switch-clip {
+    position: absolute;
+    inset: var(--switch-inset);
+    overflow: hidden;
+    border-radius: var(--radius-full);
+  }
+
+  /* 白片：和内框等宽，靠整块位移露出左右两条 */
+  .switch-clip::before {
+    content: '';
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--radius-full);
+    background: #fff;
+    box-shadow: 0 0 10px 3px rgb(0 0 0 / 0.25);
+    transform: translateX(calc(-1 * var(--switch-shift)));
+    transition: 0.3s;
+  }
+
+  .switch-input:checked + .switch-slider {
+    background: var(--primary);
+  }
+
+  .switch-input:checked + .switch-slider .switch-clip::before {
+    transform: translateX(var(--switch-shift));
+    box-shadow: 0 0 10px 3px rgb(0 0 0 / 0.25);
+  }
+
+  /* 按住：白片回到原位 —— 整个内框被铺满；松开再滑向对应一侧 */
+  .switch-row:active .switch-clip::before,
+  .switch-row:active .switch-input:checked + .switch-slider .switch-clip::before {
+    transform: translateX(0);
+  }
+
+  /* 键盘聚焦要看得见 */
+  .switch-input:focus-visible + .switch-slider {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .switch-slider,
+    .switch-clip::before {
+      transition: none;
+    }
+  }
+</style>

@@ -42,13 +42,22 @@ export function openPopup(id: string, trigger?: HTMLElement | null): void {
 
   if (!prefersReducedMotion()) {
     const { dx, dy, scale } = growVector(panel, origin);
-    panel.animate(
+    /* 生长期间面板从触发点掠过指针，命中测试会让下面的条目瞬间 hover 闪一下；
+       这段时间内面板不接收指针，动画结束再交还 */
+    panel.dataset.entering = '';
+
+    const animation = panel.animate(
       [
         { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
         { opacity: 1, transform: 'none' },
       ],
       OPEN_MOTION,
     );
+
+    const release = (): void => {
+      delete panel.dataset.entering;
+    };
+    animation.finished.then(release, release);
   }
 
   dialog.dispatchEvent(new CustomEvent('popup:opened'));

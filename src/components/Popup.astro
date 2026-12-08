@@ -137,6 +137,11 @@ const {
     animation: popup-backdrop-in 0.2s ease-out;
   }
 
+  /* 入场动画期间面板不接收指针（见 lib/popup）：避免条目被「滑」到指针下而闪一下 hover */
+  .popup-panel[data-entering] {
+    pointer-events: none;
+  }
+
   /* 使用方自己播退场动画时挂这个属性，遮罩跟着一起淡出 */
   .popup[data-closing]::backdrop {
     animation: none;
