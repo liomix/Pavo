@@ -27,7 +27,7 @@ const { title, description } = Astro.props;
 <BaseLayout title={title} description={description}>
   <Wallpaper />
 
-  <NavigationBar siteName={siteConfig.title} links={navLinks} />
+  <NavigationBar siteName={siteConfig.title} links={navLinks} hideOnScroll={false} />
 
   <div class="page-shell">
     <Container as="main" class="page-panel">

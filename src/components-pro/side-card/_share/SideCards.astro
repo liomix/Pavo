@@ -1,4 +1,5 @@
 ---
+import Anchor from '@/components/Anchor.astro';
 import type { SideCardConfig, SideCardType } from '@/config/sidebar';
 import DynamicCard from '../DynamicCard.astro';
 import NoticeCard from '../NoticeCard.astro';
@@ -18,11 +19,25 @@ const registry: Record<SideCardType, typeof ProfileCard> = {
   notice: NoticeCard,
   dynamic: DynamicCard,
 };
+
+/*
+ * 吸顶只对「这一列最后一张卡」生效：它后面没有兄弟卡，就不会被滚上来的卡盖住。
+ * 前面几张即使标了 sticky 也按普通流走 —— 只是少一层吸顶，顺序和留白都不动。
+ */
+const lastIndex = cards.length - 1;
+const stickyIndex = cards[lastIndex]?.position === 'sticky' ? lastIndex : -1;
 ---
 
 {
-  cards.map((card) => {
+  cards.map((card, index) => {
     const CardComponent = registry[card.type];
-    return CardComponent ? <CardComponent /> : null;
+    if (!CardComponent) return null;
+    return index === stickyIndex ? (
+      <Anchor>
+        <CardComponent />
+      </Anchor>
+    ) : (
+      <CardComponent />
+    );
   })
 }

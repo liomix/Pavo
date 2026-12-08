@@ -8,22 +8,31 @@ import type { NavLink } from '@/config/nav';
 
 /**
  * 导航栏：品牌区 · 居中一级菜单（带二级下拉）· 右侧图标按钮 · 移动端抽屉。
- * 两套状态都由根节点上的属性驱动：
- *   [data-overlay]  首页顶部压在壁纸上 —— 还没滚过 50px 时整体透明反白
- *   [data-scrolled] 滚动后玻璃化（45% 卡片底 + 12px 模糊 + 1px 内高光）
- *   [data-hidden]   下滑收起 / 上滑露脸（参考站的 dynamic 模式）
+ * 三套状态：
+ *   [data-overlay]        首页顶部压在壁纸上 —— 还没滚过 50px 时整体透明反白
+ *   [data-scrolled]       滚动后玻璃化（45% 卡片底 + 12px 模糊 + 1px 内高光）
+ *   html[data-nav-hidden] 下滑收起 / 上滑露脸。挂在 <html> 上而不是本节点，
+ *                         因为锚点、标签栏在别处也要读「导航占了多少高度」
+ *                         （--navbar-offset 由 design-system/tokens/shape.css 接管）。
  */
 interface Props {
   siteName: string;
   links: NavLink[];
   /** 首页有满屏 hero 时传 true：顶部透明反白，滚过 hero 后才玻璃化 */
   overlay?: boolean;
+  /** 下滑是否收起导航栏。内容页（关于我、图书）传 false，导航常驻 */
+  hideOnScroll?: boolean;
 }
 
-const { siteName, links, overlay = false } = Astro.props;
+const { siteName, links, overlay = false, hideOnScroll = true } = Astro.props;
 ---
 
-<header class="nav-top" data-navbar-root data-overlay={overlay ? '' : undefined}>
+<header
+  class="nav-top"
+  data-navbar-root
+  data-overlay={overlay ? '' : undefined}
+  data-hide-on-scroll={hideOnScroll ? undefined : 'false'}
+>
   <div class="nav-motion">
     <div class="nav-card" data-navbar>
       <div class="nav-inner">
@@ -100,7 +109,8 @@ const { siteName, links, overlay = false } = Astro.props;
     z-index: var(--z-fixed);
     width: 100%;
     max-width: 92vw;
-    height: 4.5rem;
+    /* 高度和 --navbar-height 同一个源，锚点/标签栏据此算 top */
+    height: var(--navbar-height);
     margin-inline: auto;
     pointer-events: none;
   }
@@ -116,7 +126,8 @@ const { siteName, links, overlay = false } = Astro.props;
     transition: translate 0.2s ease-out;
   }
 
-  [data-hidden] .nav-motion {
+  /* 收起状态挂在 <html> 上，这里只是消费方之一 */
+  :global(html[data-nav-hidden]) .nav-motion {
     translate: 0 -100%;
   }
 
@@ -305,8 +316,10 @@ const { siteName, links, overlay = false } = Astro.props;
     initNav(navRoot);
   }
 
-  /** 滚动状态机：玻璃化（>50）与下滑收起（>150 且向上滚动才复原） */
+  /** 滚动状态机：玻璃化（>50）与下滑收起（>150 且上滑才复原） */
   function initNav(root: HTMLElement): void {
+    /* 内容页不收起：属性从头到尾不挂，锚点也就一直按「导航还在」算偏移 */
+    const canHide = root.dataset.hideOnScroll !== 'false';
     let lastScrollY = window.scrollY;
 
     function syncNavState(): void {
@@ -320,11 +333,10 @@ const { siteName, links, overlay = false } = Astro.props;
       const heroBoundary = root.hasAttribute('data-overlay') ? window.innerHeight : 0;
       const overHero = scrollY < heroBoundary;
 
-      if (overHero || delta < 0 || scrollY <= 80) {
-        root.removeAttribute('data-hidden');
-      } else if (delta > 0 && scrollY > 150) {
-        root.setAttribute('data-hidden', '');
-      }
+      const hidden = canHide && !overHero && delta > 0 && scrollY > 150;
+
+      /* 状态挂在 <html> 上：导航自己收起、锚点与标签栏跟着换偏移，都是这一处写入 */
+      document.documentElement.toggleAttribute('data-nav-hidden', hidden);
     }
 
     let ticking = false;

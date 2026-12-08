@@ -7,10 +7,20 @@
 
   --page-width: 100rem;
 
+  /* 导航栏占用的顶部高度。吸顶元素（锚点、标签栏）用它算 top：
+     导航收起时 <html data-nav-hidden> 一挂，偏移自动变 0，谁都跟着上移 */
+  --navbar-height: 4.5rem;
+  --navbar-offset: var(--navbar-height);
+
   /* 首屏 hero：占满一屏；内容从它底边开始，不再压上去 */
   --hero-height: 100vh;
 
   /* 侧栏列宽：参考站 tablet / desktop 两档 */
   --sidebar-width-md: 280px;
   --sidebar-width-xl: 320px;
+}
+
+/* 导航收起时，所有「离导航多远」的东西一起归零 */
+html[data-nav-hidden] {
+  --navbar-offset: 0px;
 }

@@ -12,7 +12,7 @@ interface Props {
 const { posts } = Astro.props;
 ---
 
-<ThreeColLayout>
+<ThreeColLayout hideNavbar>
   <HomeBanner slot="hero" />
   <TabNavigationBar slot="above" />
   <PostGrid posts={posts} />

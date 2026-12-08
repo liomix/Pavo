@@ -51,10 +51,10 @@ const { track = false, sticky = false } = Astro.props;
     margin-bottom: 1rem;
   }
 
-  /* 只在非首页吸顶；z 层级压住正文，但低于导航栏（--z-navbar） */
+  /* 只在非首页吸顶；偏移跟着导航走（收起时自动归零），z 压住正文但低于导航栏 */
   .tab-bar-dock:not([data-tab-sticky='false']) {
     position: sticky;
-    top: 0.75rem;
+    top: calc(var(--navbar-offset, 0px) + 0.75rem);
     z-index: 5;
   }
 

@@ -22,9 +22,11 @@ interface Props {
   description?: string;
   /** 本页只显示这些卡片类型（列与 sticky 仍沿用 config/sidebar）；不传就是全局配置 */
   cards?: SideCardType[];
+  /** 下滑收起导航栏。默认不收起 —— 内容页一直看得到导航 */
+  hideNavbar?: boolean;
 }
 
-const { title, description, cards: picked } = Astro.props;
+const { title, description, cards: picked, hideNavbar = false } = Astro.props;
 
 /* 有 hero 的页面（目前只有首页）：导航栏在顶部透明，内容从首屏底边开始 */
 const hasHero = Astro.slots.has('hero');
@@ -52,7 +54,7 @@ const columns = [
 <BaseLayout title={title} description={description}>
   <Wallpaper />
 
-  <NavigationBar siteName={siteConfig.title} links={navLinks} overlay={hasHero} />
+  <NavigationBar siteName={siteConfig.title} links={navLinks} overlay={hasHero} hideOnScroll={hideNavbar} />
 
   <slot name="hero" />
 

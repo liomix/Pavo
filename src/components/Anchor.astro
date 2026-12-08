@@ -1,0 +1,37 @@
+---
+/**
+ * Anchor：吸顶锚点。
+ *
+ * 只做一件事 —— 把里面的东西钉在「导航下方 + gap」的位置，滚到那儿就不走了：
+ *  - 偏移读 --navbar-offset：导航收起时它会变成 0，锚点自动跟着上移；
+ *  - 留白由 gap 给，每个使用者可以有自己的间距；
+ *  - 锚点必须放在足够高的列里（sticky 的行程来自父级），侧栏列由 grid 行高撑开，
+ *    所以天然成立。吸顶后不要再往下放同一列的兄弟卡，否则会滚上来盖住它。
+ */
+interface Props {
+  /** 吸顶时离导航下沿的距离，默认 1rem */
+  gap?: string;
+  class?: string;
+}
+
+const { gap = '1rem', class: className } = Astro.props;
+---
+
+<div class:list={['anchor', className]} style={`--anchor-gap:${gap}`}>
+  <slot />
+</div>
+
+<style>
+  .anchor {
+    position: sticky;
+    top: calc(var(--navbar-offset, 0px) + var(--anchor-gap, 1rem));
+    /* 和导航收起的 200ms 位移对齐，两种状态之间是滑过去而不是跳过去 */
+    transition: top 0.2s var(--ease-standard);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .anchor {
+      transition: none;
+    }
+  }
+</style>
