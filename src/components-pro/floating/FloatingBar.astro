@@ -1,0 +1,40 @@
+---
+/**
+ * 右下角悬浮栏：只负责位置与堆叠，按钮长什么样由各自的组件决定。
+ *
+ * 容器本身不吃指针（否则右下角一大片内容点不到），由里面的按钮各自接管；
+ * 现在的成员只有「回到顶部」，以后加评论 / 设置之类直接塞进这个 slot 即可，
+ * 位置与间距不用再各写一遍 fixed。
+ */
+---
+
+<div class="floating-bar">
+  <slot />
+</div>
+
+<style>
+  .floating-bar {
+    position: fixed;
+    right: 1rem;
+    /* 参考站的悬浮栏是 bottom: 4rem —— 贴着屏幕底边会显得被裁掉半截 */
+    bottom: 4rem;
+    z-index: var(--z-fixed);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+    pointer-events: none;
+  }
+
+  /* 只有按钮自己接收指针，容器是透的 */
+  .floating-bar > :global(*) {
+    pointer-events: auto;
+  }
+
+  @media (max-width: 768px) {
+    .floating-bar {
+      right: 0.75rem;
+      bottom: 3.5rem;
+    }
+  }
+</style>

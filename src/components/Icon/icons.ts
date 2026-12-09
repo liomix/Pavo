@@ -42,6 +42,7 @@ import { faXmark } from '@fortawesome/free-solid-svg-icons/faXmark';
 
 export const iconNames = [
   'activity',
+  'arrow-up',
   'arrow-up-right',
   'calendar',
   'chart-column',

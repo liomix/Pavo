@@ -1,6 +1,8 @@
 ---
 import Font from '@/components/Font.astro';
 import NaiwaCursor from '@/components-pro/custom/cursor/NaiwaCursor.astro';
+import BackToTop from '@/components-pro/floating/BackToTop.astro';
+import FloatingBar from '@/components-pro/floating/FloatingBar.astro';
 import MiniPlayer from '@/components-pro/music/MiniPlayer.astro';
 import RightClickMenu from '@/components-pro/RightClickMenu.astro';
 import Search from '@/components-pro/search/Search.astro';
@@ -79,6 +81,11 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
 
     {/* 自定义光标：奶娃六态（默认/指人/文本/等/放大/拖动）。设置里选了「默认指针」就不接管 */}
     <NaiwaCursor />
+
+    {/* 右下角悬浮栏：位置与堆叠归容器，按钮自己长什么样归按钮 */}
+    <FloatingBar>
+      <BackToTop />
+    </FloatingBar>
 
     {/* 全站浮层：右键菜单 · 搜索 · 设置菜单 · 主题设置（含「其他」里的光标设置） */}
     <RightClickMenu />
