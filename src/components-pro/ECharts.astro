@@ -1,0 +1,268 @@
+---
+import type { EChartsOption } from 'echarts';
+
+/**
+ * ECharts 通用壳：一块「容器 + 懒加载 + 跟着站点主题走」的画布。
+ *
+ * 只做三件与业务无关的事，剩下的全交给调用方的 option：
+ *   ① 懒加载 —— echarts 本体不小，进视口前一个字节都不下载；
+ *   ② 主题 —— 深/浅交给 echarts 的 dark 主题，再叠上用站内 token 取出来的
+ *      文字 / 轴线 / 坐标轴颜色与 --primary 调色板；深浅或色相一变就重画；
+ *   ③ 尺寸 —— 宽度跟容器走（ResizeObserver），高度由 height 给。
+ *
+ * 为什么把 option 塞进 <script type="application/json"> 而不是 data 属性：
+ * option 动辄几百个字符加一堆引号，写进属性会被 HTML 转义成 &quot; 并且有长度上限；
+ * JSON 段原样透传，浏览器也不会执行它。
+ */
+interface Props {
+  /**
+   * 完整 option；对象或 JSON 字符串都行（字符串透传，省一次序列化）。
+   * 类型里并上 Record 是刻意的：EChartsOption 的 type 是字面量联合，
+   * 调用方只要把 `type: 'line'` 写成 `type: 'line' as string` 就会被卡住，
+   * 而这种"整块透传"的组件没必要替对方把 option 的类型推清楚。
+   */
+  option: EChartsOption | Record<string, unknown> | string;
+  /** 容器高度，跟 CSS 长度走 */
+  height?: string;
+  /** canvas 省内存、svg 清晰且好导出（小图与打印用 svg） */
+  renderer?: 'canvas' | 'svg';
+  /** 无障碍名称：图表内容读屏时至少要有个交代 */
+  label?: string;
+  class?: string;
+}
+
+const { option, height = '18rem', renderer = 'canvas', label = '图表', class: className } = Astro.props;
+
+/* 字符串就直接当 payload，避免大 option 再走一遍 JSON.stringify */
+const payload = typeof option === 'string' ? option : JSON.stringify(option);
+---
+
+<figure
+  class:list={['echarts', className]}
+  data-echarts
+  data-renderer={renderer}
+  style={`--echarts-height:${height}`}
+  role="img"
+  aria-label={label}
+>
+  <script type="application/json" data-echarts-option is:inline set:html={payload} />
+  <!-- 画布由脚本塞进来；这一层只负责尺寸与无障碍 -->
+</figure>
+
+<script>
+  import type { ECharts, EChartsOption } from 'echarts';
+
+  type Mounted = {
+    instance: ECharts;
+    option: EChartsOption;
+    renderer: 'canvas' | 'svg';
+    /** 主题签名：深/浅 + 主色 + 色相，变了才重画 */
+    signature: string;
+  };
+
+  const mounted = new WeakMap<HTMLElement, Mounted>();
+  /* 解析过的 option 要自己留一份：echarts 初始化会清空容器，
+     夹在里面的 <script type="application/json"> 会被一起清掉 */
+  const payloads = new WeakMap<HTMLElement, EChartsOption>();
+  const roots = Array.from(document.querySelectorAll<HTMLElement>('[data-echarts]'));
+
+  if (roots.length > 0) initAll();
+
+  function initAll(): void {
+    /* 进视口前一字节都不下载：echarts 本体 1MB 上下，别让首屏为它买单 */
+    const viewport = new IntersectionObserver(
+      (entries, observer) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          observer.unobserve(entry.target);
+          void mount(entry.target as HTMLElement);
+        }
+      },
+      { rootMargin: '200px' },
+    );
+
+    for (const root of roots) viewport.observe(root);
+
+    /* 主题一变就重画。不新增事件类型，直接盯 <html> 的行内 style：
+       明暗（colorScheme）与色相（--hue）都写在那里 */
+    let pending = 0;
+    const observer = new MutationObserver(() => {
+      cancelAnimationFrame(pending);
+      pending = requestAnimationFrame(repaint);
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+  }
+
+  /**
+   * 现在到底是深色还是浅色。
+   * 不能读计算后的 color-scheme —— 站里声明的是 `light dark`（两种都支持），
+   * 永远包含 "dark"。真正的答案是：JS 在 <html> 上压的内联值优先，没有就跟随系统。
+   */
+  function isDark(): boolean {
+    const forced = document.documentElement.style.colorScheme.trim();
+    if (forced === 'dark' || forced === 'light') return forced === 'dark';
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+
+  /**
+   * 站内 token 都是 oklch / color-mix 这类 CSS Color 4 写法，**echarts 解析不了**
+   * （它只认 hex / rgb / hsl），所以先让浏览器画一格再读回真实 RGB。
+   */
+  const rgbProbe = document.createElement('canvas');
+  const rgbCtx = rgbProbe.getContext('2d', { willReadFrequently: true });
+
+  function toRgb(value: string, fallback: string): string {
+    if (!rgbCtx || !value) return fallback;
+    rgbCtx.clearRect(0, 0, 1, 1);
+    rgbCtx.fillStyle = fallback;
+    rgbCtx.fillStyle = value;
+    rgbCtx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = rgbCtx.getImageData(0, 0, 1, 1).data;
+    return a === 0 ? fallback : `rgba(${r}, ${g}, ${b}, ${(a / 255).toFixed(3)})`;
+  }
+
+  /**
+   * token 的定义本身是 `light-dark(oklch(...), oklch(...))`，直接读出来是个函数字符串，
+   * 谁也解析不了。挂个探针元素让浏览器把它算成"当前明暗下的那个颜色"再读。
+   */
+  const probe = document.createElement('span');
+  probe.setAttribute('aria-hidden', 'true');
+  probe.style.cssText =
+    'position:absolute;left:0;bottom:0;width:0;height:0;visibility:hidden;pointer-events:none';
+
+  function resolveToken(name: string, fallback: string): string {
+    if (!probe.isConnected) document.body.append(probe);
+    probe.style.color = `var(${name})`;
+    return toRgb(getComputedStyle(probe).color, fallback);
+  }
+
+  /** 从站内 token 取色：canvas 里用不了 light-dark()，所以取解析后的值 */
+  function palette() {
+    const read = resolveToken;
+    return {
+      primary: read('--primary', '#3f8f74'),
+      text: read('--deep-text', '#222222'),
+      muted: read('--muted-foreground', '#888888'),
+      line: read('--line-divider', 'rgba(0,0,0,0.08)'),
+      dark: isDark(),
+    };
+  }
+
+  /**
+   * 把站内颜色补进 option —— **只补没写的**，调用方显式给的一律不动。
+   * 坐标轴允许写成对象或数组，这里统一拉平处理。
+   */
+  function themed(option: EChartsOption, colors: ReturnType<typeof palette>): EChartsOption {
+    const next: EChartsOption = { ...option };
+
+    next.textStyle = { color: colors.text, ...(option.textStyle ?? {}) };
+    next.color = option.color ?? [colors.primary];
+
+    const axes = ([] as unknown[]).concat(
+      (next.xAxis ?? []) as unknown,
+      (next.yAxis ?? []) as unknown,
+    );
+
+    for (const axis of axes as Record<string, unknown>[]) {
+      axis.axisLabel = { color: colors.muted, ...(axis.axisLabel as object ?? {}) };
+      axis.axisLine = {
+        ...(axis.axisLine as object ?? {}),
+        lineStyle: { color: colors.line, ...((axis.axisLine as any)?.lineStyle ?? {}) },
+      };
+      axis.splitLine = {
+        ...(axis.splitLine as object ?? {}),
+        lineStyle: { color: colors.line, ...((axis.splitLine as any)?.lineStyle ?? {}) },
+      };
+    }
+
+    next.tooltip = {
+      borderWidth: 0,
+      backgroundColor: colors.dark ? 'rgba(24,24,26,0.92)' : 'rgba(255,255,255,0.94)',
+      textStyle: { color: colors.text },
+      ...(option.tooltip as object ?? {}),
+    };
+
+    return next;
+  }
+
+  function signatureOf(colors: ReturnType<typeof palette>): string {
+    return `${colors.dark}|${colors.primary}|${colors.text}`;
+  }
+
+  function readOption(root: HTMLElement): EChartsOption | null {
+    const cached = payloads.get(root);
+    if (cached) return cached;
+
+    const source = root.querySelector<HTMLScriptElement>('[data-echarts-option]');
+    if (!source?.textContent) return null;
+
+    try {
+      const parsed = JSON.parse(source.textContent) as EChartsOption;
+      payloads.set(root, parsed);
+      return parsed;
+    } catch {
+      console.error('[ECharts] option 不是合法 JSON', root);
+      return null;
+    }
+  }
+
+  async function mount(root: HTMLElement): Promise<void> {
+    const option = readOption(root);
+    if (!option) return;
+
+    const colors = palette();
+    const { init } = await import('echarts');
+
+    const instance = init(root, colors.dark ? 'dark' : undefined, {
+      renderer: (root.dataset.renderer as 'canvas' | 'svg') ?? 'canvas',
+    });
+    instance.setOption(themed(option, colors));
+
+    /* 画布不用再标 aria-hidden：外层 figure 的 role="img" 已把它变成叶子节点，
+       在根上打 aria-hidden 反而会把 aria-label 一起藏掉 */
+
+    mounted.set(root, {
+      instance,
+      option,
+      renderer: (root.dataset.renderer as 'canvas' | 'svg') ?? 'canvas',
+      signature: signatureOf(colors),
+    });
+
+    new ResizeObserver(() => instance.resize()).observe(root);
+  }
+
+  function repaint(): void {
+    for (const root of roots) {
+      const entry = mounted.get(root);
+      if (!entry) continue;
+
+      const colors = palette();
+      const signature = signatureOf(colors);
+      if (signature === entry.signature) continue;
+
+      /* 深浅只有 echarts 自己的主题会改坐标系那套底子，换了就重建；
+         只是主色/文字色变了，setOption 就够了 */
+      const wasDark = entry.signature.startsWith('true');
+      if (wasDark !== colors.dark) {
+        entry.instance.dispose();
+        mounted.delete(root);
+        void mount(root);
+        continue;
+      }
+
+      entry.instance.setOption(themed(entry.option, colors));
+      entry.signature = signature;
+    }
+  }
+</script>
+
+<style>
+  .echarts {
+    position: relative;
+    width: 100%;
+    height: var(--echarts-height, 18rem);
+    margin: 0;
+    /* 图表要能接指针：别继承到工具栏那种 pointer-events: none 上 */
+    touch-action: pan-y;
+  }
+</style>

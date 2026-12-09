@@ -42,12 +42,18 @@ const HOTSPOTS: Record<string, [number, number]> = {
   drag: [256, 296],
 };
 
-/** 有纯色面的三态额外带一条路径；其余态只有位图 */
-const FACES: { name: string; art: ImageMetadata; ink?: string }[] = [
+/**
+ * 「等」那只环：洞心 (310,513)，环带内缘 184 / 外缘 284（1024 空间实测），
+ * 进度弧骑在环的中线 r=234 上，绕一圈 1.2s。
+ */
+const SPIN = { cx: 310, cy: 513, r: 234 };
+
+/** 有纯色面的三态额外带一条路径；「等」多一条转动的弧；其余态只有位图 */
+const FACES: { name: string; art: ImageMetadata; ink?: string; spin?: boolean }[] = [
   { name: 'default', art: defaultArt, ink: ARROW_PATH },
   { name: 'pointer', art: pointerArt },
   { name: 'text', art: textArt, ink: TEXT_PATH },
-  { name: 'wait', art: waitArt },
+  { name: 'wait', art: waitArt, spin: true },
   { name: 'enlarge', art: enlargeArt, ink: CROSS_PATH },
   { name: 'drag', art: dragArt },
 ];
@@ -63,7 +69,12 @@ const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
     const style = `--tip-x:${toPercent(x)}%;--tip-y:${toPercent(y)}%`;
     return (
       <div class="cursor-face" data-face={face.name} style={style} hidden={face.name !== 'default'}>
-        {face.ink ? (
+        {face.spin ? (
+          <svg class="cursor-art" viewBox="0 0 1024 1024" aria-hidden="true">
+            <image href={face.art.src} width="1024" height="1024" />
+            <circle class="cursor-spin" cx={SPIN.cx} cy={SPIN.cy} r={SPIN.r} />
+          </svg>
+        ) : face.ink ? (
           <svg class="cursor-art" viewBox="0 0 1024 1024" aria-hidden="true">
             <path class="cursor-ink" d={face.ink} />
             <image href={face.art.src} width="1024" height="1024" />
@@ -149,9 +160,88 @@ const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
       return 'default';
     };
 
+    /**
+     * 「等」那只环原本是渲图里的蓝 —— 这里把它染成主题色。
+     *
+     * 只动"蓝色"像素：白描边、高光、角色、以及我们叠上去的进度弧都不碰，
+     * 所以只是把环的色相换成 --hue，明暗与体积感全留着。
+     * 结果缓存成 data URL 换给 <image>；色相变了才重算（一次 256² 的循环，几毫秒）。
+     */
+    const waitImage = cursor.querySelector<SVGImageElement>('.cursor-face[data-face="wait"] image');
+    const waitSource = waitImage?.getAttribute('href') ?? '';
+    let tintedHue = '';
+
+    const currentHue = (): number => {
+      const raw = getComputedStyle(root).getPropertyValue('--hue').trim();
+      const value = Number.parseFloat(raw);
+      return Number.isFinite(value) ? value : 165;
+    };
+
+    /** rgb → hsl → 换色相 → rgb：保住每一像素的明暗，只换色 */
+    const retint = async (): Promise<void> => {
+      if (!waitImage || !waitSource) return;
+      const hue = currentHue();
+      if (String(hue) === tintedHue) return;
+      tintedHue = String(hue);
+
+      const source = new Image();
+      source.src = waitSource;
+      try {
+        await source.decode();
+      } catch {
+        return; /* 图还没到就下次再说，别把光标卡住 */
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = source.width;
+      canvas.height = source.height;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return;
+
+      ctx.drawImage(source, 0, 0);
+      const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const data = image.data;
+
+      for (let i = 0; i < data.length; i += 4) {
+        const [r, g, b, a] = [data[i], data[i + 1], data[i + 2], data[i + 3]];
+        /* 环是蓝的：蓝通道明显压过红，且够亮 —— 其余像素一概不动 */
+        if (a < 24 || b < 110 || b - r < 30) continue;
+
+        const max = Math.max(r, g, b) / 255;
+        const min = Math.min(r, g, b) / 255;
+        const light = (max + min) / 2;
+        const delta = max - min;
+        if (delta < 0.06) continue; /* 近灰/近白（描边、高光）跳过 */
+
+        const saturation = Math.min(delta / (1 - Math.abs(2 * light - 1)), 0.62);
+
+        /* hsl → rgb（h 换成主题色相，s/l 保持，体积感不丢） */
+        const chroma = (1 - Math.abs(2 * light - 1)) * saturation;
+        const segment = ((hue % 360) + 360) % 360 / 60;
+        const second = chroma * (1 - Math.abs((segment % 2) - 1));
+        const offset = light - chroma / 2;
+        const [rr, gg, bb] =
+          segment < 1 ? [chroma, second, 0]
+          : segment < 2 ? [second, chroma, 0]
+          : segment < 3 ? [0, chroma, second]
+          : segment < 4 ? [0, second, chroma]
+          : segment < 5 ? [second, 0, chroma]
+          : [chroma, 0, second];
+
+        data[i] = Math.round((rr + offset) * 255);
+        data[i + 1] = Math.round((gg + offset) * 255);
+        data[i + 2] = Math.round((bb + offset) * 255);
+      }
+
+      ctx.putImageData(image, 0, 0);
+      waitImage.setAttribute('href', canvas.toDataURL('image/webp', 0.94));
+    };
+
     const showFace = (face: Face) => {
       cursor.dataset.face = face;
       for (const node of faces) node.toggleAttribute('hidden', node.dataset.face !== face);
+      /* 只在真的要显示「等」时才染色：平时一个字节都不算 */
+      if (face === 'wait') void retint();
     };
 
     const paint = () => {
@@ -185,6 +275,11 @@ const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
       attributes: true,
       attributeFilter: ['data-cursor-busy'],
     });
+
+    /* 色相是写在 <html> 行内 style 上的；正在显示「等」就把环重染一遍 */
+    new MutationObserver(() => {
+      if (cursor.dataset.face === 'wait') void retint();
+    }).observe(root, { attributes: true, attributeFilter: ['style'] });
 
     document.addEventListener(
       'pointermove',
@@ -326,6 +421,26 @@ const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
     );
   }
 
+  /* 「等」的进度弧：骑在环的中线上绕圈。22% 弧长 + 圆头；
+     圆周 2π·234 ≈ 1470，所以 dash 取 323 / 1147。
+     隐藏态是 display:none，动画自然停，不用脚本管 */
+  .cursor-spin {
+    fill: none;
+    stroke: var(--primary);
+    stroke-width: 52;
+    stroke-linecap: round;
+    stroke-dasharray: 323 1147;
+    transform-box: view-box;
+    transform-origin: 310px 513px;
+    animation: cursor-spin 1.2s linear infinite;
+  }
+
+  @keyframes cursor-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
   /* 填充与描边同色：描边顺手把挖空区的羽化边、折线误差盖掉 */
   .cursor-ink {
     fill: var(--primary);
@@ -344,6 +459,11 @@ const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
     .site-cursor,
     .cursor-face {
       transition: none;
+    }
+
+    /* 弧还在，但不转：知道在等就行，别让人晃得难受 */
+    .cursor-spin {
+      animation: none;
     }
   }
 </style>
