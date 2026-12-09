@@ -1,0 +1,89 @@
+---
+import Container from '@/components/Container.astro';
+import ThreeColLayout from '@/layouts/ThreeColLayout.astro';
+import { formatDate } from '@/lib/format/date';
+import { getSortedPosts } from '@/lib/posts';
+import { readingStats } from '@/lib/reading-time';
+import ArchiveYear, { type ArchiveEntry } from './ArchiveYear.astro';
+
+/**
+ * 归档页：一页到底的时间轴，没有页面头。
+ *
+ * 这一版是编辑部式的时间轴 —— 上一版照着参考站复刻成「表格行」：
+ * 年份成了节标题（大字号 + 通栏细线 + 该年总量），条目成了带封面的双列卡片。
+ * 之所以能这么排，是因为我们只留了一栏侧栏，主区有 1100 多像素；
+ * 换成窄布局时网格会自动落成单列，不会挤。
+ *
+ * 排序严格按发布时间倒序（不受置顶影响）：归档是时间线，不是推荐位。
+ * 没有 ?tag= / ?category= 筛选 —— 那两类页面还没建，留一个没有入口的功能只是死代码。
+ */
+const posts = (await getSortedPosts())
+  .slice()
+  .sort((a, b) => b.data.published.valueOf() - a.data.published.valueOf());
+
+const groups = new Map<number, { entries: ArchiveEntry[]; words: number }>();
+
+for (const post of posts) {
+  const date = post.data.published;
+  const year = date.getFullYear();
+  const iso = formatDate(date);
+  const stats = readingStats(post.body);
+
+  if (!groups.has(year)) groups.set(year, { entries: [], words: 0 });
+  const group = groups.get(year)!;
+
+  group.entries.push({
+    id: post.id,
+    title: post.data.title,
+    iso,
+    label: iso.slice(5),
+    category: post.data.category,
+    tags: post.data.tags,
+    minutes: stats.minutes,
+    cover: post.data.image,
+  });
+  group.words += stats.words;
+}
+
+/** 字数上万折成 1.6w，一行读完不占宽 */
+const compact = (value: number): string =>
+  value >= 10_000 ? `${(value / 10_000).toFixed(1)}w` : `${value}`;
+
+const years = [...groups.entries()]
+  .map(([year, group]) => ({ year, entries: group.entries, words: compact(group.words) }))
+  .sort((a, b) => b.year - a.year);
+---
+
+<ThreeColLayout title="归档" description="按时间翻过去的文章" cards={['profile']}>
+  <Container as="section" class="h-full px-5 py-6 md:px-8 md:py-8">
+    {
+      years.length > 0 ? (
+        years.map((item, index) => (
+          <ArchiveYear year={item.year} entries={item.entries} words={item.words} collapsed={index > 0} />
+        ))
+      ) : (
+        <p class="py-16 text-center text-sm text-muted-foreground">还没有文章。</p>
+      )
+    }
+  </Container>
+</ThreeColLayout>
+
+<script>
+  const blocks = [...document.querySelectorAll<HTMLElement>('[data-archive-year]')];
+
+  for (const block of blocks) {
+    const head = block.querySelector<HTMLElement>('[data-year-toggle]');
+    const body = block.querySelector<HTMLElement>('[data-year-body]');
+    if (!head || !body) continue;
+
+    /* 收起时整块不可聚焦：否则 Tab 会跳进看不见的链接里 */
+    body.inert = !body.hasAttribute('data-open');
+
+    head.addEventListener('click', () => {
+      const open = !body.hasAttribute('data-open');
+      body.toggleAttribute('data-open', open);
+      body.inert = !open;
+      head.setAttribute('aria-expanded', String(open));
+    });
+  }
+</script>

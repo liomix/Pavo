@@ -30,6 +30,7 @@ export const navLinks: NavLink[] = [
     label: '文章',
     icon: 'newspaper',
     children: [
+      { label: '归档', href: '/archive', icon: 'calendar' },
       { label: '分类', href: '/categories', icon: 'folder-open' },
       { label: '标签', href: '/tags', icon: 'tags' },
       { label: '全部文章', href: '/posts', icon: 'file-lines' },

@@ -61,7 +61,7 @@ const columns = [
   <div
     id="content"
     class={clsx(
-      'content-grid relative mx-auto grid w-[92vw] max-w-(--page-width) gap-4 px-2 pb-12 md:px-4',
+      'content-grid relative mx-auto grid w-[92vw] max-w-(--page-width) flex-1 gap-4 px-2 pb-12 md:px-4',
       hasHero ? 'pt-0' : 'pt-24',
     )}
     style={`--grid-columns:${columns}`}
@@ -74,10 +74,12 @@ const columns = [
       )
     }
 
-    <div class="min-w-0">
+    {/* 主列是「above + main」的竖排：main 用 flex-1 吃掉剩余高度，
+        页面内容比一屏短时卡片可以铺到底，而不是留一截空白 */}
+    <div class="flex min-w-0 flex-col">
       <slot name="above" />
 
-      <main class="min-w-0">
+      <main class="min-h-0 min-w-0 flex-1">
         <slot />
       </main>
     </div>

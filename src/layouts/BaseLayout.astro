@@ -73,7 +73,7 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
 
     <script type="application/ld+json" set:html={JSON.stringify(websiteSchema())} />
   </head>
-  <body class="min-h-screen bg-background text-foreground">
+  <body class="flex min-h-screen flex-col bg-background text-foreground">
     <slot />
 
     {/* 左下角迷你播放条：全站只挂一份，音频与状态都在 lib/music */}
