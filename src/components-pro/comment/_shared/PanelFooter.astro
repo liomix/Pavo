@@ -1,28 +1,497 @@
 ---
 /**
- * 评论面板的底栏：输入框、快捷操作这类「钉在底部」的东西以后放这儿。
+ * 评论面板的底栏：输入条（附件 / 输入框 / 表情 / 发送）+ 表情面板。
  *
- * 现在站内没有评论服务，所以只是个空壳：分隔线 + 留白 + 一个插槽，
- * 没有任何使用方，面板在没传 footer 插槽时也不会渲染它。
- * 等能发评论了再往里加输入框，不用改面板结构。
+ * 结构与尺寸照参考站的聊天输入栏复刻，算色一律用本站令牌。
+ * 三颗按钮现在都可用，但**不发任何请求**：
+ *   - 附件：选本地图片，插进输入框当预览（objectURL）；
+ *   - 表情：面板从输入条上方升起，点一张就插到光标处；
+ *   - 发送：有内容才点亮，提交目前只拦下默认行为，等评论接口接上再发。
+ *
+ * 表情包素材在 public/images/emoji/<系列>/，面板第一次打开时才去取 <系列>.json，
+ * 免得首屏多一次请求。加系列时在 PACKS 里加一行即可。
  */
 interface Props {
   class?: string;
+  /** 输入框占位文案 */
+  placeholder?: string;
 }
 
-const { class: className } = Astro.props;
+const { class: className, placeholder = '写点什么…' } = Astro.props;
 ---
 
-<footer class:list={['panel-footer', className]}>
-  <slot />
-</footer>
+<div class:list={['panel-footer', className]} data-emoji-open="false">
+  {/* 表情面板：贴在输入条上方，往上弹，不占消息区高度 */}
+  <div class="emoji-panel" data-emoji-panel hidden>
+    <div class="emoji-grid" data-emoji-grid></div>
+  </div>
+
+  <form class="composer" data-composer data-has-text="false">
+    <input
+      type="file"
+      accept="image/*"
+      class="composer-file"
+      data-composer-file
+      tabindex="-1"
+      aria-hidden="true"
+    />
+
+    <button type="button" class="composer-tool" data-composer-attach title="发送图片" aria-label="发送图片">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        {/* 回形针：一条弯到底再拐回来的连续路径，线宽 1.7 与另两颗按钮一致 */}
+        <path d="M20.4 11.3 12 19.7a5.6 5.6 0 0 1-7.9-7.9l8.6-8.6a3.7 3.7 0 0 1 5.3 5.3l-8.5 8.5a1.9 1.9 0 0 1-2.6-2.6l7.6-7.6" />
+      </svg>
+    </button>
+
+    <div class="composer-field">
+      {/* 用 contenteditable 而不是 textarea：表情要能像图片那样排在文字里，
+          textarea 塞不进图片。代价是换行与取值要自己管 */}
+      <div
+        class="composer-input"
+        role="textbox"
+        aria-multiline="true"
+        aria-label="评论内容"
+        contenteditable="true"
+        spellcheck="false"
+        data-composer-input
+        data-empty="true"
+        data-placeholder={placeholder}
+      ></div>
+
+      <button
+        type="button"
+        class="composer-emoji"
+        data-composer-emoji
+        aria-expanded="false"
+        title="表情"
+        aria-label="表情"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="8.6"></circle>
+          <path d="M8.6 14.3a4.2 4.2 0 0 0 6.8 0"></path>
+          <circle cx="9.2" cy="10" r="0.9" fill="currentColor" stroke="none"></circle>
+          <circle cx="14.8" cy="10" r="0.9" fill="currentColor" stroke="none"></circle>
+        </svg>
+      </button>
+    </div>
+
+    <button class="composer-send" type="submit" aria-label="发送" data-composer-send>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M3.4 20.4 21 12 3.4 3.6l3.1 7.2 9 1.2-9 1.2z" fill="currentColor" />
+      </svg>
+    </button>
+  </form>
+</div>
+
+<script>
+  const PACK_FILES = ['huoying.json'];
+  const EMOJI_BASE = '/images/emoji/';
+
+  const footer = document.querySelector<HTMLElement>('[data-emoji-open]');
+  const composer = footer?.querySelector<HTMLFormElement>('[data-composer]');
+  const field = footer?.querySelector<HTMLElement>('[data-composer-input]');
+  const panel = footer?.querySelector<HTMLElement>('[data-emoji-panel]');
+  const grid = footer?.querySelector<HTMLElement>('[data-emoji-grid]');
+  const emojiButton = footer?.querySelector<HTMLButtonElement>('[data-composer-emoji]');
+  const attach = footer?.querySelector<HTMLButtonElement>('[data-composer-attach]');
+  const fileInput = footer?.querySelector<HTMLInputElement>('[data-composer-file]');
+
+  if (footer && composer && field && panel && grid && emojiButton) {
+    /** 空态只看文本与图片：只剩一个 <br> 时 :empty 不成立，所以自己判 */
+    const syncEmpty = () => {
+      const empty = !field.textContent?.trim() && !field.querySelector('img');
+      field.dataset.empty = String(empty);
+      composer.dataset.hasText = String(!empty);
+    };
+
+    /** 插到光标处；光标不在输入框里就追加到末尾 */
+    const insertAtCaret = (node: Node) => {
+      field.focus({ preventScroll: true });
+      const selection = window.getSelection();
+      if (!selection || selection.rangeCount === 0 || !field.contains(selection.anchorNode)) {
+        field.append(node);
+      } else {
+        const range = selection.getRangeAt(0);
+        range.deleteContents();
+        range.insertNode(node);
+        range.collapse(false);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      syncEmpty();
+    };
+
+    /* ---------------- 表情面板 ---------------- */
+
+    let loaded = false;
+
+    const loadPacks = async () => {
+      if (loaded) return;
+      const sources = await Promise.all(
+        PACK_FILES.map(async (file) => {
+          const response = await fetch(`${EMOJI_BASE}${file}`);
+          if (!response.ok) throw new Error(`表情包 ${file} 取不到`);
+          return response.json();
+        }),
+      );
+
+      for (const source of sources as { category: string; data: { id: string; title?: string; 'file-name': string }[] }[]) {
+        /* JSON 里的 basePath 是参考站的旧路径，这里按素材实际所在的目录拼 */
+        const base = `${EMOJI_BASE}${source.category}/`;
+        for (const item of source.data) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'emoji-item';
+          button.title = item.title?.trim() || item['file-name'];
+
+          const image = document.createElement('img');
+          image.src = base + item['file-name'];
+          image.alt = '';
+          image.loading = 'lazy';
+          image.decoding = 'async';
+
+          button.append(image);
+          grid.append(button);
+        }
+      }
+
+      loaded = true;
+    };
+
+    const setEmojiOpen = (open: boolean) => {
+      panel.hidden = !open;
+      footer.dataset.emojiOpen = String(open);
+      emojiButton.setAttribute('aria-expanded', String(open));
+    };
+
+    emojiButton.addEventListener('click', async () => {
+      /* 第一次打开才去取素材：面板本来就不常开，不值得让首屏背这个请求 */
+      const willOpen = panel.hasAttribute('hidden');
+      if (willOpen) {
+        try {
+          await loadPacks();
+        } catch {
+          return;
+        }
+      }
+      setEmojiOpen(willOpen);
+    });
+
+    grid.addEventListener('click', (event) => {
+      const item = (event.target as Element | null)?.closest<HTMLElement>('.emoji-item');
+      const source = item?.querySelector('img')?.getAttribute('src');
+      if (!source) return;
+
+      const image = document.createElement('img');
+      image.className = 'composer-emoji-inline';
+      image.src = source;
+      image.alt = item?.title ?? '';
+      insertAtCaret(image);
+    });
+
+    /* ---------------- 附件 ---------------- */
+
+    attach?.addEventListener('click', () => fileInput?.click());
+
+    fileInput?.addEventListener('change', () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+
+      const image = document.createElement('img');
+      image.className = 'composer-photo';
+      image.src = URL.createObjectURL(file);
+      image.alt = file.name;
+      insertAtCaret(image);
+
+      /* 允许连续选同一张：不清空的话 change 不会再触发 */
+      fileInput.value = '';
+    });
+
+    /* ---------------- 状态 ---------------- */
+
+    composer.addEventListener('input', syncEmpty);
+    composer.addEventListener('beforeinput', () => window.setTimeout(syncEmpty, 0));
+
+    /* 还没有评论接口：先只拦住默认提交，内容留在输入框里，不假装发出去 */
+    composer.addEventListener('submit', (event) => event.preventDefault());
+
+    /* 点空白处收起表情面板，但点在输入框里不算 */
+    document.addEventListener('click', (event) => {
+      if (panel.hidden) return;
+      const target = event.target as Element | null;
+      if (!target) return;
+      if (footer.contains(target) && (target.closest('[data-composer-emoji]') || target.closest('[data-emoji-panel]'))) return;
+      setEmojiOpen(false);
+    });
+
+    syncEmpty();
+  }
+</script>
 
 <style>
+  /* 表情面板以后挂在这一层（bottom: 100%），所以单独一层并提到玻璃之上 */
   .panel-footer {
+    position: relative;
+    z-index: 2;
+    flex: none;
+  }
+
+  /* 输入条与顶栏同一套毛玻璃：糊的都是面板底下那层壁纸。
+     这里不能改用不透明的 card 底，否则壁纸在这一条上会被硬切掉 */
+  .composer {
+    position: relative;
     display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.75rem 1.25rem 1rem;
+    align-items: flex-end;
+    gap: 0.2rem;
+    padding: 0.45rem 0.5rem;
     border-top: 1px solid var(--line-divider);
+    background: color-mix(in oklab, var(--card-bg) 55%, transparent);
+    backdrop-filter: blur(22px) saturate(1.6);
+  }
+
+  .composer-tool {
+    display: inline-flex;
+    width: 2rem;
+    height: 2rem;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--primary);
+    transition: background-color 0.16s var(--ease-standard);
+  }
+
+  .composer-tool svg {
+    width: 1.35rem;
+    height: 1.35rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+  }
+
+  .composer-tool:hover {
+    background: color-mix(in oklab, var(--primary) 12%, transparent);
+  }
+
+  .composer-field {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex: 1;
+  }
+
+  /* 单行时是个胶囊，内容多了往上长，五行封顶后再内部滚动。
+     上下内边距必须配合 min-height：一个 24dp 表情撑起的行盒约 24.6px，
+     框高 2.1rem ≈ 32.9px，所以上下加起来只能留约 8px —— 写 0.45rem（≈14px）
+     会在插表情的那一下把框顶高一截。这里压到 0.25rem，单行文字与表情都不再扩张。 */
+  .composer-input {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 2.1rem;
+    max-height: 7.4rem;
+    /* 右侧留出表情按钮的位置，文字不会压到图标上 */
+    padding: 0.25rem 2.2rem 0.25rem 0.8rem;
+    overflow-y: auto;
+    border: 0;
+    border-radius: 1.05rem;
+    background: color-mix(in oklab, var(--primary) 12%, var(--card-bg));
+    color: var(--deep-text);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    caret-color: var(--primary);
+    outline: none;
+    /* 自己插的 <br> 要当换行用，长串英文也要能在框内折行 */
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .composer-input[data-empty='true']::before {
+    content: attr(data-placeholder);
+    color: var(--content-meta);
+    pointer-events: none;
+  }
+
+  .composer-input:focus-visible {
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 45%, transparent);
+  }
+
+  /* 表情 / 图片在输入框里像 QQ 那样混排在文字中：行内、不裁切、略低于基线 */
+  .composer-input :global(img) {
+    display: inline-block;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0 0.08rem;
+    border-radius: 0.25rem;
+    object-fit: contain;
+    vertical-align: -0.35em;
+  }
+
+  .composer-input :global(img.composer-photo) {
+    width: auto;
+    max-width: 8rem;
+    height: auto;
+    max-height: 6rem;
+    border-radius: 0.5rem;
+  }
+
+  /* 表情按钮贴在输入框右侧里面 */
+  .composer-emoji {
+    position: absolute;
+    right: 0.12rem;
+    bottom: 0.15rem;
+    display: inline-flex;
+    width: 1.8rem;
+    height: 1.8rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--content-meta);
+    transition:
+      background-color 0.16s var(--ease-standard),
+      color 0.16s var(--ease-standard);
+  }
+
+  .composer-emoji svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 1.7;
+  }
+
+  .composer-emoji:hover,
+  .panel-footer[data-emoji-open='true'] .composer-emoji {
+    color: var(--primary);
+  }
+
+  /* 纸飞机常驻：空输入时是灰的，有内容才点亮成主题色 */
+  .composer-send {
+    display: inline-flex;
+    width: 2.1rem;
+    height: 2.1rem;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--content-meta);
+    transition:
+      background-color 0.16s var(--ease-standard),
+      color 0.16s var(--ease-standard);
+  }
+
+  .composer-send svg {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+
+  .composer[data-has-text='false'] .composer-send {
+    cursor: default;
+  }
+
+  .composer[data-has-text='true'] .composer-send {
+    background: var(--primary);
+    color: var(--primary-contrast);
+  }
+
+  .composer[data-has-text='true'] .composer-send:hover {
+    background: color-mix(in oklab, var(--primary) 88%, black);
+  }
+
+  /* 选文件用的隐藏 input，不参与布局 */
+  .composer-file {
+    display: none;
+  }
+
+  /* 表情面板：从输入条上方升起，占满整条宽度，内部滚 */
+  .emoji-panel {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    overflow: hidden;
+    border-top: 1px solid var(--line-divider);
+    background: var(--card-bg);
+    box-shadow: 0 -10px 26px -22px rgb(0 0 0 / 0.6);
+    /* 从输入条后面往上顶出来，收尾干脆不拖沓 */
+    animation: emoji-panel-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .emoji-panel[hidden] {
+    display: none;
+  }
+
+  /* 高度跟着内容走，封顶 28vh；超了在面板内部滚，不顶走消息区 */
+  .emoji-grid {
+    display: grid;
+    max-height: 28vh;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 0.1rem;
+    padding: 0.4rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .emoji-item {
+    display: flex;
+    height: 2.1rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+  }
+
+  .emoji-item:hover {
+    background: color-mix(in oklab, var(--primary) 10%, transparent);
+  }
+
+  .emoji-item:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+
+  /* 图片按 contain 填满格子：多大的素材都一样大、一样 hover */
+  .emoji-item img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  @keyframes emoji-panel-in {
+    from {
+      opacity: 0;
+      /* 相对自身高度：面板高多少就藏多深，看起来是从输入条里升出来 */
+      transform: translateY(38%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .emoji-panel {
+      animation: none;
+    }
+
+    .composer-tool,
+    .composer-emoji,
+    .composer-send {
+      transition: none;
+    }
   }
 </style>

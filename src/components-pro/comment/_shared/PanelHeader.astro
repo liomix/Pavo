@@ -1,51 +1,724 @@
 ---
 /**
- * 评论面板的抬头：标题 + 条数 + 右侧操作槽。
+ * 评论面板的抬头：身份头像 + 名字 + 联系方式；点整块打开「评论身份」弹窗。
  *
- * 单独拆出来，是因为「抬头长什么样」和「中间放什么列表」是两件事：
- * 之后换成聊天列表、给面板加壁纸，这层都不用动。
- * 条数由外部写进 [data-comment-thread-count]。
+ * 结构、尺寸、头像画法都照参考站的聊天顶栏与身份弹窗复刻。按项目要求，
+ * 弹窗不单独拆文件 —— 它只服务于这条顶栏，拆出去反而多一层跳转。
+ * 身份存在 localStorage（键 pavo:comment-identity），头像永远现算：
+ *   QQ 邮箱取 qlogo 头像，其余按邮箱哈希出一对渐变、压上昵称首字。
  */
+import { siteConfig } from '@/config/site';
+
 interface Props {
-  title?: string;
+  name?: string;
+  /** 名字下面那行小字，通常是邮箱 */
+  contact?: string;
+  /** 面板的可读名称，给读屏和抽屉的 aria-labelledby 用；视觉上不占位 */
+  label?: string;
   class?: string;
 }
 
-const { title = '评论', class: className } = Astro.props;
+/* 联系方式的默认值：先找社交里的邮箱，找不到就留空 —— 空行照样占位，顶栏高度不会跳 */
+const socialEmail =
+  siteConfig.author.socials.find((social) => social.icon === 'envelope')?.href ?? '';
+const defaultContact = socialEmail.replace(/^mailto:/, '');
+
+const {
+  name = siteConfig.author.name,
+  contact = defaultContact,
+  label = '评论',
+  class: className,
+} = Astro.props;
+
+const initial = Array.from(name.trim())[0] ?? '?';
+
+/** 与脚本里同一套算法，先算一遍写进 SSR，避免首屏头像先空一下再变 */
+const hashOf = (value: string) => {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash = Math.imul(hash ^ value.charCodeAt(index), 16777619);
+  }
+  return hash >>> 0;
+};
+
+const gradientOf = (email: string) => {
+  const hash = hashOf(email.trim().toLowerCase());
+  const roll = hash % 100;
+  const step = (hash >>> 8) % 1000;
+  /* 色相环上跳过 55°–135°（黄绿区压不住白字），红橙只留约四分之一权重 */
+  const hue = roll < 26 ? step % 55 : 135 + (step % 225);
+  const delta = 14 + ((hash >>> 9) % 23);
+  let hue2 = (hash >>> 13) % 2 === 0 ? hue + delta : hue - delta;
+  if (hue2 > 55 && hue2 < 135) hue2 = hue - delta;
+  hue2 = ((hue2 % 360) + 360) % 360;
+  const light = 0.56 + ((hash >>> 17) % 5) / 100;
+  return `--avatar-from:oklch(${light.toFixed(3)} 0.14 ${hue});--avatar-to:oklch(${(light - 0.07).toFixed(3)} 0.17 ${hue2})`;
+};
 ---
 
 <header class:list={['panel-header', className]}>
-  <h2 id="comment-panel-title" class="panel-title">
-    {title}
-    <span class="panel-count" data-comment-thread-count>0</span>
-  </h2>
+  {/* 视觉上顶栏是身份信息，但面板本身需要一个能读的名字 —— 藏起来给读屏 */}
+  <h2 id="comment-panel-title" class="sr-only">{label}</h2>
+
+  <button
+    type="button"
+    class="panel-id"
+    data-identity-open
+    aria-haspopup="dialog"
+    aria-label="设置评论身份"
+  >
+    <span class="panel-avatar" data-identity-avatar data-has-image="true" style={gradientOf(defaultContact)}>
+      <img data-avatar-img src={siteConfig.author.avatarPoster} alt="" decoding="async" />
+      <span data-avatar-initial hidden>{initial}</span>
+    </span>
+
+    <span class="panel-text">
+      <span class="panel-name" data-identity-name>{name}</span>
+      <span class="panel-contact" data-identity-contact>{contact}</span>
+    </span>
+
+    <span class="panel-edit" aria-hidden="true">
+      <svg viewBox="0 0 24 24" focusable="false">
+        {/* 铅笔 + 笔杆分界线：线稿比实心笔更轻，小尺寸下轮廓也不糊 */}
+        <path
+          d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <path d="M15 5l4 4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+      </svg>
+    </span>
+  </button>
 
   <slot name="action" />
 </header>
 
+{/* 评论身份弹窗：铺满面板（.comment-panel 是 position: relative） */}
+<div class="identity-pop" data-identity-pop hidden>
+  <div class="identity-mask" data-identity-mask></div>
+
+  <div class="identity-card" role="dialog" aria-modal="true" aria-labelledby="identity-title">
+    <div class="identity-head">
+      <span class="identity-title" id="identity-title">评论身份</span>
+      <button
+        type="button"
+        class="identity-close"
+        data-identity-close
+        aria-label="关闭"
+        title="关闭"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 6 18 18M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="identity-body">
+      {/* 头像单独居中成一行：打开卡片第一眼看到的是「你的头像」 */}
+      <div class="identity-avatar-row">
+        <span class="identity-avatar" data-identity-preview data-has-image="true" style={gradientOf(defaultContact)}>
+          <img data-avatar-img src={siteConfig.author.avatarPoster} alt="" decoding="async" />
+          <span data-avatar-initial hidden>{initial}</span>
+        </span>
+      </div>
+
+      <label class="identity-field">
+        <span class="identity-label">昵称</span>
+        <input
+          class="identity-input"
+          type="text"
+          name="comment-name"
+          maxlength="24"
+          autocomplete="nickname"
+          placeholder="怎么称呼你"
+          data-identity-name-input
+        />
+      </label>
+
+      <label class="identity-field">
+        <span class="identity-label">邮箱</span>
+        <input
+          class="identity-input"
+          type="email"
+          name="comment-email"
+          maxlength="64"
+          autocomplete="email"
+          placeholder="用来认领头像，不会公开"
+          data-identity-email-input
+        />
+      </label>
+
+      <p class="identity-error" data-identity-error hidden></p>
+    </div>
+
+    <div class="identity-foot">
+      <button type="button" class="identity-btn" data-identity-cancel>取消</button>
+      <button type="button" class="identity-btn identity-btn--primary" data-identity-save>保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'pavo:comment-identity';
+
+  interface Identity {
+    name: string;
+    email: string;
+  }
+
+  const header = document.querySelector<HTMLElement>('[data-identity-open]')?.closest('.panel-header');
+  const opener = header?.querySelector<HTMLButtonElement>('[data-identity-open]');
+  const pop = document.querySelector<HTMLElement>('[data-identity-pop]');
+  const nameInput = pop?.querySelector<HTMLInputElement>('[data-identity-name-input]');
+  const emailInput = pop?.querySelector<HTMLInputElement>('[data-identity-email-input]');
+  const errorLine = pop?.querySelector<HTMLElement>('[data-identity-error]');
+
+  if (header && opener && pop && nameInput && emailInput && errorLine) {
+    const nameText = header.querySelector<HTMLElement>('[data-identity-name]');
+    const contactText = header.querySelector<HTMLElement>('[data-identity-contact]');
+    const headAvatar = header.querySelector<HTMLElement>('[data-identity-avatar]');
+    const previewAvatar = pop.querySelector<HTMLElement>('[data-identity-preview]');
+    const defaultName = nameText?.textContent ?? '';
+
+    /* ---------------- 头像：永远由「邮箱 + 昵称」现算 ---------------- */
+
+    const hashOf = (value: string) => {
+      let hash = 2166136261;
+      for (let index = 0; index < value.length; index += 1) {
+        hash = Math.imul(hash ^ value.charCodeAt(index), 16777619);
+      }
+      return hash >>> 0;
+    };
+
+    const gradientOf = (email: string) => {
+      const hash = hashOf(email.trim().toLowerCase());
+      const roll = hash % 100;
+      const step = (hash >>> 8) % 1000;
+      const hue = roll < 26 ? step % 55 : 135 + (step % 225);
+      const delta = 14 + ((hash >>> 9) % 23);
+      let hue2 = (hash >>> 13) % 2 === 0 ? hue + delta : hue - delta;
+      if (hue2 > 55 && hue2 < 135) hue2 = hue - delta;
+      hue2 = ((hue2 % 360) + 360) % 360;
+      const light = 0.56 + ((hash >>> 17) % 5) / 100;
+      return [
+        `oklch(${light.toFixed(3)} 0.14 ${hue})`,
+        `oklch(${(light - 0.07).toFixed(3)} 0.17 ${hue2})`,
+      ] as const;
+    };
+
+    /** 只认这三种域名且 @ 前全是数字，别名邮箱拿不到 QQ 号就退回首字 */
+    const qqOf = (email: string) => {
+      const match = /^(\d{5,12})@(?:qq\.com|vip\.qq\.com|foxmail\.com)$/i.exec(email.trim());
+      return match ? match[1] : null;
+    };
+
+    const initialOf = (name: string) =>
+      (Array.from(name.trim())[0] ?? '?').toUpperCase();
+
+    const paintAvatar = (box: HTMLElement, name: string, email: string) => {
+      const [from, to] = gradientOf(email);
+      box.style.setProperty('--avatar-from', from);
+      box.style.setProperty('--avatar-to', to);
+
+      const initial = box.querySelector<HTMLElement>('[data-avatar-initial]');
+      if (initial) initial.textContent = initialOf(name);
+
+      const image = box.querySelector<HTMLImageElement>('[data-avatar-img]');
+      const qq = qqOf(email);
+      if (image && qq) {
+        image.src = `https://q1.qlogo.cn/g?b=sdk&nk=${encodeURIComponent(qq)}&s=640`;
+        image.hidden = false;
+        box.dataset.hasImage = 'true';
+      } else {
+        image?.removeAttribute('src');
+        if (image) image.hidden = true;
+        box.dataset.hasImage = 'false';
+      }
+    };
+
+    /* qlogo 偶尔被挡：主域名挂了换另一条入口，再挂就退回首字，不留破图 */
+    document.addEventListener(
+      'error',
+      (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLImageElement)) return;
+        const box = target.closest<HTMLElement>('[data-identity-avatar], [data-identity-preview]');
+        if (!box || !target.src.includes('qlogo.cn/g')) return;
+        target.src = target.src
+          .replace('q1.qlogo.cn/g?b=sdk&nk=', 'q.qlogo.cn/headimg_dl?dst_uin=')
+          .replace(/&s=(\d+)/, '&spec=$1');
+      },
+      true,
+    );
+
+    /* ---------------- 身份读写 ---------------- */
+
+    const readStored = (): Identity | null => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw) as Partial<Identity>;
+        if (!parsed.name?.trim() || !parsed.email?.trim()) return null;
+        return { name: parsed.name.trim(), email: parsed.email.trim() };
+      } catch {
+        return null;
+      }
+    };
+
+    const apply = (identity: Identity) => {
+      if (nameText) nameText.textContent = identity.name;
+      if (contactText) contactText.textContent = identity.email;
+      if (headAvatar) paintAvatar(headAvatar, identity.name, identity.email);
+      if (previewAvatar) paintAvatar(previewAvatar, identity.name, identity.email);
+    };
+
+    /* ---------------- 弹窗开合 ---------------- */
+
+    const setError = (message: string) => {
+      errorLine.textContent = message;
+      errorLine.hidden = !message;
+    };
+
+    const open = () => {
+      pop.hidden = false;
+      setError('');
+      const stored = readStored();
+      nameInput.value = stored?.name ?? (nameText?.textContent ?? defaultName);
+      emailInput.value = stored?.email ?? (contactText?.textContent ?? '');
+      if (previewAvatar) paintAvatar(previewAvatar, nameInput.value, emailInput.value);
+      nameInput.focus({ preventScroll: true });
+      nameInput.select();
+    };
+
+    const close = () => {
+      pop.hidden = true;
+      opener.focus({ preventScroll: true });
+    };
+
+    const save = () => {
+      const name = nameInput.value.trim();
+      const email = emailInput.value.trim();
+
+      if (!name) {
+        setError('昵称不能为空');
+        nameInput.focus();
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        setError('邮箱格式不正确');
+        emailInput.focus();
+        return;
+      }
+
+      const identity = { name, email };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(identity));
+      } catch {
+        /* 存不了也照样应用，只是下次打开要重填 */
+      }
+      apply(identity);
+      close();
+      /* 填完身份就是想说话：把光标送进输入框 */
+      document.querySelector<HTMLElement>('[data-composer-input]')?.focus({ preventScroll: true });
+    };
+
+    opener.addEventListener('click', open);
+    pop.querySelector('[data-identity-close]')?.addEventListener('click', close);
+    pop.querySelector('[data-identity-cancel]')?.addEventListener('click', close);
+    pop.querySelector('[data-identity-save]')?.addEventListener('click', save);
+    pop.querySelector('[data-identity-mask]')?.addEventListener('click', close);
+
+    /* 输入时头像跟着变，不用等保存 */
+    const repaint = () =>
+      previewAvatar && paintAvatar(previewAvatar, nameInput.value, emailInput.value);
+    nameInput.addEventListener('input', repaint);
+    emailInput.addEventListener('input', repaint);
+
+    /* Enter 在输入框里等同「保存」 */
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !pop.hidden && event.target instanceof HTMLInputElement) {
+        event.preventDefault();
+        save();
+      }
+    });
+
+    /* ESC 只在这儿处理：弹窗开着就收弹窗、并拦下 dialog 的 cancel，
+       否则同一次 ESC 会把整条抽屉一起关掉。弹窗没开时照常放行 */
+    pop.closest('dialog')?.addEventListener('cancel', (event) => {
+      if (pop.hidden) return;
+      event.preventDefault();
+      close();
+    });
+
+    const stored = readStored();
+    if (stored) apply(stored);
+  }
+</script>
+
 <style>
+  /* 顶栏是半透明玻璃：面板底下那层壁纸会从这里透出来并被模糊掉 */
   .panel-header {
     display: flex;
+    flex: none;
     align-items: center;
-    gap: 0.5rem;
-    padding: 1rem 1rem 0.75rem 1.25rem;
+    gap: 0.55rem;
+    padding: 0.45rem 0.45rem 0.45rem 0.6rem;
     border-bottom: 1px solid var(--line-divider);
+    background: color-mix(in oklab, var(--card-bg) 55%, transparent);
+    backdrop-filter: blur(18px) saturate(1.6);
   }
 
-  .panel-title {
+  /* 整块身份区就是弹窗入口：负 margin 让 hover 底色有呼吸空间，又不撑高顶栏 */
+  .panel-id {
     display: flex;
+    min-width: 0;
     flex: 1;
-    align-items: baseline;
-    gap: 0.5rem;
-    font-size: 1rem;
-    font-weight: 700;
-    line-height: 1.5;
+    align-items: center;
+    gap: 0.55rem;
+    margin: -0.2rem;
+    padding: 0.2rem;
+    border: 0;
+    border-radius: 0.7rem;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    transition: background-color 0.16s var(--ease-standard);
   }
 
-  .panel-count {
+  .panel-id:hover {
+    background: color-mix(in oklab, var(--deep-text) 7%, transparent);
+  }
+
+  .panel-id:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+  }
+
+  /* 头像：有图铺满，没图是「渐变底 + 首字」；渐变由身份按邮箱哈希算 */
+  .panel-avatar {
+    display: inline-flex;
+    width: 2.1rem;
+    height: 2.1rem;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 9999px;
+    background-color: var(--primary);
+    background-image: linear-gradient(140deg, var(--avatar-from, #7cc0f8), var(--avatar-to, #3f7fe0));
+    color: #fff;
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1;
+    user-select: none;
+  }
+
+  .panel-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* [hidden] 要显式压掉：上面的 display:block 优先级高于 UA 规则 */
+  .panel-avatar img[hidden] {
+    display: none !important;
+  }
+
+  .panel-avatar[data-has-image='true'] {
+    background-image: none;
+  }
+
+  .panel-avatar[data-has-image='true'] [data-avatar-initial] {
+    display: none;
+  }
+
+  .panel-avatar[data-has-image='false'] [data-avatar-img] {
+    display: none;
+  }
+
+  .panel-text {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.08rem;
+  }
+
+  .panel-name {
+    overflow: hidden;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .panel-contact {
+    overflow: hidden;
     color: var(--content-meta);
-    font-size: 0.8125rem;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
+    font-size: 0.7rem;
+    line-height: 1.15;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 编辑入口是小圆钮：常驻但克制，悬浮整块身份区时才浮出主题色淡底 */
+  .panel-edit {
+    display: inline-flex;
+    width: 1.6rem;
+    height: 1.6rem;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+    border-radius: 9999px;
+    color: var(--content-meta);
+    opacity: 0.7;
+    transition:
+      background-color 0.16s var(--ease-standard),
+      color 0.16s var(--ease-standard),
+      opacity 0.16s var(--ease-standard);
+  }
+
+  .panel-edit svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .panel-id:hover .panel-edit,
+  .panel-id:focus-visible .panel-edit {
+    background: color-mix(in oklab, var(--primary) 14%, transparent);
+    color: var(--primary);
+    opacity: 1;
+  }
+
+  /* ---------------- 身份弹窗 ---------------- */
+
+  .identity-pop {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+
+  .identity-pop[hidden] {
+    display: none;
+  }
+
+  .identity-mask {
+    position: absolute;
+    inset: 0;
+    background: rgb(0 0 0 / 0.32);
+    backdrop-filter: blur(3px);
+    animation: identity-fade 0.16s var(--ease-standard);
+  }
+
+  .identity-card {
+    position: relative;
+    width: min(19.5rem, 100%);
+    max-height: 100%;
+    padding: 0.9rem 0.95rem 0.95rem;
+    overflow: auto;
+    border-radius: 1rem;
+    background: var(--card-bg);
+    color: var(--deep-text);
+    box-shadow: 0 18px 46px rgb(0 0 0 / 0.28);
+    animation: identity-rise 0.18s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+
+  @keyframes identity-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes identity-rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+
+  .identity-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .identity-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .identity-close {
+    display: inline-flex;
+    width: 1.8rem;
+    height: 1.8rem;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--content-meta);
+    transition:
+      background-color 0.16s var(--ease-standard),
+      color 0.16s var(--ease-standard);
+  }
+
+  .identity-close svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .identity-close:hover {
+    background: color-mix(in oklab, var(--deep-text) 8%, transparent);
+    color: var(--deep-text);
+  }
+
+  .identity-body {
+    margin-top: 0.7rem;
+  }
+
+  .identity-avatar-row {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 0.55rem;
+  }
+
+  .identity-avatar {
+    display: inline-flex;
+    width: 3.4rem;
+    height: 3.4rem;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 9999px;
+    background-color: var(--primary);
+    background-image: linear-gradient(140deg, var(--avatar-from, #7cc0f8), var(--avatar-to, #3f7fe0));
+    color: #fff;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1;
+    user-select: none;
+  }
+
+  .identity-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .identity-avatar img[hidden] {
+    display: none !important;
+  }
+
+  .identity-avatar[data-has-image='true'] {
+    background-image: none;
+  }
+
+  .identity-avatar[data-has-image='true'] [data-avatar-initial] {
+    display: none;
+  }
+
+  .identity-avatar[data-has-image='false'] [data-avatar-img] {
+    display: none;
+  }
+
+  .identity-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+    margin-top: 0.65rem;
+  }
+
+  .identity-label {
+    color: var(--content-meta);
+    font-size: 0.72rem;
+    line-height: 1;
+  }
+
+  .identity-input {
+    height: 2.35rem;
+    padding: 0 0.7rem;
+    border: 1px solid var(--line-divider);
+    border-radius: 0.6rem;
+    background: color-mix(in oklab, var(--deep-text) 5%, transparent);
+    color: inherit;
+    font: inherit;
+    outline: none;
+    transition:
+      border-color 0.16s var(--ease-standard),
+      box-shadow 0.16s var(--ease-standard);
+  }
+
+  .identity-input::placeholder {
+    color: color-mix(in oklab, var(--content-meta) 85%, transparent);
+  }
+
+  .identity-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 16%, transparent);
+  }
+
+  .identity-error {
+    margin: 0.55rem 0 0;
+    color: #e5484d;
+    font-size: 0.72rem;
+    line-height: 1.3;
+  }
+
+  .identity-error[hidden] {
+    display: none;
+  }
+
+  .identity-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.45rem;
+    margin-top: 0.9rem;
+  }
+
+  .identity-btn {
+    height: 2.15rem;
+    padding: 0 0.95rem;
+    border: 1px solid transparent;
+    border-radius: 0.6rem;
+    background: color-mix(in oklab, var(--deep-text) 8%, transparent);
+    color: inherit;
+    transition: background-color 0.16s var(--ease-standard);
+  }
+
+  .identity-btn:hover {
+    background: color-mix(in oklab, var(--deep-text) 13%, transparent);
+  }
+
+  .identity-btn:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+  }
+
+  .identity-btn--primary,
+  .identity-btn--primary:hover {
+    background: var(--primary);
+    color: var(--primary-contrast);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .identity-mask,
+    .identity-card {
+      animation: none;
+    }
   }
 </style>

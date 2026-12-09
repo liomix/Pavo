@@ -3,25 +3,38 @@
  * 评论面板：只有骨架 —— 抬头 / 内容 / 底栏，竖排三段。
  *
  * 三段都能换，不给就给默认：
- *   header  默认 PanelHeader（标题 + 条数 + 右侧操作槽）
+ *   header  默认 PanelHeader（身份头像 + 名字 + 联系方式，右侧留给壳放关闭钮）
  *   默认槽  默认 PanelBody（滚动轨道 + 空态）；列表结构从这一层换
- *   footer  不给就整段不渲染（等有评论服务了再放输入框）
+ *   footer  默认 PanelFooter（输入条）；不要输入条就显式给个空插槽
  *
  * 定位、背景、进出手势仍在壳里（抽屉 / 以后的居中弹窗），面板本身不碰。
  */
 import PanelBody from './_shared/PanelBody.astro';
+import PanelFooter from './_shared/PanelFooter.astro';
 import PanelHeader from './_shared/PanelHeader.astro';
 
 interface Props {
-  title?: string;
+  /** 顶栏名字；默认取站点配置里作者的名字 */
+  name?: string;
+  /** 名字下面那行小字 */
+  contact?: string;
   /** 内容区没有内容时的文案 */
   emptyText?: string;
+  /** 输入框占位文案 */
+  placeholder?: string;
   class?: string;
   /** 其余属性（id、data-*）原样落到面板根节点 */
   [key: string]: unknown;
 }
 
-const { title = '评论', emptyText = '还没有评论', class: className, ...rest } = Astro.props;
+const {
+  name,
+  contact,
+  emptyText = '还没有评论',
+  placeholder,
+  class: className,
+  ...rest
+} = Astro.props;
 ---
 
 <section
@@ -30,7 +43,7 @@ const { title = '评论', emptyText = '还没有评论', class: className, ...re
   {...rest}
 >
   <slot name="header">
-    <PanelHeader title={title}>
+    <PanelHeader name={name} contact={contact}>
       <slot name="action" slot="action" />
     </PanelHeader>
   </slot>
@@ -39,12 +52,16 @@ const { title = '评论', emptyText = '还没有评论', class: className, ...re
     <PanelBody emptyText={emptyText} />
   </slot>
 
-  <slot name="footer" />
+  <slot name="footer">
+    <PanelFooter placeholder={placeholder} />
+  </slot>
 </section>
 
 <style>
-  /* 骨架只保证两件事：竖排、中间那段能收缩（否则内容一多就顶穿面板） */
+  /* 骨架只保证两件事：竖排、中间那段能收缩（否则内容一多就顶穿面板）。
+     另外它是「身份弹窗」的定位参照 —— 弹窗铺满面板而不是整个视口 */
   .comment-panel {
+    position: relative;
     display: flex;
     min-height: 0;
     flex-direction: column;

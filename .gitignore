@@ -16,3 +16,4 @@ docs
 # 开发阶段,排除content以及封面
 src/content/
 public/images/posts
+public/images/emoji
