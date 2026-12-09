@@ -1,8 +1,9 @@
 ---
 /**
- * 动态页的评论抽屉：把通用评论面板装进一个从右侧淡入的 <dialog>。
+ * 动态页的评论抽屉：面板就站在右列那一格 —— 左边界与右列卡片重合，
+ * 上边距等于卡片到导航栏的那一段，宽高跟着列走，读起来像是右列临时长出来的卡。
  *
- * 壳负责的全部是「位置与进出」——全屏透明 dialog、遮罩模糊、面板宽度/背景/投影，
+ * 壳负责「位置与进出」：dialog 自己就是面板（玻璃底 / 圆角 / 投影）、遮罩模糊，
  * 以及按钮 / 点遮罩 / ESC 三条关闭路径。评论的内容与排版一概在 CommentPanel 里，
  * 以后要换成居中弹窗，只写一个新的壳，面板不用动。
  */
@@ -58,24 +59,52 @@ import Icon from '@/components/Icon/Icon.astro';
        视线也会读成「亮完了还在动」，观感就是那点说不清的弹性。
        遮罩、面板、dialog 的 display/overlay 共用同一个时长，收尾一起停。 */
     --drawer-fade: var(--duration-medium);
+    /* 尺寸与位置跟着右列卡片走：左边界 = 右列左边（含容器留白），
+       右、下贴屏幕边 —— 它是抽屉，不是浮在列里的弹窗。
+       左边界 ⇒ 宽度 = 容器留白 + 列宽，容器换尺寸这条也会自己跟上。 */
+    --drawer-gutter: calc((100vw - min(92vw, var(--page-width))) / 2 + 1rem);
+    --drawer-top: calc(var(--navbar-height) + 1.5rem);
     position: fixed;
-    inset: 0;
-    width: 100%;
+    inset: var(--drawer-top) 0 0 auto;
+    width: calc(var(--drawer-gutter) + var(--sidebar-width-md));
+    /* UA 给 dialog 写死了 height: fit-content，不覆盖掉就不会被上下的 top/bottom 撑开 */
+    height: auto;
     max-width: none;
-    height: 100%;
     max-height: none;
     margin: 0;
     padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--deep-text);
     overflow: hidden;
+    /* dialog 本身就是面板；贴边的右侧与底部不描边、不切角，只留左上那个角 */
+    border-width: 1px 0 0 1px;
+    border-style: solid;
+    border-color: var(--glass-border);
+    border-radius: var(--radius-2xl) 0 0 0;
+    background: var(--glass-card-bg);
+    backdrop-filter: blur(var(--glass-panel-blur)) saturate(var(--glass-saturate));
+    box-shadow:
+      var(--shadow-glass-inset),
+      -16px 0 40px -28px light-dark(rgb(0 0 0 / 0.32), rgb(0 0 0 / 0.6)),
+      0 -16px 40px -28px light-dark(rgb(0 0 0 / 0.32), rgb(0 0 0 / 0.6));
+    color: var(--deep-text);
+    opacity: 0;
     /* 关闭时浏览器默认立刻 display:none，淡出来不及播。
        让 overlay / display 也走过渡（allow-discrete），元素才会在收起动画期间继续存在。
        时长读令牌，prefers-reduced-motion 下自动归零。 */
     transition:
+      opacity var(--drawer-fade) var(--ease-standard),
       overlay var(--drawer-fade) var(--ease-standard) allow-discrete,
       display var(--drawer-fade) var(--ease-standard) allow-discrete;
+  }
+
+  .comment-drawer[open] {
+    opacity: 1;
+  }
+
+  /* 打开的一瞬间从 0 起算，才是「渐显」而不是直接到位 */
+  @starting-style {
+    .comment-drawer[open] {
+      opacity: 0;
+    }
   }
 
   .comment-drawer::backdrop {
@@ -89,36 +118,26 @@ import Icon from '@/components/Icon/Icon.astro';
     opacity: 1;
   }
 
-  /* 打开的一瞬间从 0 起算，遮罩才是「渐显」而不是直接到位 */
   @starting-style {
     .comment-drawer[open]::backdrop {
       opacity: 0;
     }
   }
 
-  /* 面板是子组件的根，拿不到这一层的 scope 属性，只能用 :global 指过去 */
+  /* 面板是子组件的根，拿不到这一层的 scope 属性，只能用 :global 指过去。
+     壳已经把高度定好，面板只管填满 —— 它内部自己决定谁滚动。 */
   .comment-drawer :global(.drawer-panel) {
-    position: absolute;
-    inset-block: 0;
-    right: 0;
-    width: min(24rem, 100%);
     height: 100%;
-    border-left: 1px solid var(--glass-border);
-    background: var(--glass-card-bg);
-    backdrop-filter: blur(var(--glass-panel-blur)) saturate(var(--glass-saturate));
-    box-shadow: -24px 0 48px -32px light-dark(rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.6));
-    overflow: hidden;
-    opacity: 0;
-    transition: opacity var(--drawer-fade) var(--ease-standard);
   }
 
-  .comment-drawer[open] :global(.drawer-panel) {
-    opacity: 1;
-  }
-
-  @starting-style {
-    .comment-drawer[open] :global(.drawer-panel) {
-      opacity: 0;
+  /* 窄屏没有右列可对齐（lg 以下侧栏整列隐藏），退回贴边的整高抽屉 */
+  @media (max-width: 63.9375rem) {
+    .comment-drawer {
+      inset: 0 0 0 auto;
+      width: min(24rem, 100%);
+      border-radius: 0;
+      border-block: 0;
+      border-right: 0;
     }
   }
 
