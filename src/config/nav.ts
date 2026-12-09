@@ -14,9 +14,11 @@ export interface NavLink {
 
 /** 导航唯一来源：一级分组 + 二级菜单，组件只消费不定义。
  *
- *  结构照参考站（我的 / 文章 / 社交 / 链接），只挂本站在计划内的页面：
- *  归档、系列、动态、友链、留言这些参考站有、本站没有的页面不写进来，
- *  免得点出一个死链 —— 想加就把对应目录建好再补一行。 */
+ *  分组与菜单项照参考站：我的 / 文章 / 社交 / 链接，二级项的名字和图标也照它
+ *  （图标走 FA，与导航栏其余部分同一套造型）。
+ *
+ *  其中动态、系列、友链、留言这几个页面本站还没建，地址先按 /navigation/<名字> 挂上，
+ *  等页面落地就不用再动导航；点进去目前是 404。 */
 export const navLinks: NavLink[] = [
   {
     label: '我的',
@@ -24,16 +26,25 @@ export const navLinks: NavLink[] = [
     children: [
       { label: '关于我', href: '/navigation/about', icon: 'address-card' },
       { label: '图书', href: '/navigation/book', icon: 'book-open' },
+      { label: '动态', href: '/navigation/dynamic', icon: 'comments' },
     ],
   },
   {
     label: '文章',
-    icon: 'newspaper',
+    icon: 'file-lines',
     children: [
-      { label: '归档', href: '/navigation/archive', icon: 'calendar' },
+      { label: '归档', href: '/navigation/archive', icon: 'box-archive' },
       { label: '分类', href: '/navigation/categories', icon: 'folder-open' },
       { label: '标签', href: '/navigation/tags', icon: 'tags' },
-      { label: '全部文章', href: '/posts', icon: 'file-lines' },
+      { label: '系列', href: '/navigation/series', icon: 'layer-group' },
+    ],
+  },
+  {
+    label: '社交',
+    icon: 'user-group',
+    children: [
+      { label: '友链', href: '/navigation/friends', icon: 'link' },
+      { label: '留言', href: '/navigation/guestbook', icon: 'comment-dots' },
     ],
   },
   {

@@ -22,7 +22,10 @@ import { faArrowRotateLeft } from '@fortawesome/free-solid-svg-icons/faArrowRota
 import { faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons/faArrowUpRightFromSquare';
 import { faBars } from '@fortawesome/free-solid-svg-icons/faBars';
 import { faBookOpen } from '@fortawesome/free-solid-svg-icons/faBookOpen';
+import { faBoxArchive } from '@fortawesome/free-solid-svg-icons/faBoxArchive';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons/faChevronDown';
+import { faCommentDots } from '@fortawesome/free-solid-svg-icons/faCommentDots';
+import { faComments } from '@fortawesome/free-solid-svg-icons/faComments';
 import { faCopy } from '@fortawesome/free-solid-svg-icons/faCopy';
 import { faEnvelope } from '@fortawesome/free-solid-svg-icons/faEnvelope';
 import { faFileLines } from '@fortawesome/free-solid-svg-icons/faFileLines';
@@ -30,14 +33,15 @@ import { faFill } from '@fortawesome/free-solid-svg-icons/faFill';
 import { faFolderOpen } from '@fortawesome/free-solid-svg-icons/faFolderOpen';
 import { faGear } from '@fortawesome/free-solid-svg-icons/faGear';
 import { faImage } from '@fortawesome/free-solid-svg-icons/faImage';
+import { faLayerGroup } from '@fortawesome/free-solid-svg-icons/faLayerGroup';
 import { faLink } from '@fortawesome/free-solid-svg-icons/faLink';
 import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons/faMagnifyingGlass';
 import { faMusic } from '@fortawesome/free-solid-svg-icons/faMusic';
-import { faNewspaper } from '@fortawesome/free-solid-svg-icons/faNewspaper';
 import { faPalette } from '@fortawesome/free-solid-svg-icons/faPalette';
 import { faTableCells } from '@fortawesome/free-solid-svg-icons/faTableCells';
 import { faTags } from '@fortawesome/free-solid-svg-icons/faTags';
 import { faUser } from '@fortawesome/free-solid-svg-icons/faUser';
+import { faUserGroup } from '@fortawesome/free-solid-svg-icons/faUserGroup';
 import { faXmark } from '@fortawesome/free-solid-svg-icons/faXmark';
 
 export const iconNames = [
@@ -79,7 +83,10 @@ export const faIcons = {
   'arrow-up-right-from-square': faArrowUpRightFromSquare,
   bars: faBars,
   'book-open': faBookOpen,
+  'box-archive': faBoxArchive,
   'chevron-down': faChevronDown,
+  'comment-dots': faCommentDots,
+  comments: faComments,
   copy: faCopy,
   discord: faDiscord,
   envelope: faEnvelope,
@@ -90,14 +97,15 @@ export const faIcons = {
   github: faGithub,
   image: faImage,
   instagram: faInstagram,
+  'layer-group': faLayerGroup,
   link: faLink,
   'magnifying-glass': faMagnifyingGlass,
   music: faMusic,
-  newspaper: faNewspaper,
   palette: faPalette,
   'table-cells': faTableCells,
   tags: faTags,
   tiktok: faTiktok,
+  'user-group': faUserGroup,
   user: faUser,
   xmark: faXmark,
 } as const;
