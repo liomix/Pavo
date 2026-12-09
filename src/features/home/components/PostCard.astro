@@ -2,6 +2,7 @@
 import Container from '@/components/Container.astro';
 import Icon from '@/components/Icon/Icon.astro';
 import NumberAnimated from '@/components/NumberAnimated.astro';
+import Tag from '@/components/Tag.astro';
 import { formatRelativeDate } from '@/lib/format/date';
 import type { Post } from '@/lib/posts';
 import { postUrl } from '@/lib/seo/url';
@@ -43,20 +44,8 @@ const restTagCount = tags.length - visibleTags.length;
       {description && <p class="line-clamp-2 text-base leading-6 text-muted-foreground">{description}</p>}
 
       <div class="mt-auto flex flex-nowrap items-center gap-1.5 pt-3">
-        {
-          visibleTags.map((tag) => (
-            <span class="rounded-full bg-primary/8 px-2.5 py-1 text-xs font-medium leading-4 text-primary-ink">
-              {tag}
-            </span>
-          ))
-        }
-        {
-          restTagCount > 0 && (
-            <span class="rounded-full bg-primary/8 px-2.5 py-1 text-xs font-medium leading-4 text-primary-ink">
-              +{restTagCount}
-            </span>
-          )
-        }
+        {visibleTags.map((tag) => <Tag label={tag} />)}
+        {restTagCount > 0 && <Tag label={`+${restTagCount}`} />}
       </div>
     </div>
   </a>

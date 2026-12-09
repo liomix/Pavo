@@ -1,0 +1,93 @@
+---
+import Container from '@/components/Container.astro';
+import Tag from '@/components/Tag.astro';
+import ECharts from '@/components-pro/ECharts.astro';
+import ThreeColLayout from '@/layouts/ThreeColLayout.astro';
+import { getCategories } from '../_shared/lib/taxonomy';
+
+/**
+ * 分类页：一眼看清「文章都分在哪些题材里」。
+ *
+ * 没有页面横幅 —— 标题就是图表卡的抬头，图表紧跟着它，中间不隔一层壳。
+ * 主区比参考站宽得多（我们 1100 上下，它 810），所以玫瑰图的半径、标签线、
+ * 底部图例都放得开，不必挤在一起。
+ *
+ * 配色不是彩虹：整站只有一个色相，多色会打架。这里用主题色往卡片底里逐级混出来的
+ * 色阶，换主题色整张图跟着走（交给 ECharts 壳的 palette 解析）。
+ */
+const categories = await getCategories();
+const total = categories.reduce((sum, item) => sum + item.count, 0);
+
+/* 从满色一路淡下去，最后一档混到 50%，相邻两片仍有区分 */
+const shades = categories.map((_, index) => {
+  const steps = Math.max(1, categories.length - 1);
+  const ratio = Math.round(100 - (index * 50) / steps);
+  return `color-mix(in oklab, var(--primary) ${ratio}%, var(--card-bg))`;
+});
+
+const option = {
+  tooltip: { trigger: 'item', formatter: '{b}：{c} 篇（{d}%）' },
+  legend: {
+    bottom: 0,
+    icon: 'circle',
+    itemWidth: 9,
+    itemHeight: 9,
+    itemGap: 18,
+    textStyle: { fontSize: 12 },
+  },
+  series: [
+    {
+      type: 'pie',
+      radius: ['28%', '64%'],
+      center: ['50%', '46%'],
+      roseType: 'area',
+      itemStyle: { borderRadius: 6 },
+      /* 名字 + 占比；篇数在下半部分的胶囊里，图里只回答「占多少」 */
+      label: { formatter: '{b}  {d}%' },
+      labelLine: { length: 12, length2: 16 },
+      emphasis: { scaleSize: 6 },
+      data: categories.map((item) => ({ name: item.name, value: item.count })),
+    },
+  ],
+};
+---
+
+<ThreeColLayout title="分类" description="按题材看文章" cards={['profile']}>
+  {
+    categories.length > 0 ? (
+      <>
+        <Container class="px-5 py-6 md:px-8 md:py-7">
+          <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 class="text-2xl font-bold leading-tight">分类</h1>
+            <p class="text-sm text-muted-foreground">
+              {categories.length} 个分类，{total} 篇文章
+            </p>
+          </div>
+
+          <ECharts
+            option={option}
+            palette={shades}
+            height="24rem"
+            label="各分类的文章占比"
+            class="mt-2"
+          />
+        </Container>
+
+        <Container class="mt-4 p-5 md:p-8">
+          <div class="flex flex-wrap gap-2.5">
+            {categories.map((item) => (
+              <Tag
+                label={item.name}
+                count={item.count}
+                size="md"
+                href={`/navigation/archive/?category=${encodeURIComponent(item.name)}`}
+              />
+            ))}
+          </div>
+        </Container>
+      </>
+    ) : (
+      <Container class="p-8 text-center text-sm text-muted-foreground">还没有文章。</Container>
+    )
+  }
+</ThreeColLayout>

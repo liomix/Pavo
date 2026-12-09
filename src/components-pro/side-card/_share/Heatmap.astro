@@ -6,10 +6,12 @@
 interface Props {
   /** 文章发布日期，只用来统计，不关心顺序 */
   dates: Date[];
+  /** 统计哪一年；默认今年。跨年份的集合不能直接铺进同一张 12 个月的表 */
+  year?: number;
   class?: string;
 }
 
-const { dates, class: className } = Astro.props;
+const { dates, year = new Date().getFullYear(), class: className } = Astro.props;
 
 const MONTHS = 12;
 const WEEKS = 4;
@@ -20,7 +22,10 @@ const weekOf = (date: Date) => Math.min(WEEKS - 1, Math.floor((date.getDate() - 
 
 /* counts[week][month] */
 const counts: number[][] = Array.from({ length: WEEKS }, () => Array(MONTHS).fill(0));
-for (const date of dates) counts[weekOf(date)][monthOf(date)] += 1;
+for (const date of dates) {
+  if (date.getFullYear() !== year) continue;
+  counts[weekOf(date)][monthOf(date)] += 1;
+}
 
 /* 按「行优先」展开：第一行是 12 个月的第 1 周，与参考站的 DOM 顺序一致 */
 const cells = counts.flatMap((row, week) =>

@@ -49,7 +49,7 @@ const bodyId = `archive-year-${year}`;
     <span class="year-num">{year}</span>
     <span class="year-rule" aria-hidden="true"></span>
     <span class="year-meta">
-      <span class="year-count">{entries.length}</span> 篇 · {words} 字
+      <span class="year-count">{entries.length}</span> 篇<span data-year-words> · {words} 字</span>
       <Icon name="chevron-down" size={16} class="year-chevron" />
     </span>
   </button>
@@ -58,7 +58,11 @@ const bodyId = `archive-year-${year}`;
     <ul class="year-grid">
       {
         entries.map((entry) => (
-          <li>
+          <li
+            data-archive-entry
+            data-tags={entry.tags.join('|')}
+            data-category={entry.category ?? ''}
+          >
             <a class="entry group" href={`/posts/${entry.id}`}>
               <CoverImage src={entry.cover} title={entry.title} class="entry-cover aspect-[2/1] rounded-lg" />
 

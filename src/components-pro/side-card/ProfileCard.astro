@@ -16,11 +16,11 @@ const { name, tagline, avatar, avatarPoster, github, socials, status } = siteCon
 const posts = await getSortedPosts();
 const counters = [
   { value: posts.length, label: '文章', href: '/posts/' },
-  { value: new Set(posts.flatMap(({ data }) => data.tags)).size, label: '标签', href: '/tags/' },
+  { value: new Set(posts.flatMap(({ data }) => data.tags)).size, label: '标签', href: '/navigation/tags' },
   {
     value: new Set(posts.map(({ data }) => data.category).filter(Boolean)).size,
     label: '分类',
-    href: '/categories/',
+    href: '/navigation/categories',
   },
 ];
 

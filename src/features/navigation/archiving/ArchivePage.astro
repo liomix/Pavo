@@ -56,6 +56,20 @@ const years = [...groups.entries()]
 
 <ThreeColLayout title="归档" description="按时间翻过去的文章" cards={['profile']}>
   <Container as="section" class="h-full px-5 py-6 md:px-8 md:py-8">
+    <div
+      class="mb-6 hidden items-center gap-3 rounded-xl bg-primary/8 px-4 py-2.5 text-sm"
+      data-archive-filter
+    >
+      <span class="text-muted-foreground">筛选</span>
+      <strong class="font-semibold text-primary-ink" data-filter-label></strong>
+      <a
+        href="/navigation/archive"
+        class="ml-auto text-primary-ink underline decoration-primary/40 underline-offset-4 transition-colors hover:decoration-primary"
+      >
+        清除
+      </a>
+    </div>
+
     {
       years.length > 0 ? (
         years.map((item, index) => (
@@ -65,6 +79,10 @@ const years = [...groups.entries()]
         <p class="py-16 text-center text-sm text-muted-foreground">还没有文章。</p>
       )
     }
+
+    <p class="py-16 text-center text-sm text-muted-foreground" data-archive-empty hidden>
+      没有匹配的文章。
+    </p>
   </Container>
 </ThreeColLayout>
 
@@ -85,5 +103,61 @@ const years = [...groups.entries()]
       body.inert = !open;
       head.setAttribute('aria-expanded', String(open));
     });
+  }
+
+  /**
+   * 标签 / 分类筛选。
+   *
+   * 静态页没法按查询串生成，只能在浏览器里就地隐藏不匹配的条目；
+   * 年份的篇数、折叠状态、空态都跟着重算 —— 否则会出现「写着 6 篇、只剩 1 篇」的假数字。
+   * 入口是分类页和标签页的胶囊：/navigation/archive/?tag=CSS、/navigation/archive/?category=前端。
+   */
+  const params = new URLSearchParams(location.search);
+  const filterKey = (['tag', 'category'] as const).find((key) => params.get(key));
+  const filterValue = filterKey ? params.get(filterKey)?.trim() : '';
+
+  if (filterKey && filterValue) {
+    let matchedPosts = 0;
+
+    for (const block of blocks) {
+      const body = block.querySelector<HTMLElement>('[data-year-body]');
+      const head = block.querySelector<HTMLElement>('[data-year-toggle]');
+      let matched = 0;
+
+      for (const entry of block.querySelectorAll<HTMLElement>('[data-archive-entry]')) {
+        const hit =
+          filterKey === 'tag'
+            ? (entry.dataset.tags ?? '').split('|').includes(filterValue)
+            : entry.dataset.category === filterValue;
+
+        entry.hidden = !hit;
+        if (hit) matched += 1;
+      }
+
+      block.hidden = matched === 0;
+      matchedPosts += matched;
+
+      /* 篇数改成实际剩的；字数没有逐条数据，筛选时直接撤掉，不留一个错的数字 */
+      const count = block.querySelector<HTMLElement>('.year-count');
+      if (count) count.textContent = String(matched);
+      block.querySelector<HTMLElement>('[data-year-words]')?.setAttribute('hidden', '');
+
+      /* 有命中的年份全部展开 —— 筛完还得手动点开去找，等于没筛 */
+      if (matched > 0 && body && head) {
+        body.toggleAttribute('data-open', true);
+        body.inert = false;
+        head.setAttribute('aria-expanded', 'true');
+      }
+    }
+
+    const label = document.querySelector<HTMLElement>('[data-filter-label]');
+    if (label) label.textContent = `${filterKey === 'tag' ? '标签' : '分类'}：${filterValue}`;
+
+    const bar = document.querySelector<HTMLElement>('[data-archive-filter]');
+    bar?.classList.replace('hidden', 'flex');
+
+    if (matchedPosts === 0) {
+      document.querySelector<HTMLElement>('[data-archive-empty]')?.removeAttribute('hidden');
+    }
   }
 </script>

@@ -1,0 +1,51 @@
+---
+/**
+ * 标签胶囊：全站唯一出处。
+ *
+ * 两种尺寸：sm 贴在卡片底部（12px，只有字），md 用在标签 / 分类的列表页（14px，可带计数徽标）。
+ * 给 href 才渲染成链接 —— 卡片上的 +N、归档行里的分类是纯文字，不该有 hover 和指针。
+ * 配色只吃主题色：底 8%，字用 primary-ink（过 4.5:1 的那一档）；hover 把底抬到 18%、字换成主题色本身。
+ */
+interface Props {
+  label: string;
+  /** 给了才出现计数徽标 */
+  count?: number;
+  /** 给了就渲染成链接 */
+  href?: string;
+  size?: 'sm' | 'md';
+  class?: string;
+}
+
+const { label, count, href, size = 'sm', class: className } = Astro.props;
+
+const Tag = href ? 'a' : 'span';
+
+const shape = size === 'md' ? 'gap-1.5 px-3 py-1.5 text-sm leading-5' : 'px-2.5 py-1 text-xs leading-4';
+---
+
+<Tag
+  href={href}
+  class:list={[
+    'inline-flex items-center rounded-full bg-primary/8 font-medium text-primary-ink no-underline transition-colors duration-200',
+    href && 'hover:bg-primary/18 hover:text-primary active:bg-primary/24',
+    href && 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+    shape,
+    className,
+  ]}
+  title={count != null ? `${label} · ${count} 篇文章` : undefined}
+>
+  {label}
+  {
+    count != null && (
+      <>
+        <span
+          aria-hidden="true"
+          class="inline-flex min-w-6 items-center justify-center rounded-full bg-primary/12 px-1.5 text-xs font-bold leading-4"
+        >
+          {count}
+        </span>
+        <span class="sr-only">篇文章</span>
+      </>
+    )
+  }
+</Tag>

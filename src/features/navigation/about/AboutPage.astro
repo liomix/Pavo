@@ -1,79 +1,55 @@
 ---
-import Avatar from '@/components/Avatar.astro';
-import Icon from '@/components/Icon/Icon.astro';
+import Container from '@/components/Container.astro';
+import ThreeColLayout from '@/layouts/ThreeColLayout.astro';
 import { siteConfig } from '@/config/site';
-import SingleColLayout from '@/layouts/SingleColLayout.astro';
 
 /**
- * 关于我：头像 · 名字 · 签名 · 几段自我介绍 · 联系方式。
- * 卡片壳由 SingleColLayout 给（整页就是一屏大容器），这里只负责内容和内边距；
- * 名字/头像/签名都取自站点配置，不重复存一份个人信息。
+ * 关于我：一页自述。
+ *
+ * 没有页面头。侧栏的资料卡已经把「我是谁」说完了（头像、名字、签名、三项计数、入口），
+ * 主列再摆一遍头像和名字只是重复。所以这一页只留字，版式按中文书籍的散文排：
+ * 段首缩进两字、段间不空行、行高放宽到 1.95，正文宽度收到 38rem（一行三十多个字）。
+ * 开头一句当标题，结尾一行落款 —— 一头一尾，中间是正文。
  */
-const { name, tagline, avatar, avatarPoster, bio, github } = siteConfig.author;
+const { name } = siteConfig.author;
 
 /* 联系方式从社交配置里找，填了才出现，不写死 */
 const email = siteConfig.author.socials.find((item) => item.icon === 'envelope')?.href;
 
 const paragraphs = [
-  '你好，我是 Liomix。这里放我写过的东西、做过的东西，还有一些还没想明白的问题。',
-  '白天写代码，晚上折腾界面。习惯把一个东西反复改到「看起来本来就该是这样」为止 —— 所以这个站点的间距都被量过，动效也收得住。',
+  `你好，我是 ${name}。这里放我写过的东西、做过的东西，还有一些还没想明白的问题。`,
+  '习惯把一个东西反复改到「看起来本来就该是这样」为止，所以这个站点的间距都被量过，动效也收得住。',
   'Pavo 是我自己的个人站：纯静态、无后端、没有多余的东西。视觉上以 Firefly 的魔改版为准，代码按自己的习惯重写了一遍。',
-  '不太会写自我介绍，更愿意让东西自己说话。想聊点什么，下面的入口都能找到我。',
 ];
-
-const linkClass =
-  'inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors';
 ---
 
-<SingleColLayout title="关于我" description={`${name} · ${tagline}`}>
-  <div class="p-6 md:p-10">
-    <div class="flex flex-col items-center gap-6 sm:flex-row">
-      <Avatar
-        src={avatar}
-        poster={avatarPoster}
-        fallbackText={name}
-        size={104}
-        loading="eager"
-        fetchpriority="high"
-        class="shrink-0"
-      />
+<ThreeColLayout title="关于我" description={`关于 ${name} 的一页自述`} cards={['profile']}>
+  <Container as="section" class="flex min-h-full items-center px-5 py-10 md:px-12 md:py-14">
+    <article class="mx-auto w-full max-w-[38rem]">
+      <h1
+        class="text-[clamp(1.875rem,3.2vw,2.5rem)] font-bold leading-[1.35] tracking-tight text-balance"
+      >
+        白天写代码，晚上折腾界面。
+      </h1>
 
-      <div class="min-w-0 text-center sm:text-left">
-        <h1 class="text-3xl font-bold leading-tight">{name}</h1>
-        <p class="mt-1.5 text-base text-muted-foreground">{tagline}</p>
-        <p class="mt-1 text-base text-muted-foreground">{bio}</p>
+      <div class="mt-7 border-t border-border pt-7 text-[1.0625rem] leading-[1.95] [&>p]:indent-[2em]">
+        {paragraphs.map((text) => <p>{text}</p>)}
+
+        <p>
+          不太会写自我介绍，更愿意让东西自己说话。想聊点什么，{email ? (
+            <a
+              href={email}
+              class="text-primary-ink underline decoration-primary/40 underline-offset-[5px] transition-colors hover:decoration-primary"
+            >
+              写信给我
+            </a>
+          ) : (
+            '下面的入口都能找到我'
+          )}。
+        </p>
       </div>
-    </div>
 
-    <div class="mt-6 flex max-w-[46rem] flex-col gap-4 border-t border-border pt-6 text-base leading-7">
-      {paragraphs.map((text) => <p>{text}</p>)}
-    </div>
-
-    <div class="mt-6 flex flex-wrap items-center gap-2">
-      {
-        github && (
-          <a
-            href={github}
-            target="_blank"
-            rel="noreferrer"
-            class={`${linkClass} bg-primary-soft text-primary-ink hover:bg-primary/12`}
-          >
-            <Icon name="github" size={16} />
-            GitHub
-          </a>
-        )
-      }
-      {
-        email && (
-          <a
-            href={email}
-            class={`${linkClass} text-muted-foreground hover:bg-primary-soft hover:text-primary-ink`}
-          >
-            <Icon name="envelope" size={16} />
-            Email
-          </a>
-        )
-      }
-    </div>
-  </div>
-</SingleColLayout>
+      <p class="mt-10 text-right text-xl leading-none text-muted-foreground">{name}</p>
+    </article>
+  </Container>
+</ThreeColLayout>
