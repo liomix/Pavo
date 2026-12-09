@@ -8,6 +8,48 @@
   --shadow-navbar: 0 4px 16px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.35));
   --shadow-button: 0 4px 12px light-dark(rgb(0 0 0 / 0.15), rgb(255 255 255 / 0.1));
 
+  /* ── 光感浮起：只动光，不动位置 ──
+   * 悬停时只把阴影放大、颜色加深，排版位置一点没挪 —— 卡片像是从光里升起来。
+   * 单层阴影一定糊：一条大模糊就是一个脏团。这里按距离拆层，各管一段：
+   *   inset 顶边高光（受光面）→ 贴边接触 → 中景光晕 → 远处光晕 → 四周环境光。
+   * **扩散（spread）只用 0 或极小的负值**：负扩散会把圆角一起缩小（1rem 的角减掉 10px
+   * 只剩 6px），阴影的角就「有棱有角」了。想要更远的光，加大 offset / blur，别用负扩散。
+   * 用法：静止 box-shadow: var(--elevation-rest)，悬停换成 var(--elevation-hover)。
+   * **别给 box-shadow 写 transition**：带过渡的阴影里 light-dark() 在切明暗时不会重算，
+   * 会一直冻在旧配色上。要「慢慢升起」就把悬停那层放到伪元素上，只过渡它的 opacity。 */
+  --elevation-rest:
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.06)),
+    0 1px 2px 0 light-dark(
+      color-mix(in oklab, var(--primary) 26%, transparent),
+      color-mix(in oklab, var(--primary) 38%, transparent)
+    ),
+    0 5px 16px -4px light-dark(
+      color-mix(in oklab, var(--primary) 20%, transparent),
+      color-mix(in oklab, var(--primary) 30%, transparent)
+    );
+
+  /* 整组光都用主题色：色相跟着换主题走，整站只有一套颜色语言。
+     浓度给得比通常的阴影高 —— 主题色压在偏绿的壁纸上对比弱，淡了就等于没有。
+     距离仍然靠 offset / blur 撑，不靠负扩散（负扩散会削掉圆角，边缘就有棱有角）。 */
+  --elevation-hover:
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.2)),
+    0 2px 6px 0 light-dark(
+      color-mix(in oklab, var(--primary) 48%, transparent),
+      color-mix(in oklab, var(--primary) 62%, transparent)
+    ),
+    0 10px 24px -4px light-dark(
+      color-mix(in oklab, var(--primary) 38%, transparent),
+      color-mix(in oklab, var(--primary) 52%, transparent)
+    ),
+    0 22px 44px -10px light-dark(
+      color-mix(in oklab, var(--primary) 28%, transparent),
+      color-mix(in oklab, var(--primary) 44%, transparent)
+    ),
+    0 0 28px 0 light-dark(
+      color-mix(in oklab, var(--primary) 16%, transparent),
+      color-mix(in oklab, var(--primary) 26%, transparent)
+    );
+
   /* 浮层层级：只登记「跨组件互相遮挡」的那几层 */
   --z-dropdown: 1000;
   --z-sticky: 1020;

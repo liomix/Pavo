@@ -67,6 +67,9 @@
   --shadow-lg: 0 10px 15px rgb(0 0 0 / 0.1);
   --shadow-xl: 0 20px 25px rgb(0 0 0 / 0.1);
   --shadow-2xl: 0 25px 50px rgb(0 0 0 / 0.25);
+  /* 光感浮起：静止 / 悬停两档，详见 tokens/elevation.css */
+  --shadow-rest: var(--elevation-rest);
+  --shadow-hover: var(--elevation-hover);
 
   /* ── 模糊梯度 ── */
   --blur-sm: 4px;

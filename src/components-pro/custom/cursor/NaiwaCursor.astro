@@ -147,15 +147,18 @@ const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
     /**
      * 谁是这一态：
      *   元素上写了 data-cursor-face="drag" / "enlarge" → 听它的（拖拽区、可放大图）
-     *   但按钮例外 —— 关闭、播放这类控件永远是指人的手，容器上的标记不该盖掉它
+     *   但能点的元素例外 —— 链接、按钮永远是指人的手，容器上的标记不该盖掉它们
      *
      * 注意用 data-cursor-face 而不是 data-cursor：后者已经被 <html> 占用（全局禁用系统光标），
      * closest 会一路走到根节点，把每一态都判成那个值。
      */
     const faceOf = (target: Element | null): Face => {
-      const marked = target?.closest<HTMLElement>('[data-cursor-face]')?.dataset.cursorFace;
-      if (marked && known.has(marked) && !target?.closest('button')) return marked as Face;
+      /* 能点的（链接、按钮）永远先给手：拖拽区里也常有卡片链接，标记不该把它们盖掉 */
       if (target?.closest(CLICKABLE)) return 'pointer';
+
+      const marked = target?.closest<HTMLElement>('[data-cursor-face]')?.dataset.cursorFace;
+      if (marked && known.has(marked)) return marked as Face;
+
       if (target?.closest(SELECTABLE)) return 'text';
       return 'default';
     };

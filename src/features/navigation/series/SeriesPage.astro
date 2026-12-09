@@ -31,7 +31,7 @@ const totalPosts = series.reduce((sum, item) => sum + item.posts.length, 0);
     {
       series.length > 0 ? (
         <div class="shelf" data-series-shelf>
-          <ol class="shelf-track" data-series-track>
+          <ol class="shelf-track" data-series-track data-cursor-face="drag">
             {series.map((item) => (
               <li class="series-card">
                 <header class="series-head">
@@ -39,17 +39,17 @@ const totalPosts = series.reduce((sum, item) => sum + item.posts.length, 0);
 
                   <p class="series-meta">
                     <span class="series-meta-item">
-                      <Icon name="file-lines" size={13} class="text-primary" />
+                      <Icon name="file-lines" size={14} class="text-primary" />
                       {item.posts.length} 篇 · {item.words} 字
                     </span>
                     <span class="series-meta-sep" aria-hidden="true" />
                     <span class="series-meta-item">
-                      <Icon name="calendar-edit" size={13} class="text-primary" />
+                      <Icon name="calendar-edit" size={14} class="text-primary" />
                       {item.span}
                     </span>
                     <span class="series-meta-sep" aria-hidden="true" />
                     <span class="series-meta-item">
-                      <Icon name="clock" size={13} class="text-primary" />
+                      <Icon name="clock" size={14} class="text-primary" />
                       更新 {item.latestIso.slice(5)}
                     </span>
                   </p>
@@ -97,6 +97,11 @@ const totalPosts = series.reduce((sum, item) => sum + item.posts.length, 0);
     align-items: stretch;
     gap: 1rem;
     min-height: 0;
+    /* 光的余量：裁切发生在 padding 外沿。四周环境光 28px、向下最远 56px，
+       所以 1.75 / 1.75 / 3.75rem —— 少一点就会看到一条被切平的发光线 */
+    padding: 1.75rem 1.75rem 3.75rem;
+    /* 吸附点要跟着内边距内缩，否则浏览器会把第一张卡吸到 padding 外面去（光就被切了） */
+    scroll-padding-inline: 1.75rem;
     overflow-x: auto;
     overflow-y: hidden;
     scroll-snap-type: x mandatory;
@@ -125,16 +130,36 @@ const totalPosts = series.reduce((sum, item) => sum + item.posts.length, 0);
     border: 1px solid color-mix(in oklab, var(--primary) 12%, transparent);
     border-radius: 1rem;
     background: color-mix(in oklab, var(--primary) 5%, var(--card-bg));
+    box-shadow: var(--shadow-rest);
     scroll-snap-align: start;
+    /* box-shadow 不参与过渡：带 transition 的阴影里 light-dark() 在切明暗时不会重算（见 elevation.css） */
     transition:
-      border-color 0.2s var(--ease-standard),
-      background-color 0.2s var(--ease-standard);
+      border-color var(--duration-medium) var(--ease-standard),
+      background-color var(--duration-medium) var(--ease-standard);
   }
 
-  /* 只换描边和底色，不做位移 —— 卡片贴着容器边缘，抬起会被 overflow 切掉顶部 */
+  /* 悬停的光单独放一层：靠 opacity 淡入淡出，阴影本身不参与过渡，
+     切明暗时颜色才会跟着翻（带 transition 的 box-shadow 会冻在旧配色上） */
+  .series-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: var(--shadow-hover);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-slow) var(--ease-standard);
+  }
+
+  .series-card:hover::after {
+    opacity: 1;
+  }
+
+  /* 悬停：位置不动，只把光放大 —— 模糊与扩散都变大一档，卡片像从光里升起来。
+     底色刻意不动：加主题色只会让它更暗，和「离光源更近」相反；抬起来的错觉交给光。 */
   .series-card:hover {
-    border-color: color-mix(in oklab, var(--primary) 32%, transparent);
-    background: color-mix(in oklab, var(--primary) 8%, var(--card-bg));
+    /* 描边只轻轻提亮：太实的一条线会盖住光，边缘看起来就又「有棱有角」了 */
+    border-color: color-mix(in oklab, var(--primary) 22%, transparent);
   }
 
   /* 抬头：标题居中，小信息全部收在标题下面，一行三个 */
@@ -150,9 +175,9 @@ const totalPosts = series.reduce((sum, item) => sum + item.posts.length, 0);
 
   .series-name {
     color: var(--deep-text);
-    font-size: 1.1875rem;
+    font-size: 1.25rem;
     font-weight: 700;
-    line-height: 1.5rem;
+    line-height: 1.625rem;
     text-wrap: balance;
   }
 
@@ -163,8 +188,8 @@ const totalPosts = series.reduce((sum, item) => sum + item.posts.length, 0);
     justify-content: center;
     gap: 0.5rem;
     color: var(--muted-foreground);
-    font-size: 0.75rem;
-    line-height: 1rem;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
     font-variant-numeric: tabular-nums;
   }
 
@@ -176,7 +201,7 @@ const totalPosts = series.reduce((sum, item) => sum + item.posts.length, 0);
 
   .series-meta-sep {
     width: 1px;
-    height: 0.75rem;
+    height: 0.875rem;
     background: var(--line-divider);
   }
 
@@ -211,16 +236,16 @@ const totalPosts = series.reduce((sum, item) => sum + item.posts.length, 0);
   .series-index,
   .series-date {
     color: var(--muted-foreground);
-    font-size: 0.6875rem;
-    line-height: 1.375rem;
+    font-size: 0.75rem;
+    line-height: 1.5rem;
     font-variant-numeric: tabular-nums;
   }
 
   .series-title {
     color: var(--deep-text);
-    font-size: 0.9375rem;
+    font-size: 1rem;
     font-weight: 600;
-    line-height: 1.375rem;
+    line-height: 1.5rem;
     transition: color 0.16s var(--ease-standard);
   }
 
@@ -288,6 +313,7 @@ const totalPosts = series.reduce((sum, item) => sum + item.posts.length, 0);
     .shelf-dot {
       transition: none;
     }
+
   }
 </style>
 
