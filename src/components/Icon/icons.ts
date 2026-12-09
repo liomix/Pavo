@@ -35,11 +35,13 @@ import { faGear } from '@fortawesome/free-solid-svg-icons/faGear';
 import { faImage } from '@fortawesome/free-solid-svg-icons/faImage';
 import { faLayerGroup } from '@fortawesome/free-solid-svg-icons/faLayerGroup';
 import { faLink } from '@fortawesome/free-solid-svg-icons/faLink';
+import { faLocationDot } from '@fortawesome/free-solid-svg-icons/faLocationDot';
 import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons/faMagnifyingGlass';
 import { faMusic } from '@fortawesome/free-solid-svg-icons/faMusic';
 import { faPalette } from '@fortawesome/free-solid-svg-icons/faPalette';
 import { faTableCells } from '@fortawesome/free-solid-svg-icons/faTableCells';
 import { faTags } from '@fortawesome/free-solid-svg-icons/faTags';
+import { faThumbtack } from '@fortawesome/free-solid-svg-icons/faThumbtack';
 import { faUser } from '@fortawesome/free-solid-svg-icons/faUser';
 import { faUserGroup } from '@fortawesome/free-solid-svg-icons/faUserGroup';
 import { faXmark } from '@fortawesome/free-solid-svg-icons/faXmark';
@@ -98,11 +100,13 @@ export const faIcons = {
   instagram: faInstagram,
   'layer-group': faLayerGroup,
   link: faLink,
+  'location-dot': faLocationDot,
   'magnifying-glass': faMagnifyingGlass,
   music: faMusic,
   palette: faPalette,
   'table-cells': faTableCells,
   tags: faTags,
+  thumbtack: faThumbtack,
   tiktok: faTiktok,
   'user-group': faUserGroup,
   user: faUser,

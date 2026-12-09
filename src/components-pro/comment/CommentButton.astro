@@ -1,0 +1,93 @@
+---
+/**
+ * 评论按钮：Lottie 气泡 + 计数。
+ *
+ * 壳走通用 Button；点开的是页面里那一个共用的评论抽屉（原生 <dialog>）——
+ * 动态流有几十条，每条都塞一个抽屉既费 DOM 也没必要，
+ * 按钮只负责把「这条是谁」交过去：data-comment-id，抽屉自己去填面板内容。
+ */
+import Button from '@/components/Button.astro';
+import LottieIcon from '@/components/LottieIcon.astro';
+import { formatCount } from '@/lib/format/number';
+
+interface Props {
+  /** 动态 id：交给抽屉，用来切评论线程 */
+  id: string;
+  count?: number;
+  class?: string;
+}
+
+const { id, count = 0, class: className } = Astro.props;
+---
+
+<Button
+  as="button"
+  class:list={['comment-button', className]}
+  data-comment-open
+  data-comment-id={id}
+  data-comment-base={count}
+  aria-expanded="false"
+  aria-haspopup="dialog"
+  aria-label="评论"
+  title="评论"
+>
+  <LottieIcon name="comment" size={18} autoplay={false} rest="last" class="comment-icon" />
+  <span class="comment-count" data-comment-count>{formatCount(count)}</span>
+</Button>
+
+<script>
+  const drawer = document.querySelector<HTMLDialogElement>('[data-comment-drawer]');
+
+  document.addEventListener('click', (event) => {
+    const button = (event.target as Element | null)?.closest<HTMLElement>('[data-comment-open]');
+    if (!button || !drawer) return;
+
+    const count = Number(button.dataset.commentBase ?? 0) || 0;
+    const id = button.dataset.commentId ?? '';
+
+    drawer.dataset.commentId = id;
+    drawer.querySelectorAll<HTMLElement>('[data-comment-thread-count]').forEach((node) => {
+      node.textContent = String(count);
+    });
+
+    /* 抽屉开着时按钮保持高亮：选中态统一交给 Button 的 is-active。
+       切到另一条动态时先清掉上一个按钮，否则会出现两个亮着的入口 */
+    document.querySelectorAll<HTMLElement>('[data-comment-open]').forEach((other) => {
+      other.setAttribute('aria-expanded', 'false');
+      other.classList.remove('is-active');
+    });
+    button.classList.add('is-active');
+    button.setAttribute('aria-expanded', 'true');
+    drawer.showModal();
+  });
+</script>
+
+<style>
+  .comment-count {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 图标是子组件渲染的，拿不到本组件的 scope 属性；类名带 comment- 前缀，不会误伤别处 */
+  :global(.comment-button .comment-icon) {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  /* 气泡素材是纯白填充：直接把填充换成 currentColor，颜色就完全交给按钮，
+     悬停 / 抽屉打开 / 日夜切换都自动跟随，不需要任何特判。
+     必须打到具体形状上 —— lottie 用 presentation attribute 写 fill，会赢过 <g> 继承。 */
+  :global(.comment-button .comment-icon svg),
+  :global(.comment-button .comment-icon svg :where(path, circle, ellipse, rect, polygon, polyline)) {
+    fill: currentColor !important;
+    transition: fill 180ms var(--ease-standard);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.comment-button .comment-icon svg) {
+      transition: none;
+    }
+  }
+</style>

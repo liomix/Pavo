@@ -1,0 +1,147 @@
+---
+/**
+ * 动态页的评论抽屉：把通用评论面板装进一个从右侧淡入的 <dialog>。
+ *
+ * 壳负责的全部是「位置与进出」——全屏透明 dialog、遮罩模糊、面板宽度/背景/投影，
+ * 以及按钮 / 点遮罩 / ESC 三条关闭路径。评论的内容与排版一概在 CommentPanel 里，
+ * 以后要换成居中弹窗，只写一个新的壳，面板不用动。
+ */
+import CommentPanel from '@/components-pro/comment/CommentPanel.astro';
+import Icon from '@/components/Icon/Icon.astro';
+---
+
+<dialog class="comment-drawer" data-comment-drawer aria-labelledby="comment-panel-title">
+  <CommentPanel class="drawer-panel">
+    <button
+      slot="action"
+      type="button"
+      class="drawer-close"
+      data-comment-close
+      aria-label="关闭评论"
+    >
+      <Icon name="xmark" size={16} />
+    </button>
+  </CommentPanel>
+</dialog>
+
+<script>
+  const drawer = document.querySelector<HTMLDialogElement>('[data-comment-drawer]');
+
+  if (drawer) {
+    /* 三条关闭路径都走这里复位 aria 与选中态，不指望 close 事件 */
+    const resetTriggers = () => {
+      document.querySelectorAll<HTMLElement>('[data-comment-open]').forEach((button) => {
+        button.setAttribute('aria-expanded', 'false');
+        button.classList.remove('is-active');
+      });
+    };
+
+    const close = () => {
+      drawer.close();
+      resetTriggers();
+    };
+
+    drawer.querySelector('[data-comment-close]')?.addEventListener('click', close);
+
+    /* 遮罩和面板都在这一个 <dialog> 里，只有点到自己才算点在罩上 */
+    drawer.addEventListener('click', (event) => {
+      if (event.target === drawer) close();
+    });
+
+    drawer.addEventListener('cancel', resetTriggers);
+  }
+</script>
+
+<style>
+  .comment-drawer {
+    /* 进出就是淡入淡出：不做位移。面板只要还在挪，哪怕曲线单调、没有过冲，
+       视线也会读成「亮完了还在动」，观感就是那点说不清的弹性。
+       遮罩、面板、dialog 的 display/overlay 共用同一个时长，收尾一起停。 */
+    --drawer-fade: var(--duration-medium);
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--deep-text);
+    overflow: hidden;
+    /* 关闭时浏览器默认立刻 display:none，淡出来不及播。
+       让 overlay / display 也走过渡（allow-discrete），元素才会在收起动画期间继续存在。
+       时长读令牌，prefers-reduced-motion 下自动归零。 */
+    transition:
+      overlay var(--drawer-fade) var(--ease-standard) allow-discrete,
+      display var(--drawer-fade) var(--ease-standard) allow-discrete;
+  }
+
+  .comment-drawer::backdrop {
+    background: rgb(10 16 14 / 0.28);
+    backdrop-filter: blur(3px);
+    opacity: 0;
+    transition: opacity var(--drawer-fade) var(--ease-standard);
+  }
+
+  .comment-drawer[open]::backdrop {
+    opacity: 1;
+  }
+
+  /* 打开的一瞬间从 0 起算，遮罩才是「渐显」而不是直接到位 */
+  @starting-style {
+    .comment-drawer[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  /* 面板是子组件的根，拿不到这一层的 scope 属性，只能用 :global 指过去 */
+  .comment-drawer :global(.drawer-panel) {
+    position: absolute;
+    inset-block: 0;
+    right: 0;
+    width: min(24rem, 100%);
+    height: 100%;
+    border-left: 1px solid var(--glass-border);
+    background: var(--glass-card-bg);
+    backdrop-filter: blur(var(--glass-panel-blur)) saturate(var(--glass-saturate));
+    box-shadow: -24px 0 48px -32px light-dark(rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.6));
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity var(--drawer-fade) var(--ease-standard);
+  }
+
+  .comment-drawer[open] :global(.drawer-panel) {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .comment-drawer[open] :global(.drawer-panel) {
+      opacity: 0;
+    }
+  }
+
+  .drawer-close {
+    display: grid;
+    width: 1.75rem;
+    height: 1.75rem;
+    place-items: center;
+    border-radius: 9999px;
+    color: var(--content-meta);
+    transition:
+      color 160ms var(--ease-standard),
+      background-color 160ms var(--ease-standard);
+  }
+
+  .drawer-close:hover {
+    background: color-mix(in oklab, var(--primary) 10%, transparent);
+    color: var(--primary);
+  }
+
+  .drawer-close:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+</style>

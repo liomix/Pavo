@@ -13,6 +13,6 @@ Thumbs.db
 docs
 
 
-# 开发阶段,排除实例文章以及封面
-src/content/posts/
+# 开发阶段,排除content以及封面
+src/content/
 public/images/posts

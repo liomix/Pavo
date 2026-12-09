@@ -1,0 +1,153 @@
+---
+/**
+ * 点赞按钮：Lottie 爱心 + 计数。
+ *
+ * 壳走通用 Button（形状、hover、选中态），这里只管两件自己的事：
+ * 爱心素材比画布小得多要放大，以及「未点赞是灰的、点赞后是红的」。
+ *
+ * 交互在底部那段脚本里（事件委托，一页几十个按钮只挂一次监听）：
+ *  - 点过没有记在 localStorage，刷新后仍是点赞态；
+ *  - 数字 = 数据里的基数 + 自己这一票，不写回数据文件。
+ */
+import Button from '@/components/Button.astro';
+import LottieIcon from '@/components/LottieIcon.astro';
+import { formatCount } from '@/lib/format/number';
+
+interface Props {
+  /** 点赞对象：动态的 id（文件名），也是 localStorage 里的键 */
+  id: string;
+  /** 数据里带的初始赞数 */
+  count?: number;
+  class?: string;
+}
+
+const { id, count = 0, class: className } = Astro.props;
+---
+
+<Button
+  as="button"
+  class:list={['like-button', className]}
+  data-like
+  data-like-id={id}
+  data-like-base={count}
+  aria-pressed="false"
+  aria-label="点赞"
+  title="点赞"
+>
+  <LottieIcon
+    name="like"
+    size={18}
+    playback="once"
+    autoplay={false}
+    rest="last"
+    class="like-icon"
+  />
+  <span class="like-count" data-like-count>{formatCount(count)}</span>
+</Button>
+
+<script>
+  import { playOnce } from '@/lib/lottie';
+  import { formatCount } from '@/lib/format/number';
+
+  /** 只记「我点过哪些」，赞数本身由基数 + 这一票算出来 */
+  const STORAGE_KEY = 'pavo:liked';
+  const buttons = [...document.querySelectorAll<HTMLElement>('[data-like]')];
+
+  const readLiked = (): Set<string> => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return new Set(raw ? (JSON.parse(raw) as string[]) : []);
+    } catch {
+      return new Set();
+    }
+  };
+
+  const liked = readLiked();
+  const save = () => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...liked]));
+    } catch {
+      /* 无痕模式写不进去就算了，按钮本身还能用 */
+    }
+  };
+
+  /** 把状态画到按钮上：数字、aria-pressed、选中态（样式由 Button 的 is-active 接管） */
+  const paint = (button: HTMLElement) => {
+    const id = button.dataset.likeId ?? '';
+    const base = Number(button.dataset.likeBase ?? 0) || 0;
+    const on = liked.has(id);
+
+    button.classList.toggle('is-active', on);
+    button.setAttribute('aria-pressed', String(on));
+
+    const node = button.querySelector<HTMLElement>('[data-like-count]');
+    if (node) node.textContent = formatCount(base + (on ? 1 : 0));
+  };
+
+  for (const button of buttons) paint(button);
+
+  document.addEventListener('click', (event) => {
+    const button = (event.target as Element | null)?.closest<HTMLElement>('[data-like]');
+    if (!button) return;
+
+    const id = button.dataset.likeId ?? '';
+    const on = !liked.has(id);
+
+    if (on) {
+      liked.add(id);
+      const host = button.querySelector<HTMLElement>('[data-lottie]');
+      if (host) void playOnce(host);
+    } else {
+      liked.delete(id);
+    }
+
+    save();
+    paint(button);
+  });
+</script>
+
+<style>
+  .like-count {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 图标是子组件渲染的，拿不到本组件的 scope 属性；类名带 like- 前缀，不会误伤别处 */
+  :global(.like-button .like-icon) {
+    width: 1.125rem;
+    height: 1.125rem;
+    /* 未点赞：压成灰。素材本身是红心，grayscale 会得到浅灰，和旁边的气泡对不上，
+       所以用 brightness(0) 压到底，暗色再反转成白 */
+    filter: brightness(0);
+    opacity: 0.45;
+    transition:
+      filter 180ms var(--ease-standard),
+      opacity 180ms var(--ease-standard);
+  }
+
+  :global(html[style*='color-scheme: dark'] .like-button .like-icon) {
+    filter: brightness(0) invert(1);
+    opacity: 0.65;
+  }
+
+  /* 爱心素材本体只占画布 24%，不放大就是一粒芝麻；lottie 会给 <svg> 写内联 transform */
+  :global(.like-button .like-icon > svg) {
+    transform: scale(3.2) !important;
+    transform-origin: 50% 50%;
+  }
+
+  /* 点赞后放回素材本身的红；明暗两条都要写，否则被上面那条压住 */
+  :global(.like-button.is-active .like-icon),
+  :global(html[style*='color-scheme: dark'] .like-button.is-active .like-icon) {
+    filter: none;
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.like-button .like-icon) {
+      transition: none;
+    }
+  }
+</style>

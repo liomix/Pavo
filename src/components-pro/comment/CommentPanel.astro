@@ -1,0 +1,122 @@
+---
+/**
+ * 评论面板：评论区的内容容器，和「装它的壳」分开。
+ *
+ * 只管三件事 —— 抬头（标题 + 条数 + 右侧操作槽）、可滚动的列表区、空态。
+ * 不含定位、背景、进出手势：那些属于外壳。抽屉（右侧滑入）和以后的弹窗
+ * （居中模态）都只是给这个面板套一个不同的壳，面板本身不用改。
+ *
+ * 条数由外部写进 [data-comment-thread-count]，列表接上后端后塞进 [data-comment-list]。
+ */
+import LottieIcon from '@/components/LottieIcon.astro';
+
+interface Props {
+  title?: string;
+  /** 空态文案 */
+  emptyText?: string;
+  class?: string;
+  /** 其余属性（id、data-*、aria-*）原样落到面板上 */
+  [key: string]: unknown;
+}
+
+const {
+  title = '评论',
+  emptyText = '还没有评论',
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+<section
+  class:list={['comment-panel', className]}
+  aria-labelledby="comment-panel-title"
+  {...rest}
+>
+  <header class="panel-head">
+    <h2 id="comment-panel-title" class="panel-title">
+      {title}
+      <span class="panel-count" data-comment-thread-count>0</span>
+    </h2>
+
+    <slot name="action" />
+  </header>
+
+  <div class="panel-body" data-comment-list>
+    <slot>
+      <div class="panel-empty">
+        <LottieIcon
+          name="comment"
+          size={44}
+          monochrome
+          autoplay={false}
+          rest="last"
+          class="panel-empty-icon"
+        />
+        <p class="panel-empty-text">{emptyText}</p>
+      </div>
+    </slot>
+  </div>
+</section>
+
+<style>
+  .comment-panel {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    color: var(--deep-text);
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem 1rem 0.75rem 1.25rem;
+    border-bottom: 1px solid var(--line-divider);
+  }
+
+  .panel-title {
+    display: flex;
+    flex: 1;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .panel-count {
+    color: var(--content-meta);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .panel-body {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    padding: 1rem 1.25rem 1.5rem;
+    overflow-y: auto;
+  }
+
+  .panel-empty {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+
+  .panel-empty-icon {
+    color: var(--content-meta);
+    opacity: 0.32;
+  }
+
+  .panel-empty-text {
+    color: var(--content-meta);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+</style>

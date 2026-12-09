@@ -39,7 +39,12 @@ const rightCards = pick(sidebarLayoutConfig.right);
 
 const sidebarEnabled = sidebarLayoutConfig.enable;
 const showLeft = sidebarEnabled && sidebarLayoutConfig.position !== 'right' && leftCards.length > 0;
-const showRight = sidebarEnabled && sidebarLayoutConfig.position !== 'left' && rightCards.length > 0;
+
+/* 右列：页面自己的 aside 插槽优先，其次才是全局卡片。
+ * 页面专属的卡（比如动态统计）不该为了进右列而塞进全局 registry。 */
+const hasAside = Astro.slots.has('aside');
+const showRight =
+  sidebarEnabled && sidebarLayoutConfig.position !== 'left' && (hasAside || rightCards.length > 0);
 
 /* 列宽跟着实际列数走 —— 少一列时主内容不能落进侧栏的轨道里 */
 const columns = [
@@ -87,7 +92,7 @@ const columns = [
     {
       showRight && (
         <Sidebar side="right">
-          <SideCards cards={rightCards} />
+          {hasAside ? <slot name="aside" /> : <SideCards cards={rightCards} />}
         </Sidebar>
       )
     }

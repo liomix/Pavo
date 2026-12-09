@@ -1,0 +1,361 @@
+---
+/**
+ * 一条动态：头像 + 名字 + 时间地点 + 正文 + 图集 + 操作条。
+ *
+ * 像时间线却不画时间轴：左列已经是资料卡，再拉一条竖线只会和它抢注意力。
+ * 卡片的区分全交给「谁、什么时候、说了什么」这一套自然顺序。
+ */
+import Container from '@/components/Container.astro';
+import Avatar from '@/components/Avatar.astro';
+import Icon from '@/components/Icon/Icon.astro';
+import LikeButton from '@/components-pro/like/LikeButton.astro';
+import CommentButton from '@/components-pro/comment/CommentButton.astro';
+import { siteConfig } from '@/config/site';
+import { formatRelativeDate } from '@/lib/format/date';
+
+interface Props {
+  /** 内容集合里的 id，点赞与评论都拿它当键 */
+  id: string;
+  published: Date;
+  /** 正文已经由页面渲染成组件传进来 —— 卡片只负责摆位置 */
+  Content: any;
+  location?: string;
+  images?: string[];
+  likes?: number;
+  comments?: number;
+  pinned?: boolean;
+}
+
+const {
+  id,
+  published,
+  Content,
+  location,
+  images = [],
+  likes = 0,
+  comments = 0,
+  pinned = false,
+} = Astro.props;
+
+const { name, avatar, avatarPoster } = siteConfig.author;
+
+const iso = published.toISOString();
+/** 悬停看到的完整时间：相对时间负责「多近」，它负责「哪一天」 */
+const exact = new Intl.DateTimeFormat('zh-CN', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+}).format(published);
+---
+
+<Container as="article" class="dynamic-card" data-dynamic-id={id}>
+  <header class="dynamic-head">
+    <a href="/" class="dynamic-avatar" aria-label={name}>
+      <Avatar
+        src={avatar}
+        poster={avatarPoster}
+        animate={false}
+        size={40}
+        alt={name}
+        class="size-full"
+      />
+    </a>
+
+    <div class="dynamic-identity">
+      <p class="dynamic-name">
+        <a href="/">{name}</a>
+        {
+          pinned && (
+            <span class="dynamic-pin">
+              <Icon name="thumbtack" size={9} />
+              置顶
+            </span>
+          )
+        }
+      </p>
+
+      {
+        location && (
+          <p class="dynamic-place">
+            <Icon name="location-dot" size={11} />
+            {location}
+          </p>
+        )
+      }
+    </div>
+  </header>
+
+  <div class="dynamic-body">
+    <Content />
+  </div>
+
+  {
+    images.length > 0 && (
+      <div class="dynamic-gallery" data-count={images.length}>
+        {images.map((src) => (
+          <img src={src} alt="" loading="lazy" decoding="async" />
+        ))}
+      </div>
+    )
+  }
+
+  <footer class="dynamic-foot">
+    <span class="dynamic-time">
+      <time datetime={iso} title={exact}>
+        {formatRelativeDate(published)}
+      </time>
+    </span>
+
+    <div class="dynamic-actions">
+      <LikeButton id={id} count={likes} />
+      <CommentButton id={id} count={comments} />
+    </div>
+  </footer>
+</Container>
+
+<style>
+  .dynamic-card {
+    padding: 1.125rem 1.25rem 1rem;
+    transition:
+      box-shadow var(--duration-medium) var(--ease-standard),
+      background-color var(--duration-medium) var(--ease-standard);
+  }
+
+  /* 卡片本身没有描边（Container 传的是 border="none"），所以悬停的「一圈线」
+     用 inset 阴影画，顺手把玻璃的顶边高光一起带上，不然会被这条覆盖掉。
+     列表里几十张卡都发光会很吵，这里只画一圈，不做外溢的光。 */
+  .dynamic-card:hover {
+    background: color-mix(in oklab, var(--primary) 3%, var(--glass-card-bg));
+    box-shadow:
+      inset 0 1px 0 var(--glass-highlight),
+      inset 0 0 0 1px color-mix(in oklab, var(--primary) 22%, transparent);
+  }
+
+  .dynamic-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .dynamic-avatar {
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: 0 0 2.5rem;
+    overflow: hidden;
+    border-radius: 9999px;
+    transition: opacity 160ms var(--ease-standard);
+  }
+
+  .dynamic-avatar:hover {
+    opacity: 0.82;
+  }
+
+  .dynamic-avatar:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  .dynamic-identity {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  .dynamic-name {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--deep-text);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .dynamic-name a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .dynamic-name a:hover {
+    color: var(--primary);
+  }
+
+  .dynamic-pin {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.0625rem 0.3125rem;
+    border-radius: 0.25rem;
+    background: color-mix(in oklab, var(--primary) 12%, transparent);
+    color: var(--primary);
+    font-size: 0.625rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .dynamic-place {
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+    color: var(--content-meta);
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
+
+  /* 正文：一段一段读，行高给足；markdown 出来的元素没有 scope 属性，全部走 :global */
+  .dynamic-body {
+    margin-top: 0.75rem;
+    color: var(--deep-text);
+    font-size: 0.9688rem;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+  }
+
+  .dynamic-body :global(> :first-child) {
+    margin-top: 0;
+  }
+
+  .dynamic-body :global(> :last-child) {
+    margin-bottom: 0;
+  }
+
+  .dynamic-body :global(p) {
+    margin-block: 0.5rem;
+  }
+
+  .dynamic-body :global(a) {
+    color: var(--primary-ink);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--primary) 40%, transparent);
+    text-underline-offset: 0.2em;
+  }
+
+  .dynamic-body :global(a:hover) {
+    text-decoration-color: currentColor;
+  }
+
+  .dynamic-body :global(strong) {
+    font-weight: 600;
+  }
+
+  .dynamic-body :global(blockquote) {
+    margin-block: 0.75rem;
+    padding-left: 0.875rem;
+    border-left: 2px solid color-mix(in oklab, var(--primary) 35%, transparent);
+    color: var(--content-meta);
+  }
+
+  .dynamic-body :global(ul),
+  .dynamic-body :global(ol) {
+    margin-block: 0.5rem;
+    padding-left: 1.25rem;
+  }
+
+  .dynamic-body :global(li) {
+    margin-block: 0.25rem;
+  }
+
+  .dynamic-body :global(code) {
+    padding: 0.125rem 0.3125rem;
+    border-radius: 0.3125rem;
+    background: color-mix(in oklab, var(--primary) 10%, transparent);
+    color: var(--primary-ink);
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+  }
+
+  .dynamic-body :global(pre) {
+    margin-block: 0.75rem;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--line-divider);
+    border-radius: 0.75rem;
+    background: color-mix(in oklab, var(--primary) 4%, var(--card-bg));
+    overflow-x: auto;
+  }
+
+  .dynamic-body :global(pre code) {
+    padding: 0;
+    background: none;
+    color: var(--deep-text);
+    font-size: 0.8125rem;
+    line-height: 1.7;
+  }
+
+  .dynamic-body :global(img) {
+    max-width: 100%;
+    height: auto;
+    margin-block: 0.75rem;
+    border-radius: 0.75rem;
+  }
+
+  /* 图集：一张就单独放大，多张拼网格；不设指针，因为点开没有大图可看 */
+  .dynamic-gallery {
+    display: grid;
+    margin-top: 0.875rem;
+    gap: 0.375rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dynamic-gallery[data-count='1'] {
+    max-width: 36rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dynamic-gallery img {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border-radius: 0.75rem;
+    background: var(--btn-regular-bg);
+  }
+
+  .dynamic-gallery[data-count='1'] img {
+    aspect-ratio: 16 / 9;
+  }
+
+  /* 三张排一行：两列会让第三张孤零零挂在下面，右边空一半 */
+  .dynamic-gallery[data-count='3'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dynamic-gallery[data-count='3'] img {
+    aspect-ratio: 1;
+  }
+
+  .dynamic-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.875rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line-divider);
+  }
+
+  /* 时间只是时间：没有详情页可去，就别做成链接骗一次点击 */
+  .dynamic-time {
+    color: var(--content-meta);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+
+  /* 操作条：两个胶囊挨着放；右移回半格，让图标的圆心和卡片右内边距对齐 */
+  .dynamic-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-right: -0.25rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dynamic-card,
+    .dynamic-avatar {
+      transition: none;
+    }
+  }
+</style>

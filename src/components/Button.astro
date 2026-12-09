@@ -1,0 +1,102 @@
+---
+/**
+ * 胶囊按钮：动作类入口的底座（点赞、评论，以后分享、收藏也用它）。
+ *
+ * 只给形状、尺寸和状态色 —— 图标与数字由调用方放进 slot，因为每个动作的
+ * 内容形态不一样（一个是 Lottie 爱心 + 计数，一个只是文字 + 箭头）。
+ *
+ * 状态用 active 表达「已选中」这种持久状态（点赞过、抽屉打开）；
+ * hover / focus 由样式自己处理。客户端改状态时直接切 is-active 类就行，
+ * 服务端渲染也能先传 active={true}。
+ */
+interface Props {
+  as?: 'button' | 'a';
+  href?: string;
+  type?: 'button' | 'submit' | 'reset';
+  /** ghost 常态透明、靠 hover 上色；soft 始终是淡主题底 */
+  variant?: 'ghost' | 'soft';
+  size?: 'sm' | 'md';
+  /** 选中态：底和字都转主题色 */
+  active?: boolean;
+  class?: string;
+  /** 其余属性（data-*、aria-*、title）原样落到按钮上 */
+  [key: string]: unknown;
+}
+
+const {
+  as: Tag = 'button',
+  href,
+  type = 'button',
+  variant = 'ghost',
+  size = 'sm',
+  active = false,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const sizing = size === 'md' ? 'h-9 gap-2 px-3.5 text-sm' : 'h-8 gap-1.5 px-2';
+---
+
+<Tag
+  href={href}
+  type={Tag === 'a' ? undefined : type}
+  class:list={[
+    'btn inline-flex items-center justify-center rounded-full font-medium no-underline',
+    `btn-${variant}`,
+    active && 'is-active',
+    sizing,
+    className,
+  ]}
+  {...rest}
+>
+  <slot />
+</Tag>
+
+<style>
+  .btn {
+    color: var(--content-meta);
+    background: transparent;
+    transition:
+      color 160ms var(--ease-standard),
+      background-color 160ms var(--ease-standard);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .btn:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  /* ghost：常态是全透明的，只有悬停和选中才浮出色块，不占视觉重量 */
+  .btn-ghost:hover {
+    background: color-mix(in oklab, var(--primary) 9%, transparent);
+    color: var(--primary);
+  }
+
+  .btn-ghost.is-active {
+    background: color-mix(in oklab, var(--primary) 12%, transparent);
+    color: var(--primary);
+  }
+
+  /* soft：常态就是一块淡主题底，用在需要「一直在那儿」的次要入口 */
+  .btn-soft {
+    background: var(--btn-regular-bg);
+    color: var(--btn-content);
+  }
+
+  .btn-soft:hover {
+    background: var(--btn-regular-bg-hover);
+    color: var(--primary);
+  }
+
+  .btn-soft.is-active {
+    background: var(--btn-regular-bg-active);
+    color: var(--primary);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn {
+      transition: none;
+    }
+  }
+</style>

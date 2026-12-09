@@ -6,9 +6,17 @@ interface Props {
   border?: 'all' | 'bottom' | 'none';
   as?: 'div' | 'article' | 'section' | 'li' | 'header' | 'nav' | 'aside' | 'main';
   class?: string;
+  /** 其余属性（id、data-*、aria-*）原样落到外壳上 */
+  [key: string]: unknown;
 }
 
-const { variant = 'fake', border = 'all', as: Tag = 'div', class: className } = Astro.props;
+const {
+  variant = 'fake',
+  border = 'all',
+  as: Tag = 'div',
+  class: className,
+  ...rest
+} = Astro.props;
 
 const variantClass = {
   real: 'bg-glass backdrop-blur-(--glass-blur) backdrop-saturate-(--glass-saturate)',
@@ -23,6 +31,6 @@ const borderClass = {
 ---
 
 <!-- 毛玻璃底座：只管材质与描边，圆角 / 内边距 / 定位一律由调用方给 -->
-<Tag class:list={[variantClass, borderClass, className]}>
+<Tag class:list={[variantClass, borderClass, className]} {...rest}>
   <slot />
 </Tag>

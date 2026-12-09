@@ -13,9 +13,11 @@ interface Props {
   /** real 留给压在壁纸上的浮层；普通容器用默认的 fake */
   variant?: 'real' | 'fake';
   class?: string;
+  /** 其余属性（id、data-*、aria-*）原样落到外壳上 */
+  [key: string]: unknown;
 }
 
-const { as: Tag = 'div', variant = 'fake', class: className } = Astro.props;
+const { as: Tag = 'div', variant = 'fake', class: className, ...rest } = Astro.props;
 ---
 
 <Glass
@@ -23,6 +25,7 @@ const { as: Tag = 'div', variant = 'fake', class: className } = Astro.props;
   variant={variant}
   border="none"
   class={clsx('card-surface overflow-hidden rounded-2xl text-card-foreground', className)}
+  {...rest}
 >
   <slot />
 </Glass>

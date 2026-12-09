@@ -1,0 +1,59 @@
+---
+/**
+ * 动态页：一条条短句按时间往下排。
+ *
+ * 不放页面头部 —— 左列的资料卡已经交代了「谁」，主列再写一个「动态」标题
+ * 只是把同一件事说两遍。列表本身就是内容。
+ */
+import { getCollection, render } from 'astro:content';
+import Anchor from '@/components/Anchor.astro';
+import ThreeColLayout from '@/layouts/ThreeColLayout.astro';
+import DynamicCommentDrawer from './DynamicCommentDrawer.astro';
+import DynamicCard from './DynamicCard.astro';
+import DynamicStatsCard from './DynamicStatsCard.astro';
+
+/* 置顶在前，其余按发布时间倒序 —— 和文章列表保持同一套规则 */
+const entries = await getCollection('dynamic');
+const sorted = entries.sort((a, b) => {
+  if (a.data.pinned !== b.data.pinned) return a.data.pinned ? -1 : 1;
+  return b.data.published.valueOf() - a.data.published.valueOf();
+});
+
+const items = await Promise.all(
+  sorted.map(async (entry) => ({
+    entry,
+    Content: (await render(entry)).Content,
+  })),
+);
+---
+
+<ThreeColLayout title="动态" cards={['profile']}>
+  {/* 视觉上没有页面头部；标题只留给读屏和搜索引擎 */}
+  <h1 class="sr-only">动态</h1>
+
+  <div class="flex flex-col gap-3.5 pb-1">
+    {
+      items.map(({ entry, Content }) => (
+        <DynamicCard
+          id={entry.id}
+          published={entry.data.published}
+          Content={Content}
+          location={entry.data.location}
+          images={entry.data.images}
+          likes={entry.data.likes}
+          comments={entry.data.comments}
+          pinned={entry.data.pinned}
+        />
+      ))
+    }
+  </div>
+
+  <DynamicCommentDrawer />
+
+  {/* 右列只有这一张卡：吸顶，滚到哪儿都看得到一个「这页有多少」的概括 */}
+  <Fragment slot="aside">
+    <Anchor>
+      <DynamicStatsCard />
+    </Anchor>
+  </Fragment>
+</ThreeColLayout>
