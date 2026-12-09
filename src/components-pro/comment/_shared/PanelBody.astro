@@ -1,14 +1,19 @@
 ---
 /**
- * 评论面板的内容区：整块面板里唯一负责滚动的那一层。
+ * 评论面板的内容区：壁纸 + 一条能滚的轨道 + 没有内容时说什么。
  *
- * 只管「有一条能滚的轨道 + 没有内容时说什么」，里面放什么列表完全交给调用方：
- * 现在是空态，以后是普通列表、聊天气泡、分组时间线都行。
- * 列表容器就是 [data-comment-list]，接上后端时往里塞节点即可。
+ * 壁纸铺在这一层（不占布局、不跟着滚），内容在上面滚 —— 所以结构是
+ * 「固定层 + 滚动层」两片，而不是让壁纸当背景图（它是一段要播的动效）。
+ * 列表结构完全交给调用方：默认是空态，塞进来的可以是聊天气泡、分组时间线。
+ * 列表容器仍是 [data-comment-list]，接上后端时往里塞节点即可。
  */
 import LottieIcon from '@/components/LottieIcon.astro';
 
 interface Props {
+  /** 壁纸 Lottie 地址；传空串就整层不渲染 */
+  wallpaper?: string;
+  /** 壁纸还没画出来时垫在下面的颜色，取素材里最接近成品明度的那个 */
+  tint?: string;
   /** 没有内容时的文案 */
   emptyText?: string;
   class?: string;
@@ -16,33 +21,113 @@ interface Props {
   [key: string]: unknown;
 }
 
-const { emptyText = '还没有评论', class: className, ...rest } = Astro.props;
+const {
+  wallpaper = '/lottie/comment-wallpaper-1.json',
+  tint = '#c0d588',
+  emptyText = '还没有评论',
+  class: className,
+  ...rest
+} = Astro.props;
 ---
 
-<div class:list={['panel-body', className]} data-comment-list {...rest}>
-  <slot>
-    <div class="panel-empty">
-      <LottieIcon
-        name="comment"
-        size={44}
-        monochrome
-        autoplay={false}
-        rest="last"
-        class="panel-empty-icon"
+<div class:list={['panel-body', className]}>
+  {
+    wallpaper && (
+      <div
+        class="panel-wallpaper"
+        data-panel-wallpaper
+        data-wallpaper-src={wallpaper}
+        style={`--wallpaper-tint:${tint}`}
+        aria-hidden="true"
       />
-      <p class="panel-empty-text">{emptyText}</p>
-    </div>
-  </slot>
+    )
+  }
+
+  <div class="panel-scroll" data-comment-list {...rest}>
+    <slot>
+      <div class="panel-empty">
+        <LottieIcon
+          name="comment"
+          size={44}
+          monochrome
+          autoplay={false}
+          rest="last"
+          class="panel-empty-icon"
+        />
+        <p class="panel-empty-text">{emptyText}</p>
+      </div>
+    </slot>
+  </div>
 </div>
 
+<script>
+  import { mountCanvasWallpaper } from '@/lib/wallpaper';
+
+  const layer = document.querySelector<HTMLElement>('[data-panel-wallpaper]');
+  if (layer) void mountCanvasWallpaper(layer);
+</script>
+
 <style>
+  /* 两片结构：壁纸这层是定位的固定层，下面那层才是滚动容器 ——
+     壁纸因此不会跟着消息滚走，也不会被撑出滚动条 */
   .panel-body {
+    position: relative;
     display: flex;
     min-height: 0;
     flex: 1;
     flex-direction: column;
-    padding: 1rem 1.25rem 1.5rem;
+    overflow: hidden;
+  }
+
+  .panel-wallpaper {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background-color: var(--wallpaper-tint, var(--card-bg));
+    pointer-events: none;
+  }
+
+  .panel-wallpaper :global(canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform-origin: 50% 50%;
+  }
+
+  /* 素材播完停在末帧；再用一层极缓的缩放 + 位移维持「活着」，26 秒一个来回，
+     幅度压在 6% 内 —— 有呼吸感又不会让人盯着看 */
+  .panel-wallpaper[data-bloom='done'] :global(canvas) {
+    animation: wallpaper-drift 26s ease-in-out infinite alternate;
+  }
+
+  /* 夜间不叠黑纱：压暗只降画布的不透明度，色相才不会被洗成一块脏灰 */
+  .panel-wallpaper :global(canvas) {
+    opacity: light-dark(1, 0.5);
+  }
+
+  @keyframes wallpaper-drift {
+    from {
+      transform: scale(1) translate3d(0, 0, 0);
+    }
+
+    to {
+      transform: scale(1.06) translate3d(-1.2%, -0.8%, 0);
+    }
+  }
+
+  .panel-scroll {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.6rem 0.7rem 0.85rem;
+    overflow-x: hidden;
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .panel-empty {
@@ -63,5 +148,11 @@ const { emptyText = '还没有评论', class: className, ...rest } = Astro.props
     color: var(--content-meta);
     font-size: 0.875rem;
     line-height: 1.5;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .panel-wallpaper[data-bloom='done'] :global(canvas) {
+      animation: none;
+    }
   }
 </style>

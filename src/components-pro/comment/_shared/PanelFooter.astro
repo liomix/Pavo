@@ -286,9 +286,12 @@ const { class: className, placeholder = '写点什么…' } = Astro.props;
   }
 
   /* 单行时是个胶囊，内容多了往上长，五行封顶后再内部滚动。
-     上下内边距必须配合 min-height：一个 24dp 表情撑起的行盒约 24.6px，
-     框高 2.1rem ≈ 32.9px，所以上下加起来只能留约 8px —— 写 0.45rem（≈14px）
-     会在插表情的那一下把框顶高一截。这里压到 0.25rem，单行文字与表情都不再扩张。 */
+     上下内边距是算出来的，改之前先看这三条：
+       1. 单行文字的行盒 = 0.85rem × 1.5 = 20.4px，框高 2.1rem = 33.6px；
+          上内边距给 7.2px（字形框比行盒再高一丁点），单行文字与占位符的光学中心才落在框的中线上；
+       2. 一个 24dp 表情撑起的行盒约 24.6px，上下加起来必须 ≤ 9px 才不会把框顶高，
+          所以下内边距只留 1.6px（行盒底部本身还有 descender 空档）；
+       3. 两行以上框高跟着内容长，下内边距这一小截就不再显得挤。 */
   .composer-input {
     display: block;
     box-sizing: border-box;
@@ -296,7 +299,7 @@ const { class: className, placeholder = '写点什么…' } = Astro.props;
     min-height: 2.1rem;
     max-height: 7.4rem;
     /* 右侧留出表情按钮的位置，文字不会压到图标上 */
-    padding: 0.25rem 2.2rem 0.25rem 0.8rem;
+    padding: 0.45rem 2.2rem 0.1rem 0.8rem;
     overflow-y: auto;
     border: 0;
     border-radius: 1.05rem;
@@ -321,15 +324,17 @@ const { class: className, placeholder = '写点什么…' } = Astro.props;
     box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 45%, transparent);
   }
 
-  /* 表情 / 图片在输入框里像 QQ 那样混排在文字中：行内、不裁切、略低于基线 */
+  /* 表情 / 图片在输入框里像 QQ 那样混排在文字中：行内、不裁切、略低于基线。
+     负的上下外边距是必须的 —— 24px 的行内图会按图片高度撑高行盒，
+     抵消掉这一截，单行时框才不会因为插了一张表情就变高 */
   .composer-input :global(img) {
     display: inline-block;
     width: 1.5rem;
     height: 1.5rem;
-    margin: 0 0.08rem;
+    margin: -0.15rem 0.08rem;
     border-radius: 0.25rem;
     object-fit: contain;
-    vertical-align: -0.35em;
+    vertical-align: -0.3em;
   }
 
   .composer-input :global(img.composer-photo) {
