@@ -1,0 +1,28 @@
+---
+/**
+ * 评论面板的底栏：输入框、快捷操作这类「钉在底部」的东西以后放这儿。
+ *
+ * 现在站内没有评论服务，所以只是个空壳：分隔线 + 留白 + 一个插槽，
+ * 没有任何使用方，面板在没传 footer 插槽时也不会渲染它。
+ * 等能发评论了再往里加输入框，不用改面板结构。
+ */
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<footer class:list={['panel-footer', className]}>
+  <slot />
+</footer>
+
+<style>
+  .panel-footer {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.25rem 1rem;
+    border-top: 1px solid var(--line-divider);
+  }
+</style>

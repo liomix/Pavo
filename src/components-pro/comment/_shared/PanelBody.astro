@@ -1,0 +1,67 @@
+---
+/**
+ * 评论面板的内容区：整块面板里唯一负责滚动的那一层。
+ *
+ * 只管「有一条能滚的轨道 + 没有内容时说什么」，里面放什么列表完全交给调用方：
+ * 现在是空态，以后是普通列表、聊天气泡、分组时间线都行。
+ * 列表容器就是 [data-comment-list]，接上后端时往里塞节点即可。
+ */
+import LottieIcon from '@/components/LottieIcon.astro';
+
+interface Props {
+  /** 没有内容时的文案 */
+  emptyText?: string;
+  class?: string;
+  /** 其余属性原样落到滚动区 */
+  [key: string]: unknown;
+}
+
+const { emptyText = '还没有评论', class: className, ...rest } = Astro.props;
+---
+
+<div class:list={['panel-body', className]} data-comment-list {...rest}>
+  <slot>
+    <div class="panel-empty">
+      <LottieIcon
+        name="comment"
+        size={44}
+        monochrome
+        autoplay={false}
+        rest="last"
+        class="panel-empty-icon"
+      />
+      <p class="panel-empty-text">{emptyText}</p>
+    </div>
+  </slot>
+</div>
+
+<style>
+  .panel-body {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    padding: 1rem 1.25rem 1.5rem;
+    overflow-y: auto;
+  }
+
+  .panel-empty {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+
+  .panel-empty-icon {
+    color: var(--content-meta);
+    opacity: 0.32;
+  }
+
+  .panel-empty-text {
+    color: var(--content-meta);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+</style>

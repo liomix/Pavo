@@ -1,0 +1,51 @@
+---
+/**
+ * 评论面板的抬头：标题 + 条数 + 右侧操作槽。
+ *
+ * 单独拆出来，是因为「抬头长什么样」和「中间放什么列表」是两件事：
+ * 之后换成聊天列表、给面板加壁纸，这层都不用动。
+ * 条数由外部写进 [data-comment-thread-count]。
+ */
+interface Props {
+  title?: string;
+  class?: string;
+}
+
+const { title = '评论', class: className } = Astro.props;
+---
+
+<header class:list={['panel-header', className]}>
+  <h2 id="comment-panel-title" class="panel-title">
+    {title}
+    <span class="panel-count" data-comment-thread-count>0</span>
+  </h2>
+
+  <slot name="action" />
+</header>
+
+<style>
+  .panel-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem 1rem 0.75rem 1.25rem;
+    border-bottom: 1px solid var(--line-divider);
+  }
+
+  .panel-title {
+    display: flex;
+    flex: 1;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .panel-count {
+    color: var(--content-meta);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+</style>
