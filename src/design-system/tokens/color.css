@@ -11,10 +11,12 @@
   /* ── 页面与卡片 ───────────────────────────── */
   --page-bg: light-dark(oklch(0.95 0 0), oklch(0.16 0 0));
   --card-bg: light-dark(oklch(1 0 0), oklch(0.23 0 0));
-  /* 壁纸透明模式下卡片的透明度，参考站由设置面板写这个变量 */
+  /* 壁纸透明模式下卡片的透明度，由设置面板写这个变量（这里只给默认值）。
+   * 浅色的底色不用纯白：0.975 带一点色相的「纸白」压在亮壁纸上才不刺眼，
+   * 透明度仍然听设置面板的，避免这里把用户的选择顶掉。 */
   --card-transparent-opacity: 0.6;
   --card-bg-transparent: light-dark(
-    rgb(255 255 255 / var(--card-transparent-opacity)),
+    oklch(0.975 0.004 var(--hue) / var(--card-transparent-opacity)),
     rgb(23 23 23 / var(--card-transparent-opacity))
   );
   --panel-bg-transparent: var(--card-bg-transparent);

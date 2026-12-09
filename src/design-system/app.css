@@ -33,6 +33,7 @@
 
   --color-glass: var(--glass-bg);
   --color-glass-fake: var(--glass-bg-fake);
+  --color-glass-card: var(--glass-card-bg);
   --color-glass-edge: var(--glass-border);
   --shadow-glass-inset: inset 0 1px 0 var(--glass-highlight);
 

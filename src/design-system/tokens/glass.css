@@ -12,6 +12,16 @@
   --glass-bg: var(--card-bg-transparent);
   --glass-bg-fake: var(--card-bg-transparent);
 
+  /* 大面积留白的内容卡（系列卡这类）：不用实心白。
+   * 纯白压在绿色壁纸上会刺眼。这里做两件事：
+   *   ① 把亮度压到 0.955（比白低一档），带 0.006 的色相 —— 读起来是「纸」，不是「灯」；
+   *   ② 留 88% 的透明度，壁纸的绿透上来一丝，纸面带环境色。
+   * 比面板（60% 白）实一档，卡片才还浮在面板上面。 */
+  --glass-card-bg: light-dark(
+    color-mix(in oklab, var(--primary) 4%, oklch(0.955 0.006 var(--hue) / 0.88)),
+    color-mix(in oklab, var(--primary) 6%, oklch(0.25 0.008 var(--hue) / 0.82))
+  );
+
   --glass-border: var(--line-divider);
   /* 一条 1px 内高光就是「玻璃边」的全部戏法，比加模糊便宜得多 */
   --glass-highlight: var(--navbar-glass-highlight);

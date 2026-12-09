@@ -129,7 +129,7 @@ const totalPosts = series.reduce((sum, item) => sum + item.posts.length, 0);
     padding: 1.5rem 1.25rem;
     border: 1px solid color-mix(in oklab, var(--primary) 12%, transparent);
     border-radius: 1rem;
-    background: color-mix(in oklab, var(--primary) 5%, var(--card-bg));
+    background: var(--glass-card-bg);
     box-shadow: var(--shadow-rest);
     scroll-snap-align: start;
     /* box-shadow 不参与过渡：带 transition 的阴影里 light-dark() 在切明暗时不会重算（见 elevation.css） */
