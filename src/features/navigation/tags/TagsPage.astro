@@ -1,113 +1,70 @@
 ---
 import Container from '@/components/Container.astro';
-import Tag from '@/components/Tag.astro';
 import ECharts from '@/components-pro/ECharts.astro';
 import ThreeColLayout from '@/layouts/ThreeColLayout.astro';
+import TagCloud from '../_shared/components/TagCloud.astro';
 import { getTags } from '../_shared/lib/taxonomy';
 
 /**
- * 标签页：先看「哪些标签用得最多、集中到什么程度」，再看全量。
+ * 标签页：先看「哪些标签用得最多」，再看全量。
  *
- * 没有页面横幅，标题挂在图表卡上。主区宽，所以柱子放到 15 根 —— 参考站只放 10 根，
- * 是它的图只有 810px；我们 1100px 下 15 根仍有 60 多像素一根，名字不会挤。
+ * 没有页面横幅，也没有卡片标题 —— 图表铺满除胶囊区之外的高度。
+ * 主区宽，所以柱子放到 15 根：参考站只放 10 根，是它的图只有 810px；
+ * 我们 1100px 下 15 根仍有 60 多像素一根，名字不会挤。
  *
- * 两根轴讲两件事：左轴是「这个词被用了几次」（柱），右轴是「排到这儿为止覆盖了多少文章」
- * （折线）。折线很快爬到 80%，一眼能看出标签的分布有多偏 —— 这比一根平均值虚线有信息。
- * 15 根之后再多的标签交给下面的胶囊列表，那里不省略任何一个。
+ * 图里只讲一件事：这个词被用了几次（柱高 + 柱顶数字）。颜色跟主题色走，不加折线。
+ * 15 根之后再多的标签交给下面的胶囊云，那里收在固定两行里。
  */
 const tags = await getTags();
 const total = tags.reduce((sum, item) => sum + item.count, 0);
 
 const top = tags.slice(0, 15);
 
-/* 累计占比：第 n 根柱子之前的所有次数 / 总次数 */
-let accumulated = 0;
-const coverage = top.map((item) => {
-  accumulated += item.count;
-  return Number(((accumulated / total) * 100).toFixed(1));
-});
-
 const option = {
-  grid: { left: 4, right: 4, top: 48, bottom: 0, containLabel: true },
-  legend: { top: 0, right: 0, icon: 'circle', itemWidth: 8, itemHeight: 8 },
-  tooltip: {
-    trigger: 'axis',
-    axisPointer: { type: 'shadow' },
-    formatter: '{b}<br/>{a0}：{c0} 篇<br/>{a1}：{c1}%',
-  },
+  grid: { left: 4, right: 4, top: 36, bottom: 0, containLabel: true },
+  tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: '{b}：{c} 篇' },
   xAxis: {
     type: 'category',
     data: top.map((item) => item.name),
     axisTick: { show: false },
     axisLabel: { interval: 0 },
   },
-  yAxis: [
-    { type: 'value', minInterval: 1, splitNumber: 3 },
-    {
-      type: 'value',
-      max: 100,
-      splitLine: { show: false },
-      axisLabel: { formatter: '{value}%' },
-    },
-  ],
+  yAxis: { type: 'value', minInterval: 1, splitNumber: 4 },
   series: [
     {
-      name: '文章数',
       type: 'bar',
       data: top.map((item) => item.count),
       barMaxWidth: 26,
       itemStyle: { borderRadius: [4, 4, 0, 0] },
       label: { show: true, position: 'top', fontSize: 11 },
     },
-    {
-      name: '累计占比',
-      type: 'line',
-      yAxisIndex: 1,
-      data: coverage,
-      smooth: true,
-      symbol: 'circle',
-      symbolSize: 6,
-      lineStyle: { width: 2 },
-      areaStyle: { opacity: 0.08 },
-    },
   ],
 };
+
+const items = tags.map((item) => ({
+  label: item.name,
+  count: item.count,
+  href: `/navigation/archive/?tag=${encodeURIComponent(item.name)}`,
+}));
 ---
 
-<ThreeColLayout title="标签" description="按标签看文章" cards={['profile']}>
+<ThreeColLayout title="标签" description={`${tags.length} 个标签，累计 ${total} 次使用`} cards={['profile']}>
+  <h1 class="sr-only">标签</h1>
+
   {
     tags.length > 0 ? (
-      <>
-        <Container class="px-5 py-6 md:px-8 md:py-7">
-          <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h1 class="text-2xl font-bold leading-tight">标签</h1>
-            <p class="text-sm text-muted-foreground">
-              {tags.length} 个标签，累计 {total} 次使用
-            </p>
-          </div>
-
+      <div class="flex h-full flex-col gap-4">
+        <Container class="flex min-h-[18rem] flex-1 flex-col px-4 py-4 md:px-6 md:py-5">
           <ECharts
             option={option}
-            palette={['var(--primary)', 'color-mix(in oklab, var(--primary) 45%, var(--deep-text))']}
-            height="20rem"
-            label="使用最多的十五个标签及累计占比"
-            class="mt-2"
+            height="100%"
+            label="使用最多的十五个标签及文章数"
+            class="min-h-0 flex-1"
           />
         </Container>
 
-        <Container class="mt-4 p-5 md:p-8">
-          <div class="flex flex-wrap gap-2.5">
-            {tags.map((item) => (
-              <Tag
-                label={item.name}
-                count={item.count}
-                size="md"
-                href={`/navigation/archive/?tag=${encodeURIComponent(item.name)}`}
-              />
-            ))}
-          </div>
-        </Container>
-      </>
+        <TagCloud items={items} />
+      </div>
     ) : (
       <Container class="p-8 text-center text-sm text-muted-foreground">还没有标签。</Container>
     )

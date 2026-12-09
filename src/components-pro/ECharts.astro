@@ -22,12 +22,6 @@ interface Props {
    * 而这种"整块透传"的组件没必要替对方把 option 的类型推清楚。
    */
   option: EChartsOption | Record<string, unknown> | string;
-  /**
-   * 多色：按顺序给每片 / 每根柱子配一个颜色。允许直接写站内 token
-   * （`var(--primary)`、`color-mix(in oklab, …)`），脚本会翻译成 echarts 认的 rgb；
-   * 不传就用 --primary 单色。
-   */
-  palette?: string[];
   /** 容器高度，跟 CSS 长度走 */
   height?: string;
   /** canvas 省内存、svg 清晰且好导出（小图与打印用 svg） */
@@ -37,14 +31,7 @@ interface Props {
   class?: string;
 }
 
-const {
-  option,
-  palette,
-  height = '18rem',
-  renderer = 'canvas',
-  label = '图表',
-  class: className,
-} = Astro.props;
+const { option, height = '18rem', renderer = 'canvas', label = '图表', class: className } = Astro.props;
 
 /* 字符串就直接当 payload，避免大 option 再走一遍 JSON.stringify */
 const payload = typeof option === 'string' ? option : JSON.stringify(option);
@@ -54,7 +41,6 @@ const payload = typeof option === 'string' ? option : JSON.stringify(option);
   class:list={['echarts', className]}
   data-echarts
   data-renderer={renderer}
-  data-palette={palette ? JSON.stringify(palette) : undefined}
   style={`--echarts-height:${height}`}
   role="img"
   aria-label={label}
@@ -150,26 +136,6 @@ const payload = typeof option === 'string' ? option : JSON.stringify(option);
     return toRgb(getComputedStyle(probe).color, fallback);
   }
 
-  /** 调用方给的颜色可能是 var() / color-mix()，同样让浏览器算一次再读回 rgb */
-  function resolveCss(value: string): string {
-    if (!probe.isConnected) document.body.append(probe);
-    probe.style.color = value;
-    return toRgb(getComputedStyle(probe).color, '#888888');
-  }
-
-  /** data-palette 里存的是 CSS 颜色数组；明暗一变要重算，所以每次挂载 / 重画都读一次 */
-  function customPalette(root: HTMLElement): string[] | undefined {
-    const raw = root.dataset.palette;
-    if (!raw) return undefined;
-
-    try {
-      return (JSON.parse(raw) as string[]).map(resolveCss);
-    } catch {
-      console.error('[ECharts] palette 不是合法 JSON', root);
-      return undefined;
-    }
-  }
-
   /** 从站内 token 取色：canvas 里用不了 light-dark()，所以取解析后的值 */
   function palette() {
     const read = resolveToken;
@@ -186,15 +152,11 @@ const payload = typeof option === 'string' ? option : JSON.stringify(option);
    * 把站内颜色补进 option —— **只补没写的**，调用方显式给的一律不动。
    * 坐标轴允许写成对象或数组，这里统一拉平处理。
    */
-  function themed(
-    option: EChartsOption,
-    colors: ReturnType<typeof palette>,
-    extra?: string[],
-  ): EChartsOption {
+  function themed(option: EChartsOption, colors: ReturnType<typeof palette>): EChartsOption {
     const next: EChartsOption = { ...option };
 
     next.textStyle = { color: colors.text, ...(option.textStyle ?? {}) };
-    next.color = extra ?? option.color ?? [colors.primary];
+    next.color = option.color ?? [colors.primary];
 
     const axes = ([] as unknown[]).concat(
       (next.xAxis ?? []) as unknown,
@@ -223,8 +185,8 @@ const payload = typeof option === 'string' ? option : JSON.stringify(option);
     return next;
   }
 
-  function signatureOf(colors: ReturnType<typeof palette>, extra?: string[]): string {
-    return `${colors.dark}|${colors.primary}|${colors.text}|${extra?.join(',') ?? ''}`;
+  function signatureOf(colors: ReturnType<typeof palette>): string {
+    return `${colors.dark}|${colors.primary}|${colors.text}`;
   }
 
   function readOption(root: HTMLElement): EChartsOption | null {
@@ -249,13 +211,12 @@ const payload = typeof option === 'string' ? option : JSON.stringify(option);
     if (!option) return;
 
     const colors = palette();
-    const extra = customPalette(root);
     const { init } = await import('echarts');
 
     const instance = init(root, colors.dark ? 'dark' : undefined, {
       renderer: (root.dataset.renderer as 'canvas' | 'svg') ?? 'canvas',
     });
-    instance.setOption(themed(option, colors, extra));
+    instance.setOption(themed(option, colors));
 
     /* 画布不用再标 aria-hidden：外层 figure 的 role="img" 已把它变成叶子节点，
        在根上打 aria-hidden 反而会把 aria-label 一起藏掉 */
@@ -264,7 +225,7 @@ const payload = typeof option === 'string' ? option : JSON.stringify(option);
       instance,
       option,
       renderer: (root.dataset.renderer as 'canvas' | 'svg') ?? 'canvas',
-      signature: signatureOf(colors, extra),
+      signature: signatureOf(colors),
     });
 
     new ResizeObserver(() => instance.resize()).observe(root);
@@ -276,8 +237,7 @@ const payload = typeof option === 'string' ? option : JSON.stringify(option);
       if (!entry) continue;
 
       const colors = palette();
-      const extra = customPalette(root);
-      const signature = signatureOf(colors, extra);
+      const signature = signatureOf(colors);
       if (signature === entry.signature) continue;
 
       /* 深浅只有 echarts 自己的主题会改坐标系那套底子，换了就重建；
@@ -290,7 +250,7 @@ const payload = typeof option === 'string' ? option : JSON.stringify(option);
         continue;
       }
 
-      entry.instance.setOption(themed(entry.option, colors, extra));
+      entry.instance.setOption(themed(entry.option, colors));
       entry.signature = signature;
     }
   }

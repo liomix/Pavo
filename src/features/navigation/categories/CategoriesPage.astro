@@ -1,31 +1,28 @@
 ---
 import Container from '@/components/Container.astro';
-import Tag from '@/components/Tag.astro';
 import ECharts from '@/components-pro/ECharts.astro';
 import ThreeColLayout from '@/layouts/ThreeColLayout.astro';
+import TagCloud from '../_shared/components/TagCloud.astro';
 import { getCategories } from '../_shared/lib/taxonomy';
 
 /**
  * 分类页：一眼看清「文章都分在哪些题材里」。
  *
- * 没有页面横幅 —— 标题就是图表卡的抬头，图表紧跟着它，中间不隔一层壳。
+ * 没有页面横幅，也没有卡片标题 —— 图表直接铺在卡里，占满除胶囊区之外的全部高度。
  * 主区比参考站宽得多（我们 1100 上下，它 810），所以玫瑰图的半径、标签线、
  * 底部图例都放得开，不必挤在一起。
  *
- * 配色不是彩虹：整站只有一个色相，多色会打架。这里用主题色往卡片底里逐级混出来的
- * 色阶，换主题色整张图跟着走（交给 ECharts 壳的 palette 解析）。
+ * 玫瑰图是全站唯一不跟主题色走的地方：分类多、玫瑰图又靠颜色区分，单色阶看久了
+ * 相邻两片分不开。这里直接写死七色（红→橙→黄绿→绿→蓝→紫），换主题色时图不变。
  */
 const categories = await getCategories();
 const total = categories.reduce((sum, item) => sum + item.count, 0);
 
-/* 从满色一路淡下去，最后一档混到 50%，相邻两片仍有区分 */
-const shades = categories.map((_, index) => {
-  const steps = Math.max(1, categories.length - 1);
-  const ratio = Math.round(100 - (index * 50) / steps);
-  return `color-mix(in oklab, var(--primary) ${ratio}%, var(--card-bg))`;
-});
+/** 彩虹七色，按色相转过一圈；分类超过七个时 ECharts 会回头循环 */
+const RAINBOW = ['#ef4444', '#f97316', '#f59e0b', '#84cc16', '#10b981', '#3b82f6', '#8b5cf6'];
 
 const option = {
+  color: RAINBOW,
   tooltip: { trigger: 'item', formatter: '{b}：{c} 篇（{d}%）' },
   legend: {
     bottom: 0,
@@ -38,7 +35,7 @@ const option = {
   series: [
     {
       type: 'pie',
-      radius: ['28%', '64%'],
+      radius: ['28%', '62%'],
       center: ['50%', '46%'],
       roseType: 'area',
       itemStyle: { borderRadius: 6 },
@@ -50,42 +47,26 @@ const option = {
     },
   ],
 };
+
+const items = categories.map((item) => ({
+  label: item.name,
+  count: item.count,
+  href: `/navigation/archive/?category=${encodeURIComponent(item.name)}`,
+}));
 ---
 
-<ThreeColLayout title="分类" description="按题材看文章" cards={['profile']}>
+<ThreeColLayout title="分类" description={`${total} 篇文章按题材归成 ${categories.length} 类`} cards={['profile']}>
+  <h1 class="sr-only">分类</h1>
+
   {
     categories.length > 0 ? (
-      <>
-        <Container class="px-5 py-6 md:px-8 md:py-7">
-          <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h1 class="text-2xl font-bold leading-tight">分类</h1>
-            <p class="text-sm text-muted-foreground">
-              {categories.length} 个分类，{total} 篇文章
-            </p>
-          </div>
-
-          <ECharts
-            option={option}
-            palette={shades}
-            height="24rem"
-            label="各分类的文章占比"
-            class="mt-2"
-          />
+      <div class="flex h-full flex-col gap-4">
+        <Container class="flex min-h-[18rem] flex-1 flex-col px-4 py-4 md:px-6 md:py-5">
+          <ECharts option={option} height="100%" label="各分类的文章占比" class="min-h-0 flex-1" />
         </Container>
 
-        <Container class="mt-4 p-5 md:p-8">
-          <div class="flex flex-wrap gap-2.5">
-            {categories.map((item) => (
-              <Tag
-                label={item.name}
-                count={item.count}
-                size="md"
-                href={`/navigation/archive/?category=${encodeURIComponent(item.name)}`}
-              />
-            ))}
-          </div>
-        </Container>
-      </>
+        <TagCloud items={items} />
+      </div>
     ) : (
       <Container class="p-8 text-center text-sm text-muted-foreground">还没有文章。</Container>
     )

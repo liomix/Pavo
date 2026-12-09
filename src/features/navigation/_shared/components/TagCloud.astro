@@ -1,0 +1,152 @@
+---
+import Container from '@/components/Container.astro';
+import Tag from '@/components/Tag.astro';
+
+/**
+ * 胶囊云：固定露几行，塞不下的折成 +N。
+ *
+ * 容器高度由行数算死（`--tag-rows` 行 + 行距），标签少的时候也占这么高，
+ * 多的时候也不许把页面撑长 —— 位置稳定，下面的东西不会因为标签多寡上下跳。
+ *
+ * +N 是控件不是标签：文案要在「+12」和「收起」之间来回换，所以没有复用 Tag，
+ * 而是照着 Tag 的 md 尺寸手写了一个按钮（改 Tag 的尺寸时这里要一起改）。
+ *
+ * 能放几个由脚本按实际换行算，不靠猜宽度：先全展开量一遍，把完整落在允许行数里的留下，
+ * 再给 +N 腾一个位置，塞不下就少留一个，直到它落在最后一行。
+ */
+export interface TagCloudItem {
+  label: string;
+  count: number;
+  href: string;
+}
+
+interface Props {
+  items: TagCloudItem[];
+  /** 收起时露几行，默认 2 */
+  rows?: number;
+  class?: string;
+}
+
+const { items, rows = 2, class: className } = Astro.props;
+---
+
+<Container class:list={['px-5 py-5 md:px-8 md:py-6', className]}>
+  <div class="tag-cloud" data-tag-cloud data-rows={rows} style={`--tag-rows:${rows}`}>
+    <div class="tag-cloud-list" data-tag-cloud-list>
+      {items.map((item) => <Tag label={item.label} count={item.count} size="md" href={item.href} />)}
+
+      <button
+        type="button"
+        class="tag-cloud-more items-center gap-1.5 rounded-full bg-primary/8 px-3 py-1.5 text-sm font-medium leading-5 text-primary-ink transition-colors hover:bg-primary/18 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        data-tag-cloud-more
+        aria-expanded="false"
+        hidden
+      >
+        <span data-tag-cloud-label></span>
+      </button>
+    </div>
+  </div>
+
+  {/* 没有脚本就没有 +N：别把剩下的标签藏死，直接全展开 */}
+  <noscript>
+    <style is:inline>.tag-cloud-list{height:auto;overflow:visible}</style>
+  </noscript>
+</Container>
+
+<style>
+  .tag-cloud-list {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.625rem;
+    /* 行数算死高度：标签少也占这么高，标签多也只露这么多 */
+    height: calc(2rem * var(--tag-rows) + 0.625rem * (var(--tag-rows) - 1));
+    overflow: hidden;
+  }
+
+  .tag-cloud[data-expanded] .tag-cloud-list {
+    height: auto;
+  }
+
+  /* 芯片是子组件的根节点，scoped 样式够不着，这里用全局兜住 hidden */
+  .tag-cloud-list :global([hidden]) {
+    display: none;
+  }
+</style>
+
+<script>
+  /** 行距读不到时的兜底，和上面的 gap 保持一致 */
+  const GAP_FALLBACK = 10;
+
+  for (const cloud of document.querySelectorAll<HTMLElement>('[data-tag-cloud]')) {
+    const list = cloud.querySelector<HTMLElement>('[data-tag-cloud-list]');
+    const more = cloud.querySelector<HTMLButtonElement>('[data-tag-cloud-more]');
+    const label = cloud.querySelector<HTMLElement>('[data-tag-cloud-label]');
+    if (!list || !more || !label) continue;
+
+    const chips = [...list.children].filter(
+      (child): child is HTMLElement => child !== more && child instanceof HTMLElement,
+    );
+    if (chips.length === 0) continue;
+
+    const rows = Number(cloud.dataset.rows) || 2;
+    const first = chips[0];
+
+    let expanded = false;
+    let frame = 0;
+
+    const chipHeight = () => first.offsetHeight;
+    const gap = () => parseFloat(getComputedStyle(list).rowGap) || GAP_FALLBACK;
+
+    /** 收回两行：算出能完整放下的个数，剩下的折成 +N */
+    const collapse = () => {
+      for (const chip of chips) chip.hidden = false;
+      more.hidden = true;
+
+      const bottom = rows * chipHeight() + (rows - 1) * gap();
+      const total = chips.length;
+
+      let keep = chips.filter((chip) => chip.offsetTop + chip.offsetHeight <= bottom).length;
+      if (keep === total) return;
+
+      more.hidden = false;
+
+      /* +N 自己也要占一个位：它落在最后一行之外，就再少留一个 */
+      while (keep > 0) {
+        chips.forEach((chip, index) => (chip.hidden = index >= keep));
+        label.textContent = `+${total - keep}`;
+        if (more.offsetTop + more.offsetHeight <= bottom) break;
+        keep -= 1;
+      }
+    };
+
+    const expand = () => {
+      for (const chip of chips) chip.hidden = false;
+      label.textContent = '收起';
+      more.setAttribute('aria-expanded', 'true');
+    };
+
+    const apply = () => {
+      more.setAttribute('aria-expanded', String(expanded));
+
+      if (expanded) expand();
+      else collapse();
+    };
+
+    more.addEventListener('click', () => {
+      expanded = !expanded;
+      cloud.toggleAttribute('data-expanded', expanded);
+      apply();
+    });
+
+    /* 宽度一变，能放几个就变了；收起来时重新算，展开态不用管 */
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(apply);
+    });
+    observer.observe(list);
+
+    apply();
+  }
+</script>
