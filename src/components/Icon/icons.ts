@@ -48,7 +48,6 @@ export const iconNames = [
   'activity',
   'arrow-up',
   'arrow-up-right',
-  'calendar',
   'chart-column',
   'chevron-right',
   'clock',
@@ -73,7 +72,7 @@ export const iconNames = [
 ] as const;
 
 /** src/assets/icons/ 下的自备 SVG：文件名即图标名，astro-icon 按目录整体扫入 */
-export const customIcons = ['deepseek'] as const;
+export const customIcons = ['deepseek', 'calendar-edit'] as const;
 
 /** Font Awesome 图标：key 即 <Icon name> 可用的名字 */
 export const faIcons = {

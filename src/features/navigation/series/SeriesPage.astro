@@ -1,0 +1,396 @@
+---
+import Container from '@/components/Container.astro';
+import Icon from '@/components/Icon/Icon.astro';
+import ThreeColLayout from '@/layouts/ThreeColLayout.astro';
+import { getSeries } from './lib/group-series';
+
+/**
+ * 系列页：把连载摊成一条横向书架，一屏三册。
+ *
+ * 没有页面横幅，也没有卡片标题 —— 每张卡自己的名字就是标题，它本身就是内容。
+ * 最新的系列永远在最左边（顺序在 lib/group-series 里定好：按各自最新一篇倒序）。
+ *
+ * 三件事说清楚：
+ *   ① 卡片**高度固定成整条轨道**，不随篇数伸缩 —— 一排册子齐顶齐底才像书架；
+ *      篇数少的靠底部一行「最近更新」把底边收住，中间留白是留白，不是缺口。
+ *   ② 一屏正好三册（宽度按「减掉两个间距再三等分」算），再多的靠左滑。
+ *   ③ 两侧渐隐去掉，改成书架下方的位置指示器：一册一个点，点一下滚到那一册。
+ */
+const series = await getSeries();
+const totalPosts = series.reduce((sum, item) => sum + item.posts.length, 0);
+---
+
+<ThreeColLayout
+  title="系列"
+  description={`${series.length} 个系列，共 ${totalPosts} 篇文章`}
+  cards={['profile']}
+>
+  <h1 class="sr-only">系列</h1>
+
+  <Container class="h-full px-4 py-4 md:px-5 md:py-5">
+    {
+      series.length > 0 ? (
+        <div class="shelf" data-series-shelf>
+          <ol class="shelf-track" data-series-track>
+            {series.map((item) => (
+              <li class="series-card">
+                <header class="series-head">
+                  <h2 class="series-name">{item.name}</h2>
+
+                  <p class="series-meta">
+                    <span class="series-meta-item">
+                      <Icon name="file-lines" size={13} class="text-primary" />
+                      {item.posts.length} 篇 · {item.words} 字
+                    </span>
+                    <span class="series-meta-sep" aria-hidden="true" />
+                    <span class="series-meta-item">
+                      <Icon name="calendar-edit" size={13} class="text-primary" />
+                      {item.span}
+                    </span>
+                    <span class="series-meta-sep" aria-hidden="true" />
+                    <span class="series-meta-item">
+                      <Icon name="clock" size={13} class="text-primary" />
+                      更新 {item.latestIso.slice(5)}
+                    </span>
+                  </p>
+                </header>
+
+                <ol class="series-list">
+                  {item.posts.map((post, index) => (
+                    <li>
+                      <a class="series-item" href={`/posts/${post.id}`}>
+                        <span class="series-index">{`${index + 1}`.padStart(2, '0')}</span>
+                        <span class="series-title">{post.title}</span>
+                        <time class="series-date" datetime={post.iso}>{post.iso}</time>
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </li>
+            ))}
+          </ol>
+
+          {/* 一册一页，页码由脚本按「一屏放得下几册」算，窄屏和宽屏都对 */}
+          <div class="shelf-dots" data-shelf-dots aria-label="系列位置" hidden></div>
+        </div>
+      ) : (
+        <p class="py-16 text-center text-sm text-muted-foreground">还没有系列。</p>
+      )
+    }
+  </Container>
+</ThreeColLayout>
+
+<style>
+  /* 书架：纵向「轨道 + 指示器」，轨道吃掉全部高度 */
+  .shelf {
+    position: relative;
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    gap: 0.875rem;
+  }
+
+  .shelf-track {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    align-items: stretch;
+    gap: 1rem;
+    min-height: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    /* 站规：不显示滚动条 */
+    scrollbar-width: none;
+  }
+
+  .shelf-track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .shelf-track[data-dragging] {
+    cursor: grabbing;
+    scroll-snap-type: none;
+    user-select: none;
+  }
+
+  /* 一屏三册：宽度 =（整宽 − 两个间距）/ 3；再多的往右滑 */
+  .series-card {
+    position: relative;
+    display: flex;
+    flex: 0 0 calc((100% - 2rem) / 3);
+    flex-direction: column;
+    padding: 1.5rem 1.25rem;
+    border: 1px solid color-mix(in oklab, var(--primary) 12%, transparent);
+    border-radius: 1rem;
+    background: color-mix(in oklab, var(--primary) 5%, var(--card-bg));
+    scroll-snap-align: start;
+    transition:
+      border-color 0.2s var(--ease-standard),
+      background-color 0.2s var(--ease-standard);
+  }
+
+  /* 只换描边和底色，不做位移 —— 卡片贴着容器边缘，抬起会被 overflow 切掉顶部 */
+  .series-card:hover {
+    border-color: color-mix(in oklab, var(--primary) 32%, transparent);
+    background: color-mix(in oklab, var(--primary) 8%, var(--card-bg));
+  }
+
+  /* 抬头：标题居中，小信息全部收在标题下面，一行三个 */
+  .series-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4375rem;
+    padding-bottom: 0.875rem;
+    border-bottom: 1px solid color-mix(in oklab, var(--primary) 12%, transparent);
+    text-align: center;
+  }
+
+  .series-name {
+    color: var(--deep-text);
+    font-size: 1.1875rem;
+    font-weight: 700;
+    line-height: 1.5rem;
+    text-wrap: balance;
+  }
+
+  .series-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .series-meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .series-meta-sep {
+    width: 1px;
+    height: 0.75rem;
+    background: var(--line-divider);
+  }
+
+  .series-list {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    padding-top: 0.5rem;
+    list-style: none;
+  }
+
+  /* 序号列定宽，标题吃掉剩余宽度，月日靠右 */
+  .series-item {
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.4375rem 0.5rem;
+    border-radius: 0.5rem;
+    transition: background-color 0.16s var(--ease-standard);
+  }
+
+  .series-item:hover {
+    background: var(--btn-plain-bg-hover);
+  }
+
+  .series-item:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  .series-index,
+  .series-date {
+    color: var(--muted-foreground);
+    font-size: 0.6875rem;
+    line-height: 1.375rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .series-title {
+    color: var(--deep-text);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.375rem;
+    transition: color 0.16s var(--ease-standard);
+  }
+
+  .series-item:hover .series-title {
+    color: var(--primary);
+  }
+
+  /* 位置指示器：一册一个点，当前这册拉长成短横 */
+  .shelf-dots[hidden] {
+    display: none;
+  }
+
+  .shelf-dots {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding-top: 0.125rem;
+  }
+
+  /* 点由脚本创建，拿不到 Astro 的 scope 属性，只能走全局选择器 */
+  .shelf-dots :global(.shelf-dot) {
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--deep-text) 22%, transparent);
+    transition:
+      width 0.24s var(--ease-standard),
+      background-color 0.24s var(--ease-standard);
+  }
+
+  .shelf-dots :global(.shelf-dot:hover) {
+    background: color-mix(in oklab, var(--primary) 60%, transparent);
+  }
+
+  .shelf-dots :global(.shelf-dot:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+  }
+
+  .shelf-dots :global(.shelf-dot[data-active]) {
+    width: 1.125rem;
+    background: var(--primary);
+  }
+
+  @media (max-width: 63.99rem) {
+    /* 窄屏一屏一张半，滑起来才知道后面还有 */
+    .series-card {
+      flex-basis: 82%;
+    }
+  }
+
+  @media (max-width: 40rem) {
+    /* 换行时竖线会吊在行尾，窄屏干脆不要分隔线，靠间距分组 */
+    .series-meta-sep {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .series-card,
+    .series-item,
+    .series-title,
+    .shelf-dot {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  for (const shelf of document.querySelectorAll<HTMLElement>('[data-series-shelf]')) {
+    const track = shelf.querySelector<HTMLElement>('[data-series-track]');
+    const dotsBox = shelf.querySelector<HTMLElement>('[data-shelf-dots]');
+    if (!track || !dotsBox) continue;
+
+    const cards = [...track.querySelectorAll<HTMLElement>('.series-card')];
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* 一屏放得下几册、一共几页、每页滚到哪 —— 都从实际宽度算，不写死。
+       最后一页滚不满一屏，所以「每页的落点」要按最大可滚距离收一下 */
+    const metrics = () => {
+      const gap = parseFloat(getComputedStyle(track).columnGap) || 16;
+      const cardWidth = cards[0]?.getBoundingClientRect().width ?? 0;
+      const perView = Math.max(1, Math.floor((track.clientWidth + gap) / (cardWidth + gap)));
+      const pages = Math.max(1, Math.ceil(cards.length / perView));
+      const step = perView * (cardWidth + gap);
+      const max = Math.max(0, track.scrollWidth - track.clientWidth);
+
+      return {
+        pages,
+        targets: Array.from({ length: pages }, (_, index) => Math.min(index * step, max)),
+      };
+    };
+
+    const buildDots = () => {
+      const { pages } = metrics();
+      dotsBox.hidden = pages < 2;
+      if (dotsBox.childElementCount === pages) return;
+
+      dotsBox.replaceChildren();
+      for (let index = 0; index < pages; index++) {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'shelf-dot';
+        dot.setAttribute('aria-label', `第 ${index + 1} 页系列`);
+        dotsBox.append(dot);
+      }
+    };
+
+    const sync = () => {
+      const { targets } = metrics();
+      /* 离哪个落点最近就算哪一页 —— 最后一页滚不到整步长也不会算错 */
+      const active = targets.reduce(
+        (best, target, index) =>
+          Math.abs(track.scrollLeft - target) < Math.abs(track.scrollLeft - targets[best]) ? index : best,
+        0,
+      );
+
+      [...dotsBox.children].forEach((dot, index) => {
+        dot.toggleAttribute('data-active', index === active);
+        dot.setAttribute('aria-current', String(index === active));
+      });
+    };
+
+    dotsBox.addEventListener('click', (event) => {
+      const dot = (event.target as HTMLElement).closest('.shelf-dot');
+      if (!dot) return;
+
+      const index = [...dotsBox.children].indexOf(dot);
+      const { targets } = metrics();
+      track.scrollTo({ left: targets[index] ?? 0, behavior: smooth ? 'smooth' : 'auto' });
+    });
+
+    track.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', () => {
+      buildDots();
+      sync();
+    });
+
+    buildDots();
+    sync();
+
+    /* 鼠标拖拽横滑：触屏和触控板本来就能滑，这里补上鼠标 */
+    let startX = 0;
+    let startLeft = 0;
+    let pointerId = -1;
+
+    track.addEventListener('pointerdown', (event) => {
+      if (event.pointerType !== 'mouse') return;
+      pointerId = event.pointerId;
+      startX = event.clientX;
+      startLeft = track.scrollLeft;
+      track.setAttribute('data-dragging', '');
+    });
+
+    track.addEventListener('pointermove', (event) => {
+      if (event.pointerId !== pointerId) return;
+      const delta = event.clientX - startX;
+      if (Math.abs(delta) < 3) return;
+      track.scrollLeft = startLeft - delta;
+    });
+
+    const stop = () => {
+      pointerId = -1;
+      track.removeAttribute('data-dragging');
+    };
+
+    track.addEventListener('pointerup', stop);
+    track.addEventListener('pointercancel', stop);
+    track.addEventListener('pointerleave', stop);
+  }
+</script>
