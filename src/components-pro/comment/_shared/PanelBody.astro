@@ -7,7 +7,7 @@
  * 列表结构完全交给调用方：默认是空态，塞进来的可以是聊天气泡、分组时间线。
  * 列表容器仍是 [data-comment-list]，接上后端时往里塞节点即可。
  */
-import LottieIcon from '@/components/LottieIcon.astro';
+import EmptyState from '@/components/EmptyState.astro';
 
 interface Props {
   /** 壁纸 Lottie 地址；传空串就整层不渲染 */
@@ -45,38 +45,31 @@ const {
 
   <div class="panel-scroll" data-comment-list {...rest}>
     <slot>
+      {/* 空态用全站那一张插画，只是尺寸按抽屉收小 —— 面板里放 148px 会顶掉半屏 */}
       <div class="panel-empty">
-        <LottieIcon
-          name="comment"
-          size={44}
-          monochrome
-          autoplay={false}
-          rest="last"
-          class="panel-empty-icon"
-        />
-        <p class="panel-empty-text">{emptyText}</p>
+        <EmptyState size="5rem" description={emptyText} />
       </div>
     </slot>
   </div>
 </div>
 
 <script>
-  import { mountCanvasWallpaper } from '@/lib/wallpaper';
+  import { mountCanvasWallpaper } from '@/lib/comment-panel-wallpaper';
 
   const layer = document.querySelector<HTMLElement>('[data-panel-wallpaper]');
   if (layer) void mountCanvasWallpaper(layer);
 </script>
 
 <style>
-  /* 两片结构：壁纸这层是定位的固定层，下面那层才是滚动容器 ——
-     壁纸因此不会跟着消息滚走，也不会被撑出滚动条 */
+  /* 壁纸铺的是「整块面板」而不是这一格：头部与底部要拿它做毛玻璃，
+     背后就得真有东西。所以这一层不设定位、也不裁切 —— 壁纸的定位参照
+     落到 .comment-panel（position: relative）上，一铺就是整高。
+     真正的滚动与裁切交给里面的 .panel-scroll。 */
   .panel-body {
-    position: relative;
     display: flex;
     min-height: 0;
     flex: 1;
     flex-direction: column;
-    overflow: hidden;
   }
 
   .panel-wallpaper {
@@ -130,24 +123,12 @@ const {
     overscroll-behavior: contain;
   }
 
+  /* 空态在滚动区里占满、居中；间距交给 EmptyState 自己控制 */
   .panel-empty {
     display: flex;
     flex: 1;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.75rem;
-  }
-
-  .panel-empty-icon {
-    color: var(--content-meta);
-    opacity: 0.32;
-  }
-
-  .panel-empty-text {
-    color: var(--content-meta);
-    font-size: 0.875rem;
-    line-height: 1.5;
   }
 
   @media (prefers-reduced-motion: reduce) {

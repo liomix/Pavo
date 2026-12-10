@@ -359,8 +359,11 @@ const gradientOf = (email: string) => {
 </script>
 
 <style>
-  /* 顶栏是半透明玻璃：面板底下那层壁纸会从这里透出来并被模糊掉 */
+  /* 顶栏是半透明的毛玻璃：糊的是面板背后那层壁纸。
+     必须留在壁纸之上（z-index）—— 否则既盖不住壁纸，backdrop-filter 也采不到它 */
   .panel-header {
+    position: relative;
+    z-index: 2;
     display: flex;
     flex: none;
     align-items: center;

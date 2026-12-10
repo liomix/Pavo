@@ -1,1 +1,121 @@
-<!-- 空状态：图标 + 文案 -->
+---
+/**
+ * 空状态：一张插画 + 一句标题 / 说明，全站共用同一份 `empty.json`。
+ *
+ * 插画是 Lottie：进视口才开始播，滚出视口暂停（长列表末尾的空态不该一直空转）；
+ * 系统要求减少动画时只画中间那一帧，不循环。
+ * 尺寸由 `size` 决定 —— 整页空态给大一点，塞在列表 / 面板里给小一点，
+ * 不传就按视口走 clamp，窄屏不顶满、宽屏不缩成一个小点。
+ */
+import LottieIcon from '@/components/LottieIcon.astro';
+
+interface Props {
+  /** 素材名（src/assets/lottie 下的文件名，不带 .json） */
+  animation?: string;
+  /** 插画边长，任意 CSS 长度 */
+  size?: string;
+  title?: string;
+  description?: string;
+  class?: string;
+}
+
+const {
+  animation = 'empty',
+  size = 'clamp(96px, 18vw, 148px)',
+  title,
+  description,
+  class: className,
+} = Astro.props;
+---
+
+<div class:list={['empty-state', className]} style={`--empty-size: ${size}`}>
+  {/* autoplay=false：什么时候播由下面的观察器决定，标记里先别自己跑起来 */}
+  <LottieIcon name={animation} autoplay={false} rest="first" class="empty-state-art" />
+
+  {title && <p class="empty-state-title">{title}</p>}
+  {description && <p class="empty-state-desc">{description}</p>}
+
+  <slot />
+</div>
+
+<script>
+  import { mountLottie, pauseLottie, playLoop } from '@/lib/lottie';
+
+  const arts = document.querySelectorAll<HTMLElement>('.empty-state [data-lottie]');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  for (const art of arts) {
+    /* 空态常常一上来就在屏幕外（抽屉、折叠区、长列表末尾），
+       所以「播」这个动作交给观察器，而不是挂载就播 */
+    let played = false;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) {
+            if (played) void pauseLottie(art);
+            continue;
+          }
+
+          if (played) {
+            /* 回来时接着播，不要从头重放 —— 重放读起来像闪了一下 */
+            void mountLottie(art).then((animation) => animation.play());
+          } else {
+            played = true;
+            void playLoop(art);
+          }
+        }
+      },
+      { rootMargin: '120px' },
+    );
+
+    if (reduced) {
+      /* 静态一帧：停在中间，开头结尾往往都是「空画面」 */
+      void mountLottie(art).then((animation) => {
+        animation.goToAndStop(Math.floor(animation.totalFrames / 2), true);
+      });
+    } else {
+      observer.observe(art);
+    }
+  }
+</script>
+
+<style>
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    /* 横竖都居中，并且自己占满容器宽度：被塞进任意格子都不会贴着左边 */
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-inline: auto;
+    padding: 2rem 0;
+    text-align: center;
+  }
+
+  /* 插画是 LottieIcon 的根节点，带的是它自己的 scope，这层选择器指不到 —— 用 :global，
+     类名带 empty-state 前缀，不会误伤别处 */
+  :global(.empty-state-art) {
+    display: block;
+    width: var(--empty-size, 128px);
+    height: var(--empty-size, 128px);
+    flex: none;
+  }
+
+  .empty-state-title {
+    margin: 0;
+    color: var(--deep-text);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .empty-state-desc {
+    max-width: 28rem;
+    margin: 0;
+    color: var(--content-meta);
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+</style>

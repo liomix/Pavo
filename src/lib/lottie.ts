@@ -126,6 +126,12 @@ export async function playOnce(
   await settled(animation);
 }
 
+/** 暂停在当前帧，下次进视口再接着播 —— 空态插画滚出屏幕时用，别让它空转 */
+export async function pauseLottie(host: HTMLElement): Promise<void> {
+  const animation = await animationOf(host);
+  animation.pause();
+}
+
 /** 停止并退回静止帧 —— 停止后要的是「静止的图」，不是停在半路或空图 */
 export async function stopLottie(host: HTMLElement): Promise<void> {
   const animation = await animationOf(host);
