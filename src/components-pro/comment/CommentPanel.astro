@@ -39,6 +39,7 @@ const {
 
 <section
   class:list={['comment-panel', className]}
+  data-comment-panel
   aria-labelledby="comment-panel-title"
   {...rest}
 >
@@ -56,6 +57,17 @@ const {
     <PanelFooter placeholder={placeholder} />
   </slot>
 </section>
+
+<script>
+  import { mountCommentPanel } from './lib/panel';
+
+  /* 全站只有一条面板：找第一个就够，重复挂载会把事件听两遍 */
+  const panel = document.querySelector<HTMLElement>('[data-comment-panel]');
+  if (panel && !panel.dataset.mounted) {
+    panel.dataset.mounted = 'true';
+    mountCommentPanel(panel);
+  }
+</script>
 
 <style>
   /* 骨架只保证两件事：竖排、中间那段能收缩（否则内容一多就顶穿面板）。

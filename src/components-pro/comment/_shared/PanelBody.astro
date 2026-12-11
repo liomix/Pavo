@@ -1,13 +1,15 @@
 ---
 /**
- * 评论面板的内容区：壁纸 + 一条能滚的轨道 + 没有内容时说什么。
+ * 评论面板的内容区：壁纸 + 一条能滚的轨道 + 四种状态（加载 / 空 / 错误 / 有内容）。
  *
  * 壁纸铺在这一层（不占布局、不跟着滚），内容在上面滚 —— 所以结构是
  * 「固定层 + 滚动层」两片，而不是让壁纸当背景图（它是一段要播的动效）。
- * 列表结构完全交给调用方：默认是空态，塞进来的可以是聊天气泡、分组时间线。
- * 列表容器仍是 [data-comment-list]，接上后端时往里塞节点即可。
+ *
+ * 行结构来自 `TgStyleList` 的 `<template>`，节点由 `lib/render.ts` 克隆后填进来；
+ * 这里只给三块占位（加载 / 错误 / 空态），显示哪一块由轨道上的 data-state 决定。
  */
 import EmptyState from '@/components/EmptyState.astro';
+import TgStyleList from './TgStyleList.astro';
 
 interface Props {
   /** 壁纸 Lottie 地址；传空串就整层不渲染 */
@@ -43,13 +45,24 @@ const {
     )
   }
 
-  <div class="panel-scroll" data-comment-list {...rest}>
-    <slot>
-      {/* 空态用全站那一张插画，只是尺寸按抽屉收小 —— 面板里放 148px 会顶掉半屏 */}
-      <div class="panel-empty">
-        <EmptyState size="5rem" description={emptyText} />
-      </div>
-    </slot>
+  <div class="panel-scroll" data-comment-list data-state="idle" {...rest}>
+    <div class="panel-status" data-state-block="loading" role="status">
+      <span class="panel-spinner" aria-hidden="true"></span>
+      <span>正在加载评论…</span>
+    </div>
+
+    <div class="panel-status panel-status--error" data-state-block="error" role="alert">
+      <span data-comment-message>评论没加载出来</span>
+    </div>
+
+    <div class="panel-empty" data-state-block="empty">
+      <EmptyState size="5rem" description={emptyText} />
+    </div>
+
+    {/* 渲染目标：JS 只往这里塞节点，别的容器它一律不碰 */}
+    <div class="comment-list" data-comment-rows role="list" hidden></div>
+
+    <TgStyleList />
   </div>
 </div>
 
@@ -123,17 +136,63 @@ const {
     overscroll-behavior: contain;
   }
 
-  /* 空态在滚动区里占满、居中；间距交给 EmptyState 自己控制 */
+  /* 三块占位默认都不在：轨道上的 data-state 说显示谁才显示谁 */
+  .panel-status,
   .panel-empty {
+    display: none;
+  }
+
+  .panel-scroll[data-state='loading'] [data-state-block='loading'],
+  .panel-scroll[data-state='error'] [data-state-block='error'],
+  .panel-scroll[data-state='empty'] [data-state-block='empty'] {
     display: flex;
+  }
+
+  /* 加载与错误都在滚动区里占满、居中；空态交给 EmptyState 自己排 */
+  .panel-status {
+    flex-direction: column;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    color: var(--content-meta);
+    font-size: 0.8125rem;
+    text-align: center;
+  }
+
+  .panel-status--error {
+    color: color-mix(in oklab, #d9534f 82%, var(--deep-text));
+  }
+
+  /* 一圈缺口在转：比三点省略号安静，也不会把「加载」读成「故障」 */
+  .panel-spinner {
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 2px solid color-mix(in oklab, var(--primary) 22%, transparent);
+    border-top-color: var(--primary);
+    border-radius: 9999px;
+    animation: panel-spin 0.9s linear infinite;
+  }
+
+  .panel-empty {
     flex: 1;
     align-items: center;
     justify-content: center;
   }
 
+  @keyframes panel-spin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .panel-wallpaper[data-bloom='done'] :global(canvas) {
       animation: none;
+    }
+
+    .panel-spinner {
+      animation-duration: 2.4s;
     }
   }
 </style>

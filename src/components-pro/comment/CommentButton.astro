@@ -2,29 +2,32 @@
 /**
  * 评论按钮：Lottie 气泡 + 计数。
  *
- * 壳走通用 Button；点开的是页面里那一个共用的评论抽屉（原生 <dialog>）——
- * 动态流有几十条，每条都塞一个抽屉既费 DOM 也没必要，
- * 按钮只负责把「这条是谁」交过去：data-comment-id，抽屉自己去填面板内容。
+ * 壳走通用 Button；点开的是页面里那一个共用的评论抽屉（原生 <dialog>）。
+ * 动态流有几十条，每条都塞一个抽屉既费 DOM 也没必要，所以按钮只交一件事：
+ * 「哪条线程」—— data-comment-thread 就是后端的 slug（动态是 `dynamic-<id>`）。
+ *
+ * 计数不在服务端渲染：页面上的 N 个按钮共用一次批量请求（`/comments/counts`），
+ * 拉到之前先显示静态值，拉不到就安静地留着，不打扰阅读。
  */
 import Button from '@/components/Button.astro';
 import LottieIcon from '@/components/LottieIcon.astro';
 import { formatCount } from '@/lib/format/number';
 
 interface Props {
-  /** 动态 id：交给抽屉，用来切评论线程 */
-  id: string;
+  /** 后端线程键，即文章 slug；动态用 `dynamic-<id>` */
+  thread: string;
   count?: number;
   class?: string;
 }
 
-const { id, count = 0, class: className } = Astro.props;
+const { thread, count = 0, class: className } = Astro.props;
 ---
 
 <Button
   as="button"
   class:list={['comment-button', className]}
   data-comment-open
-  data-comment-id={id}
+  data-comment-thread={thread}
   data-comment-base={count}
   aria-expanded="false"
   aria-haspopup="dialog"
@@ -36,30 +39,55 @@ const { id, count = 0, class: className } = Astro.props;
 </Button>
 
 <script>
+  import { commentService } from './lib/api';
+  import { formatCount } from '@/lib/format/number';
+
   const drawer = document.querySelector<HTMLDialogElement>('[data-comment-drawer]');
+
+  const setCount = (button: HTMLElement, value: number) => {
+    button.dataset.commentBase = String(value);
+    const slot = button.querySelector<HTMLElement>('[data-comment-count]');
+    if (slot) slot.textContent = formatCount(value);
+  };
 
   document.addEventListener('click', (event) => {
     const button = (event.target as Element | null)?.closest<HTMLElement>('[data-comment-open]');
     if (!button || !drawer) return;
 
-    const count = Number(button.dataset.commentBase ?? 0) || 0;
-    const id = button.dataset.commentId ?? '';
-
-    drawer.dataset.commentId = id;
-    drawer.querySelectorAll<HTMLElement>('[data-comment-thread-count]').forEach((node) => {
-      node.textContent = String(count);
-    });
+    const thread = button.dataset.commentThread ?? '';
+    if (!thread) return;
 
     /* 抽屉开着时按钮保持高亮：选中态统一交给 Button 的 is-active。
-       切到另一条动态时先清掉上一个按钮，否则会出现两个亮着的入口 */
+       切到另一条时先清掉上一个按钮，否则会出现两个亮着的入口 */
     document.querySelectorAll<HTMLElement>('[data-comment-open]').forEach((other) => {
       other.setAttribute('aria-expanded', 'false');
       other.classList.remove('is-active');
     });
     button.classList.add('is-active');
     button.setAttribute('aria-expanded', 'true');
+
     drawer.showModal();
+    document.dispatchEvent(new CustomEvent('comment:open', { detail: { slug: thread } }));
   });
+
+  /* 一页上所有按钮的计数：一次批量请求，别按按钮发 N 个 */
+  const syncCounts = async () => {
+    const buttons = Array.from(document.querySelectorAll<HTMLElement>('[data-comment-open]'));
+    const threads = [...new Set(buttons.map((button) => button.dataset.commentThread ?? '').filter(Boolean))];
+    if (threads.length === 0) return;
+
+    try {
+      const counts = await commentService.counts(threads);
+      for (const button of buttons) {
+        const value = counts[button.dataset.commentThread ?? ''];
+        if (typeof value === 'number') setCount(button, value);
+      }
+    } catch {
+      /* 拉不到就留着静态计数：评论都还能用，别为数字打扰人 */
+    }
+  };
+
+  void syncCounts();
 </script>
 
 <style>

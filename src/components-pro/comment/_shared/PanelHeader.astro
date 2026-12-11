@@ -162,12 +162,7 @@ const gradientOf = (email: string) => {
 </div>
 
 <script>
-  const STORAGE_KEY = 'pavo:comment-identity';
-
-  interface Identity {
-    name: string;
-    email: string;
-  }
+  import { isValidEmail, readIdentity, writeIdentity } from '../lib/identity';
 
   const header = document.querySelector<HTMLElement>('[data-identity-open]')?.closest('.panel-header');
   const opener = header?.querySelector<HTMLButtonElement>('[data-identity-open]');
@@ -254,21 +249,9 @@ const gradientOf = (email: string) => {
       true,
     );
 
-    /* ---------------- 身份读写 ---------------- */
+    /* ---------------- 身份读写：存储归 lib/identity，这里只管怎么问 ---------------- */
 
-    const readStored = (): Identity | null => {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw) as Partial<Identity>;
-        if (!parsed.name?.trim() || !parsed.email?.trim()) return null;
-        return { name: parsed.name.trim(), email: parsed.email.trim() };
-      } catch {
-        return null;
-      }
-    };
-
-    const apply = (identity: Identity) => {
+    const apply = (identity: { name: string; email: string }) => {
       if (nameText) nameText.textContent = identity.name;
       if (contactText) contactText.textContent = identity.email;
       if (headAvatar) paintAvatar(headAvatar, identity.name, identity.email);
@@ -285,7 +268,7 @@ const gradientOf = (email: string) => {
     const open = () => {
       pop.hidden = false;
       setError('');
-      const stored = readStored();
+      const stored = readIdentity();
       nameInput.value = stored?.name ?? (nameText?.textContent ?? defaultName);
       emailInput.value = stored?.email ?? (contactText?.textContent ?? '');
       if (previewAvatar) paintAvatar(previewAvatar, nameInput.value, emailInput.value);
@@ -298,6 +281,12 @@ const gradientOf = (email: string) => {
       opener.focus({ preventScroll: true });
     };
 
+    /** 面板在等身份时会拦下这次关闭并派发事件，让它把「待发的那条」放回草稿 */
+    const cancel = () => {
+      close();
+      document.dispatchEvent(new CustomEvent('comment:identity-cancelled'));
+    };
+
     const save = () => {
       const name = nameInput.value.trim();
       const email = emailInput.value.trim();
@@ -307,29 +296,25 @@ const gradientOf = (email: string) => {
         nameInput.focus();
         return;
       }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      if (!isValidEmail(email)) {
         setError('邮箱格式不正确');
         emailInput.focus();
         return;
       }
 
       const identity = { name, email };
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(identity));
-      } catch {
-        /* 存不了也照样应用，只是下次打开要重填 */
-      }
+      writeIdentity(identity);
       apply(identity);
       close();
       /* 填完身份就是想说话：把光标送进输入框 */
-      document.querySelector<HTMLElement>('[data-composer-input]')?.focus({ preventScroll: true });
+      document.dispatchEvent(new CustomEvent('comment:focus-composer'));
     };
 
     opener.addEventListener('click', open);
-    pop.querySelector('[data-identity-close]')?.addEventListener('click', close);
-    pop.querySelector('[data-identity-cancel]')?.addEventListener('click', close);
+    pop.querySelector('[data-identity-close]')?.addEventListener('click', cancel);
+    pop.querySelector('[data-identity-cancel]')?.addEventListener('click', cancel);
     pop.querySelector('[data-identity-save]')?.addEventListener('click', save);
-    pop.querySelector('[data-identity-mask]')?.addEventListener('click', close);
+    pop.querySelector('[data-identity-mask]')?.addEventListener('click', cancel);
 
     /* 输入时头像跟着变，不用等保存 */
     const repaint = () =>
@@ -350,10 +335,13 @@ const gradientOf = (email: string) => {
     pop.closest('dialog')?.addEventListener('cancel', (event) => {
       if (pop.hidden) return;
       event.preventDefault();
-      close();
+      cancel();
     });
 
-    const stored = readStored();
+    /* 面板要发评论但没有身份：由它发事件，这里负责把弹窗打开 */
+    document.addEventListener('comment:need-identity', open);
+
+    const stored = readIdentity();
     if (stored) apply(stored);
   }
 </script>

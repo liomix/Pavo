@@ -3,13 +3,11 @@
  * 评论面板的底栏：输入条（附件 / 输入框 / 表情 / 发送）+ 表情面板。
  *
  * 结构与尺寸照参考站的聊天输入栏复刻，算色一律用本站令牌。
- * 三颗按钮现在都可用，但**不发任何请求**：
- *   - 附件：选本地图片，插进输入框当预览（objectURL）；
- *   - 表情：面板从输入条上方升起，点一张就插到光标处；
- *   - 发送：有内容才点亮，提交目前只拦下默认行为，等评论接口接上再发。
+ * 提交只做一件事：把框里的东西序列化成后端认的 Markdown 源（表情是 `:huoying/hy-1:`
+ * 短码），派发 `comment:submit`，剩下的交给 `lib/panel.ts`。
  *
- * 表情包素材在 public/images/emoji/<系列>/，面板第一次打开时才去取 <系列>.json，
- * 免得首屏多一次请求。加系列时在 PACKS 里加一行即可。
+ * 附件按钮暂时禁用：后端没有上传接口，让按钮亮着再提示「不支持」比灰着更糟。
+ * 表情包素材在 public/images/emoji/<系列>/，面板第一次打开时才去取 <系列>.json。
  */
 interface Props {
   class?: string;
@@ -27,16 +25,14 @@ const { class: className, placeholder = '写点什么…' } = Astro.props;
   </div>
 
   <form class="composer" data-composer data-has-text="false">
-    <input
-      type="file"
-      accept="image/*"
-      class="composer-file"
-      data-composer-file
-      tabindex="-1"
-      aria-hidden="true"
-    />
-
-    <button type="button" class="composer-tool" data-composer-attach title="发送图片" aria-label="发送图片">
+    <button
+      type="button"
+      class="composer-tool"
+      data-composer-attach
+      title="图片评论暂未开放"
+      aria-label="图片评论暂未开放"
+      disabled
+    >
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         {/* 回形针：一条弯到底再拐回来的连续路径，线宽 1.7 与另两颗按钮一致 */}
         <path d="M20.4 11.3 12 19.7a5.6 5.6 0 0 1-7.9-7.9l8.6-8.6a3.7 3.7 0 0 1 5.3 5.3l-8.5 8.5a1.9 1.9 0 0 1-2.6-2.6l7.6-7.6" />
@@ -93,8 +89,6 @@ const { class: className, placeholder = '写点什么…' } = Astro.props;
   const panel = footer?.querySelector<HTMLElement>('[data-emoji-panel]');
   const grid = footer?.querySelector<HTMLElement>('[data-emoji-grid]');
   const emojiButton = footer?.querySelector<HTMLButtonElement>('[data-composer-emoji]');
-  const attach = footer?.querySelector<HTMLButtonElement>('[data-composer-attach]');
-  const fileInput = footer?.querySelector<HTMLInputElement>('[data-composer-file]');
 
   if (footer && composer && field && panel && grid && emojiButton) {
     /** 空态只看文本与图片：只剩一个 <br> 时 :empty 不成立，所以自己判 */
@@ -102,6 +96,46 @@ const { class: className, placeholder = '写点什么…' } = Astro.props;
       const empty = !field.textContent?.trim() && !field.querySelector('img');
       field.dataset.empty = String(empty);
       composer.dataset.hasText = String(!empty);
+    };
+
+    /**
+     * 把输入框还原成后端认的 Markdown 源。
+     *
+     * contenteditable 里什么都可能有：文本节点、表情 img、回车产生的 div/br。
+     * 表情一律写成短码 —— 后端只存源，素材换目录了老评论也不会烂。
+     */
+    const BLOCKS = new Set(['DIV', 'P', 'LI', 'BLOCKQUOTE']);
+
+    const serialize = (): string => {
+      let out = '';
+
+      const walk = (node: Node) => {
+        for (const child of Array.from(node.childNodes)) {
+          if (child.nodeType === Node.TEXT_NODE) {
+            out += child.textContent ?? '';
+            continue;
+          }
+          if (!(child instanceof HTMLElement)) continue;
+
+          if (child.tagName === 'IMG') {
+            const shortcode = child.dataset.shortcode;
+            if (shortcode) out += `:${shortcode}:`;
+            continue;
+          }
+
+          if (child.tagName === 'BR') {
+            out += '\n';
+            continue;
+          }
+
+          /* 块级元素自带换行语义；第一个块前面不要多空一行 */
+          if (BLOCKS.has(child.tagName) && out && !out.endsWith('\n')) out += '\n';
+          walk(child);
+        }
+      };
+
+      walk(field);
+      return out.replace(/\n{3,}/g, '\n\n').trim();
     };
 
     /** 插到光标处；光标不在输入框里就追加到末尾 */
@@ -182,29 +216,20 @@ const { class: className, placeholder = '写点什么…' } = Astro.props;
       const source = item?.querySelector('img')?.getAttribute('src');
       if (!source) return;
 
+      /* `/images/emoji/huoying/hy-1.webp` → `huoying/hy-1`，提交时再拼回短码 */
+      const match = source.match(/\/images\/emoji\/([^/]+)\/([^./]+)/);
+
       const image = document.createElement('img');
       image.className = 'composer-emoji-inline';
       image.src = source;
       image.alt = item?.title ?? '';
+      if (match) image.dataset.shortcode = `${match[1]}/${match[2]}`;
       insertAtCaret(image);
     });
 
-    /* ---------------- 附件 ---------------- */
-
-    attach?.addEventListener('click', () => fileInput?.click());
-
-    fileInput?.addEventListener('change', () => {
-      const file = fileInput.files?.[0];
-      if (!file) return;
-
-      const image = document.createElement('img');
-      image.className = 'composer-photo';
-      image.src = URL.createObjectURL(file);
-      image.alt = file.name;
-      insertAtCaret(image);
-
-      /* 允许连续选同一张：不清空的话 change 不会再触发 */
-      fileInput.value = '';
+    /* 粘贴只收纯文本：后端没有上传接口，粘进来的图片发不出去 */
+    field.addEventListener('paste', (event) => {
+      if (event.clipboardData?.files.length) event.preventDefault();
     });
 
     /* ---------------- 状态 ---------------- */
@@ -212,8 +237,23 @@ const { class: className, placeholder = '写点什么…' } = Astro.props;
     composer.addEventListener('input', syncEmpty);
     composer.addEventListener('beforeinput', () => window.setTimeout(syncEmpty, 0));
 
-    /* 还没有评论接口：先只拦住默认提交，内容留在输入框里，不假装发出去 */
-    composer.addEventListener('submit', (event) => event.preventDefault());
+    /* 提交：序列化成源交给面板。失败重发由列表里那条气泡自己承担，
+       所以这里可以放心清空 —— 用户不会因为一次网络失败丢掉写好的字 */
+    composer.addEventListener('submit', (event) => {
+      event.preventDefault();
+
+      const body = serialize();
+      if (!body) return;
+
+      document.dispatchEvent(new CustomEvent('comment:submit', { detail: { body } }));
+
+      field.replaceChildren();
+      syncEmpty();
+      setEmojiOpen(false);
+    });
+
+    /* 身份填好后回到输入框（顶栏会派发这个事件） */
+    document.addEventListener('comment:focus-composer', () => field.focus({ preventScroll: true }));
 
     /* 点空白处收起表情面板，但点在输入框里不算 */
     document.addEventListener('click', (event) => {
@@ -276,6 +316,16 @@ const { class: className, placeholder = '写点什么…' } = Astro.props;
 
   .composer-tool:hover {
     background: color-mix(in oklab, var(--primary) 12%, transparent);
+  }
+
+  /* 灰着而不是「看起来能点、点了没反应」：上传要等后端有接口 */
+  .composer-tool:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .composer-tool:disabled:hover {
+    background: transparent;
   }
 
   .composer-field {

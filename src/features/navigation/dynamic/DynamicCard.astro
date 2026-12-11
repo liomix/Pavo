@@ -111,7 +111,7 @@ const exact = new Intl.DateTimeFormat('zh-CN', {
 
     <div class="dynamic-actions">
       <LikeButton id={id} count={likes} />
-      <CommentButton id={id} count={comments} />
+      <CommentButton thread={`dynamic-${id}`} count={comments} />
     </div>
   </footer>
 </Container>
