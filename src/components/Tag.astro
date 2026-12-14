@@ -3,8 +3,10 @@
  * 标签胶囊：全站唯一出处。
  *
  * 两种尺寸：sm 贴在卡片底部（12px，只有字），md 用在标签 / 分类的列表页（14px，可带计数徽标）。
+ * 两种色调：
+ *   soft（默认）—— 主题色 8% 淡底，给列表、卡片这种「一片里有好几个」的场合；
+ *   solid       —— --btn-regular-bg 实底，字用 --btn-content，给文章头这种「只有几个、要立起来」的场合。
  * 给 href 才渲染成链接 —— 卡片上的 +N、归档行里的分类是纯文字，不该有 hover 和指针。
- * 配色只吃主题色：底 8%，字用 primary-ink（过 4.5:1 的那一档）；hover 把底抬到 18%、字换成主题色本身。
  */
 interface Props {
   label: string;
@@ -13,21 +15,35 @@ interface Props {
   /** 给了就渲染成链接 */
   href?: string;
   size?: 'sm' | 'md';
+  /** 底色深浅：soft = 淡主题底，solid = 按钮实底（悬停会微微抬起） */
+  tone?: 'soft' | 'solid';
   class?: string;
 }
 
-const { label, count, href, size = 'sm', class: className } = Astro.props;
+const { label, count, href, size = 'sm', tone = 'soft', class: className } = Astro.props;
 
 const Tag = href ? 'a' : 'span';
 
 const shape = size === 'md' ? 'gap-1.5 px-3 py-1.5 text-sm leading-5' : 'px-2.5 py-1 text-xs leading-4';
+
+/* 两种色调各给一份配色；只有链接才需要悬停与焦点环 */
+const palette =
+  tone === 'solid'
+    ? [
+        'bg-(--btn-regular-bg) text-(--btn-content)',
+        href && 'hover:bg-(--btn-regular-bg-hover) hover:-translate-y-px active:bg-(--btn-regular-bg-active) active:translate-y-0',
+      ]
+    : [
+        'bg-primary/8 text-primary-ink',
+        href && 'hover:bg-primary/18 hover:text-primary active:bg-primary/24',
+      ];
 ---
 
 <Tag
   href={href}
   class:list={[
-    'inline-flex items-center rounded-full bg-primary/8 font-medium text-primary-ink no-underline transition-colors duration-200',
-    href && 'hover:bg-primary/18 hover:text-primary active:bg-primary/24',
+    'inline-flex items-center rounded-full font-medium no-underline transition-[color,background-color,transform] duration-200',
+    palette,
     href && 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
     shape,
     className,

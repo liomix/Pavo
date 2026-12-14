@@ -18,6 +18,7 @@ import DirectoryCard from './components/DirectoryCard.astro';
 import PostBody from './components/PostBody.astro';
 import PostHeader from './components/PostHeader.astro';
 import PostPager from './components/PostPager.astro';
+import PostSeries from './components/PostSeries.astro';
 import PostTagNavigationBar from './components/PostTagNavigationBar.astro';
 
 interface Props {
@@ -27,16 +28,20 @@ interface Props {
 const { entry } = Astro.props;
 const { Content, headings } = await render(entry);
 
-const { title, description, published, updated, category, tags, image } = entry.data;
+const { title, description, published, updated, category, tags, image, series, views } = entry.data;
 const { words, minutes } = readingStats(entry.body);
 
 /* 相邻两篇按发布时间算：置顶只改列表顺序，不该把阅读顺序也带偏 */
-const timeline = (await getSortedPosts())
-  .slice()
-  .sort((a, b) => a.data.published.valueOf() - b.data.published.valueOf());
+const posts = await getSortedPosts();
+const timeline = posts.slice().sort((a, b) => a.data.published.valueOf() - b.data.published.valueOf());
 const position = timeline.findIndex((post) => post.id === entry.id);
 const older = position > 0 ? timeline[position - 1] : undefined;
 const newer = position >= 0 && position < timeline.length - 1 ? timeline[position + 1] : undefined;
+
+/* 所属系列：同系列的篇目按发布时间排成阅读顺序；只有一篇的「系列」不值得摆一条导航 */
+const seriesPosts = series
+  ? timeline.filter((post) => post.data.series === series)
+  : [];
 ---
 
 <ThreeColLayout title={title} description={description || title} cards={[]} scrollbars>
@@ -58,14 +63,18 @@ const newer = position >= 0 && position < timeline.length - 1 ? timeline[positio
     <div class="post-column">
       <PostHeader
         title={title}
-        description={description}
         published={published}
         updated={updated}
         category={category}
         tags={tags}
         words={words}
         minutes={minutes}
+        views={views}
       />
+
+      {seriesPosts.length > 1 && (
+        <PostSeries name={series!} posts={seriesPosts} currentId={entry.id} />
+      )}
 
       <div class="my-7 border-t border-dashed border-border" />
 

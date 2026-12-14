@@ -27,6 +27,25 @@
   --content-meta: light-dark(rgb(0 0 0 / 0.7), rgb(255 255 255 / 0.6));
   --title-active: light-dark(oklch(0.6 0.1 var(--hue)), oklch(0.75 0.1 var(--hue)));
 
+  /* 文章头部专用：标题与元信息用的是参考站那两档灰度，比正文更「靠前 / 更退后」 */
+  --post-title-text: light-dark(rgb(0 0 0 / 0.9), rgb(255 255 255 / 0.95));
+  --post-meta-text: light-dark(rgb(0 0 0 / 0.58), rgb(255 255 255 / 0.76));
+  /* 标题光晕：跟随主题色相。亮色只留一层淡淡的，暗底要三层才立得住；
+     light-dark() 只能换「颜色」，半径写在组件里，所以这里按远近拆成四档 */
+  --post-glow-near: light-dark(
+    transparent,
+    color-mix(in oklch, var(--primary) 65%, transparent)
+  );
+  --post-glow-mid: light-dark(
+    color-mix(in oklch, var(--primary) 30%, transparent),
+    color-mix(in oklch, var(--primary) 42%, transparent)
+  );
+  --post-glow-far: light-dark(
+    transparent,
+    color-mix(in oklch, var(--primary) 24%, transparent)
+  );
+  --post-glow-drop: light-dark(transparent, rgb(0 0 0 / 0.5));
+
   /* ── 主色与按钮 ───────────────────────────── */
   --primary: light-dark(oklch(0.7 0.14 var(--hue)), oklch(0.75 0.14 var(--hue)));
   --primary-contrast: light-dark(oklch(0.99 0 0), oklch(0.16 0 0));

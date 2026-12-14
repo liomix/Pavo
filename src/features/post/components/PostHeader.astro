@@ -1,75 +1,102 @@
 ---
 /**
- * 文章头部：标题居中，一行元信息（日期 · 字数 · 分类），标签另起一行。
+ * 文章头部：居中标题 + 两行元信息 + 标签。
  *
- * 元信息只放「读之前想知道」的东西；阅读量这类随浏览变化的数字留给以后接后端再加。
+ * 元信息按行组织，而不是一条长链：
+ *   第一行「更新于 … | 分类」—— 这篇是什么时候的、属于哪一类；
+ *   第二行「字数 | 阅读时长 | 阅读量」—— 读下去要花多少时间。
+ * 条目之间的竖线由模板显式渲染，窄屏折行时整条隐藏，只留间距。
+ *
+ * 灰度与光晕都收在 color.css 的 --post-* 令牌里：标题、元信息、图标三档亮度
+ * 只在这一处调，组件不出现写死的 rgba。图标色走主题色（88% 透明度的 --primary）。
  */
 import Icon from '@/components/Icon/Icon.astro';
+import NumberAnimated from '@/components/NumberAnimated.astro';
 import Tag from '@/components/Tag.astro';
-import { formatDate } from '@/lib/format/date';
+import { relativeDateParts } from '@/lib/format/date';
 
 interface Props {
   title: string;
-  description?: string;
   published: Date;
   updated?: Date;
   category?: string;
   tags: string[];
   words: number;
   minutes: number;
+  /** 阅读量；没有就显示占位符 */
+  views?: number;
 }
 
-const { title, description, published, updated, category, tags, words, minutes } = Astro.props;
+const { title, published, updated, category, tags, words, minutes, views } = Astro.props;
 
-const publishedOn = formatDate(published);
-const updatedOn = updated && formatDate(updated) !== publishedOn ? formatDate(updated) : null;
+/* 时间只显示一条：有更新时间就用它，走相对时间（今天 / 28天前 / 2个月前）。
+   数字与单位分开取，「今天」这种没有数字的场合直接出文案 */
+const updatedAt = relativeDateParts(updated ?? published);
 
 /** 分类与标签都落到归档页的筛选上，站内只有这一处全量列表 */
 const archiveUrl = (key: 'category' | 'tag', value: string) =>
   `/navigation/archive/?${key}=${encodeURIComponent(value)}`;
 ---
 
-<header class="text-center">
+<header class="post-header">
   <h1 class="post-title">{title}</h1>
-
-  {description && <p class="post-description">{description}</p>}
 
   <div class="post-meta">
     <span class="post-meta-item">
-      <Icon name="calendar-edit" size={15} class="text-primary" />
-      发布于 {publishedOn}
+      <Icon name="calendar-edit" size={16} class="post-meta-icon" />
+      {
+        updatedAt.value === null ? (
+          updatedAt.unit
+        ) : (
+          <NumberAnimated value={updatedAt.value} suffix={updatedAt.unit} />
+        )
+      }
     </span>
 
-    {
-      updatedOn && (
-        <span class="post-meta-item">
-          <Icon name="arrow-rotate-left" size={14} class="text-primary" />
-          更新于 {updatedOn}
-        </span>
-      )
-    }
-
-    <span class="post-meta-item">
-      <Icon name="file-lines" size={14} class="text-primary" />
-      {words} 字 · 约 {minutes} 分钟
-    </span>
+    <span class="post-meta-sep" aria-hidden="true" />
 
     {
-      category && (
-        <a class="post-meta-item text-primary-ink hover:text-primary" href={archiveUrl('category', category)}>
-          <Icon name="folder-open" size={14} />
+      category ? (
+        <a class="post-meta-item post-meta-link" href={archiveUrl('category', category)}>
+          <Icon name="lucide:folder-open" size={16} class="post-meta-icon" />
           {category}
         </a>
+      ) : (
+        <span class="post-meta-item">
+          <Icon name="lucide:folder-open" size={16} class="post-meta-icon" />
+          未分类
+        </span>
       )
     }
   </div>
 
+  <div class="post-meta">
+    <span class="post-meta-item">
+      <Icon name="lucide:file-text" size={16} class="post-meta-icon" />
+      <NumberAnimated value={words} suffix=" 字" />
+    </span>
+
+    <span class="post-meta-sep" aria-hidden="true" />
+
+    <span class="post-meta-item">
+      <Icon name="clock" size={16} class="post-meta-icon" />
+      <NumberAnimated value={minutes} suffix=" 分钟" />
+    </span>
+
+    <span class="post-meta-sep" aria-hidden="true" />
+
+    <span class="post-meta-item">
+      <Icon name="eye" size={16} class="post-meta-icon" />
+      <NumberAnimated value={views ?? null} suffix="次阅读" />
+    </span>
+  </div>
+
   {
     tags.length > 0 && (
-      <ul class="mt-3.5 flex flex-wrap items-center justify-center gap-1.5">
+      <ul class="post-tags">
         {tags.map((tag) => (
           <li>
-            <Tag label={tag} href={archiveUrl('tag', tag)} />
+            <Tag label={tag} href={archiveUrl('tag', tag)} size="md" tone="solid" class="post-tag" />
           </li>
         ))}
       </ul>
@@ -78,40 +105,141 @@ const archiveUrl = (key: 'category' | 'tag', value: string) =>
 </header>
 
 <style>
-  /* 元信息一行：项目、间距、字号只写在这里，模板里不再逐个重复工具类 */
+  .post-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 1.75rem;
+    text-align: center;
+  }
+
+  /* 标题：比正文深一档的灰，加一层随主题色相走的光晕。
+     光晕四层里亮色只让中间那层有颜色（其余是 transparent），暗色才全部亮起来 */
+  .post-title {
+    max-width: 46rem;
+    margin: 0 auto 1.15rem;
+    color: var(--post-title-text);
+    font-size: clamp(1.9rem, 3.8vw, 2.75rem);
+    font-weight: 700;
+    line-height: 1.28;
+    letter-spacing: 0.01em;
+    text-wrap: balance;
+    text-shadow:
+      0 0 6px var(--post-glow-near),
+      0 0 20px var(--post-glow-mid),
+      0 0 44px var(--post-glow-far),
+      0 2px 20px var(--post-glow-drop);
+  }
+
+  /* 一行元信息：间距全由 gap 控制，条目自身不带外边距 */
   .post-meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem 1.25rem;
-    margin-top: 1.25rem;
-    color: var(--content-meta);
-    font-size: 0.875rem;
-    font-weight: 500;
+    column-gap: 0.55rem;
+    row-gap: 0.35rem;
+    color: var(--post-meta-text);
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+
+  .post-meta + .post-meta {
+    margin-top: 0.35rem;
   }
 
   /* 图标与文字取几何中心对齐 */
   .post-meta-item {
     display: inline-flex;
     align-items: center;
-    gap: 0.375rem;
+    gap: 0.35rem;
+    white-space: nowrap;
+  }
+
+  /* 图标是 Icon 子组件的根节点：父组件的 scoped 选择器加不到它身上（读不到本组件的
+     data-astro-cid），必须用 :global，否则颜色退回继承色 —— 也就是图标不跟主题色 */
+  :global(.post-meta-icon) {
+    flex: none;
+    width: 1.15em;
+    height: 1.15em;
+    color: color-mix(in oklch, var(--primary) 88%, transparent);
+  }
+
+  .post-meta-link {
     transition: color 0.2s var(--ease-standard);
   }
 
-  .post-title {
-    font-size: clamp(1.75rem, 4vw, 2.25rem);
-    font-weight: 700;
-    line-height: 1.32;
-    text-wrap: balance;
+  .post-meta-link:hover {
+    color: var(--primary);
   }
 
-  .post-description {
-    max-width: 40rem;
-    margin: 0.75rem auto 0;
-    color: var(--content-meta);
-    font-size: 1rem;
-    line-height: 1.7;
-    text-wrap: pretty;
+  /* 分隔线：1px 竖条，靠 align-items:center 与文字垂直居中，不依赖字形基线 */
+  .post-meta-sep {
+    flex: none;
+    width: 1px;
+    height: 0.9em;
+    border-radius: 1px;
+    background: currentColor;
+    opacity: 0.32;
+  }
+
+  /* 标签独立成行，宽度收在标题同宽范围内居中 */
+  .post-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    width: 100%;
+    max-width: 46rem;
+    margin-top: 1.05rem;
+    list-style: none;
+  }
+
+  /* 文章头的胶囊比列表页更扁、更宽一点，字号也小半档 —— 尺寸在组件外收口，
+     底色和悬停仍由 Tag 的 tone="solid" 负责，不重复写一套配色 */
+  :global(a.post-tag) {
+    padding-block: 0.28rem;
+    padding-inline: 0.9rem;
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 40rem) {
+    .post-header {
+      margin-bottom: 1.35rem;
+    }
+
+    .post-title {
+      margin-bottom: 0.75rem;
+      font-size: 1.6rem;
+    }
+
+    .post-meta {
+      column-gap: 0.45rem;
+      font-size: 0.8rem;
+    }
+
+    .post-tags {
+      gap: 0.45rem;
+      margin-top: 0.8rem;
+    }
+
+    :global(a.post-tag) {
+      padding-block: 0.22rem;
+      padding-inline: 0.75rem;
+      font-size: 0.78rem;
+    }
+  }
+
+  /* 更窄时元信息会折行，分隔条跟到行首会突兀，改为纯间距 */
+  @media (max-width: 26rem) {
+    .post-meta-sep {
+      display: none;
+    }
+
+    .post-meta {
+      column-gap: 0.85rem;
+    }
   }
 </style>

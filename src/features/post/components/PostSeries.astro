@@ -1,0 +1,261 @@
+---
+/**
+ * 所属系列：文章头下面那条可展开的系列导航。
+ *
+ * 收起时一行：列表图标 + 「所属系列：名称」+ 篇数 + 箭头；
+ * 展开后列出全部篇目，当前这篇标成「本篇」、不渲染成链接。
+ * 高度过渡用 grid-template-rows 0fr → 1fr —— 不需要脚本量 scrollHeight，内容多长都自洽。
+ *
+ * 配色全部走令牌：图标/序号是主题色，序号底是 --enter-btn-bg，分隔线是 --line-divider。
+ */
+import Icon from '@/components/Icon/Icon.astro';
+import type { Post } from '@/lib/posts';
+import { postUrl } from '@/lib/seo/url';
+
+interface Props {
+  name: string;
+  /** 该系列全部篇目，已按发布时间排好 */
+  posts: Post[];
+  currentId: string;
+}
+
+const { name, posts, currentId } = Astro.props;
+---
+
+<section class="series" data-series data-open="false">
+  <button type="button" class="series-head" data-series-toggle aria-expanded="false" aria-controls="series-posts">
+    <Icon name="list" size={18} class="series-icon" />
+    <span class="series-name">所属系列：{name}</span>
+    <span class="series-count">{posts.length}</span>
+    <Icon name="lucide:chevron-down" size={20} class="series-arrow" />
+  </button>
+
+  <div class="series-body" id="series-posts">
+    <ol class="series-list">
+      {
+        posts.map((post, index) =>
+          post.id === currentId ? (
+            <li class="series-row is-current">
+              <span class="series-index">{index + 1}</span>
+              <span class="series-title">{post.data.title}</span>
+              <span class="series-badge" aria-current="page">
+                本篇
+              </span>
+            </li>
+          ) : (
+            <li>
+              <a class="series-row" href={postUrl(post.id)} title={`第 ${index + 1} 篇`}>
+                <span class="series-index">{index + 1}</span>
+                <span class="series-title">{post.data.title}</span>
+                <Icon name="chevron-right" size={20} class="series-go" />
+              </a>
+            </li>
+          ),
+        )
+      }
+    </ol>
+  </div>
+</section>
+
+<script>
+  const box = document.querySelector<HTMLElement>('[data-series]');
+
+  if (box) {
+    const toggle = box.querySelector<HTMLButtonElement>('[data-series-toggle]');
+
+    toggle?.addEventListener('click', () => {
+      const open = box.dataset.open !== 'true';
+      box.dataset.open = String(open);
+      toggle.setAttribute('aria-expanded', String(open));
+    });
+  }
+</script>
+
+<style>
+  .series {
+    margin-block: 0.75rem;
+    border: 1px solid color-mix(in oklab, var(--primary) 25%, transparent);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+  }
+
+  .series-head {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0.75rem;
+    /* 不给头部圆角：容器是 overflow:hidden + radius-xl，由它来裁。
+       自己再写一个 radius-lg 会在收起时留出 4px 的缝，看着像边框没包住内容 */
+    background: var(--btn-plain-bg-hover);
+    color: var(--deep-text);
+    text-align: left;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.2s var(--ease-standard);
+  }
+
+  /* 图标与序号块都是 Icon 子组件的根节点，父组件的 scoped 选择器指不到，必须 :global */
+  :global(.series-icon) {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    color: var(--primary);
+  }
+
+  .series-name {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.6;
+    transition: color 0.2s var(--ease-standard);
+  }
+
+  .series-head:hover .series-name {
+    color: var(--primary);
+  }
+
+  /* 篇数胶囊：和列表页标签同一档淡主题底 */
+  .series-count {
+    flex: none;
+    margin-left: auto;
+    padding: 0.125rem 0.5rem;
+    border-radius: 9999px;
+    background: var(--btn-regular-bg);
+    color: var(--btn-content);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :global(.series-arrow) {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--primary);
+    transition: rotate 0.3s var(--ease-standard);
+  }
+
+  .series[data-open='true'] :global(.series-arrow) {
+    rotate: 180deg;
+  }
+
+  /* 0fr → 1fr：收起时第二行高度归零，展开时按内容撑开，动画不吃 JS。
+     头部与列表之间的 4px 间距放在这里的 padding 上，而不是列表的 margin ——
+     外层 item 的 margin 会被 0fr 轨道算进去，收起时容器就比头部高 4px，边框包不住 */
+  .series-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    padding-top: 0;
+    opacity: 0;
+    transition:
+      grid-template-rows 0.3s var(--ease-standard),
+      padding-top 0.3s var(--ease-standard),
+      opacity 0.3s var(--ease-standard);
+  }
+
+  .series[data-open='true'] .series-body {
+    grid-template-rows: 1fr;
+    padding-top: 0.25rem;
+    opacity: 1;
+  }
+
+  .series-list {
+    min-height: 0;
+    overflow: hidden;
+    list-style: none;
+  }
+
+  /* 行：整行可点，圆角与列表页的条目一致；行间用虚线分隔（最后一行不画） */
+  .series-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--radius-lg);
+    color: var(--deep-text);
+    text-decoration: none;
+    transition:
+      background-color 0.2s var(--ease-standard),
+      scale 0.1s var(--ease-standard);
+  }
+
+  .series-list li:not(:last-child) .series-row {
+    border-bottom: 1px dashed var(--line-divider);
+  }
+
+  a.series-row:hover {
+    background: color-mix(in oklab, var(--deep-text) 5%, transparent);
+  }
+
+  a.series-row:active {
+    scale: 0.98;
+  }
+
+  /* 序号：小块主题底，和标签的视觉重量一致 */
+  .series-index {
+    display: grid;
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    place-items: center;
+    border-radius: var(--radius-md);
+    background: var(--enter-btn-bg);
+    color: var(--primary);
+    font-size: 0.875rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .series-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color 0.2s var(--ease-standard);
+  }
+
+  a.series-row:hover .series-title {
+    color: var(--primary);
+  }
+
+  :global(.series-go) {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    color: color-mix(in oklab, var(--deep-text) 15%, transparent);
+    transition:
+      color 0.2s var(--ease-standard),
+      translate 0.2s var(--ease-standard);
+  }
+
+  a.series-row:hover :global(.series-go) {
+    color: var(--primary);
+    translate: 2px 0;
+  }
+
+  /* 当前这篇：只有右侧「本篇」小标带底，整行不铺色 —— 和参考站一致 */
+  .series-badge {
+    flex: none;
+    padding: 0.125rem 0.375rem;
+    border-radius: var(--radius-sm);
+    background: var(--enter-btn-bg);
+    color: var(--primary);
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .series-body,
+    :global(.series-arrow),
+    :global(.series-go),
+    .series-head,
+    .series-row,
+    .series-title {
+      transition: none;
+    }
+  }
+</style>

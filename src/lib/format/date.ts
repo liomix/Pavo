@@ -6,15 +6,30 @@ export function formatDate(date: Date): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+/** 相对时间的两截：数字与单位分开，数字才好交给 NumberAnimated 去滚 */
+export interface RelativeDateParts {
+  /** 要滚动的数值；今天这种没有数字的场合是 null */
+  value: number | null;
+  /** 跟在数字后面的单位（天前 / 个月前 / 年前），无数字时就是整句文案 */
+  unit: string;
+}
+
 /** 卡片上的相对时间：今天 / 28天前 / 1个月前 / 2年前 */
-export function formatRelativeDate(date: Date, now = new Date()): string {
+export function relativeDateParts(date: Date, now = new Date()): RelativeDateParts {
   const days = Math.floor((now.getTime() - date.getTime()) / 86_400_000);
 
-  if (days <= 0) return '今天';
-  if (days < 30) return `${days}天前`;
+  if (days <= 0) return { value: null, unit: '今天' };
+  if (days < 30) return { value: days, unit: '天前' };
 
   const months = Math.floor(days / 30);
-  if (months < 12) return `${months}个月前`;
+  if (months < 12) return { value: months, unit: '个月前' };
 
-  return `${Math.floor(months / 12)}年前`;
+  return { value: Math.floor(months / 12), unit: '年前' };
+}
+
+/** 纯文本版本，给不需要数字动画的场合（列表卡等） */
+export function formatRelativeDate(date: Date, now = new Date()): string {
+  const { value, unit } = relativeDateParts(date, now);
+
+  return value === null ? unit : `${value}${unit}`;
 }

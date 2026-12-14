@@ -9,9 +9,13 @@ import {
   type IconName,
 } from './icons';
 
+/** 显式指定 Lucide：同名图标 FA 里也有时，用它避开「FA 优先」 */
+type LucideIconName = `lucide:${IconName}`;
+
 interface Props {
-  /** 界面图标写 Lucide 原名（house）· 品牌图标写 FA 名（github）· 自备图标写 src/assets/icons 的文件名（deepseek） */
-  name: IconName | FaIconName | CustomIconName;
+  /** 界面图标写 Lucide 原名（house）· 品牌图标写 FA 名（github）· 自备图标写 src/assets/icons 的文件名（deepseek）
+   *  · 需要一个 FA 也有同名的 Lucide 时加前缀（lucide:chevron-down） */
+  name: IconName | LucideIconName | FaIconName | CustomIconName;
   size?: number;
   /** 传了就作为可读名称输出，不传则对辅助技术隐藏 */
   label?: string;
@@ -26,12 +30,17 @@ const { name, size = 16, label, class: className, 'is:inline': inline = false } 
 //   Font Awesome → 内联 <svg>，图标元组是 [宽, 高, 连字, 码位, 路径]
 //   自备 SVG     → astro-icon 的本地集合（src/assets/icons），名字不带前缀
 //   Lucide       → astro-icon，名字必须带集合前缀
-const faIcon = name in faIcons ? faIcons[name as FaIconName] : null;
+// 「lucide:」前缀 = 跳过 FA、强制走 Lucide。两套都有同名图标时（chevron-down、
+// folder-open 这类）默认会命中 FA 的实心版，想保持线性描边就加前缀。
+const forcedLucide = name.startsWith('lucide:');
+const bare = forcedLucide ? name.slice('lucide:'.length) : name;
+
+const faIcon = !forcedLucide && bare in faIcons ? faIcons[bare as FaIconName] : null;
 const [viewWidth, viewHeight, , , svgPath] = faIcon?.icon ?? [];
 const pathData = Array.isArray(svgPath) ? svgPath.join(' ') : svgPath;
 
-const isCustom = (customIcons as readonly string[]).includes(name);
-const iconifyName = (isCustom ? name : `lucide:${name}`) as IconifyName;
+const isCustom = !forcedLucide && (customIcons as readonly string[]).includes(bare);
+const iconifyName = (isCustom ? bare : `lucide:${bare}`) as IconifyName;
 ---
 
 {
