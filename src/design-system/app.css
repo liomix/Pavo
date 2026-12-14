@@ -132,3 +132,18 @@
     cursor: pointer;
   }
 }
+
+/* 文章页的两个全局列宽类，正文卡与上下篇共用，语义分开：
+   .post-frame  —— 「这一列有多宽」：卡片与上下篇整行都挂它，所以两者的左右边缘永远齐平；
+   .post-column —— 「字从哪里排到哪」：卡片内部的留白，等于 .post-frame 里内侧那一段，
+                   于是上下篇卡片自己的内边距改成 var(--post-gutter) 后，字正好落在正文列上。 */
+.post-frame {
+  width: 100%;
+  max-width: calc(var(--reading-width) + 2 * var(--post-gutter));
+  margin-inline: auto;
+}
+
+.post-column {
+  width: 100%;
+  padding-inline: var(--post-gutter);
+}
