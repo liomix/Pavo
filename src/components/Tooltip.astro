@@ -1,0 +1,179 @@
+---
+/**
+ * Tooltip：全站唯一的悬停提示。属性驱动，不包 DOM —— 给任意元素加 `data-tip="文案"`
+ * 就有了，`data-tip-side="bottom|left|right"` 可改方向（默认上方）。
+ *
+ * 为什么不用 ::after 做：提示必须能跳出 `overflow:hidden` 的卡片与工具栏，
+ * 所以只有一个共享的浮层、fixed 定位，悬停 / 聚焦时按触发器位置摆过去；
+ * 上方放不下自动翻到下方，左右夹在视口内。
+ *
+ * 触发器自己的 `aria-label` 保留（读屏靠它），这里只做视觉补充：
+ * 浮层 `aria-hidden`，不参与无障碍树，也不会和原生 title 抢着弹两个框。
+ *
+ * 外观是半磨砂毛玻璃，参数写死在组件自己的 --tip-* 上：
+ * 不读 --glass-* 那套令牌，所以外观设置里的模糊 / 透明度滑块影响不到它。
+ */
+---
+
+<style is:global>
+  .tooltip-bubble {
+    /* 私有玻璃参数：固定值，不接 --glass-*，设置面板改不到 */
+    --tip-blur: 10px;
+    --tip-saturate: 1.6;
+    --tip-bg: light-dark(oklch(0.24 0.012 240 / 0.72), oklch(0.93 0.008 240 / 0.8));
+    --tip-fg: light-dark(oklch(0.98 0 0), oklch(0.19 0 0));
+    --tip-edge: light-dark(rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.55));
+
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: var(--z-tooltip, 1070);
+    max-width: 16rem;
+    padding: 0.3rem 0.55rem;
+    border-radius: 0.4rem;
+    border: 1px solid var(--tip-edge);
+    background: var(--tip-bg);
+    color: var(--tip-fg);
+    -webkit-backdrop-filter: blur(var(--tip-blur)) saturate(var(--tip-saturate));
+    backdrop-filter: blur(var(--tip-blur)) saturate(var(--tip-saturate));
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    translate: 0 3px;
+    box-shadow:
+      inset 0 1px 0 light-dark(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.32)),
+      0 8px 24px -12px rgb(0 0 0 / 0.55);
+    transition:
+      opacity 0.14s var(--ease-standard),
+      translate 0.14s var(--ease-standard);
+  }
+
+  .tooltip-bubble[data-visible='true'] {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  /* 翻到下方时，入场方向也要跟着反过来 */
+  .tooltip-bubble[data-side='bottom'] {
+    translate: 0 -3px;
+  }
+
+  .tooltip-bubble[data-visible='true'][data-side='bottom'] {
+    translate: 0 0;
+  }
+
+
+
+
+  @media (prefers-reduced-motion: reduce) {
+    .tooltip-bubble {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const SELECTOR = '[data-tip]';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'tooltip-bubble';
+  bubble.setAttribute('aria-hidden', 'true');
+  bubble.dataset.visible = 'false';
+  document.body.append(bubble);
+
+  let current: HTMLElement | null = null;
+  let timer = 0;
+
+  const hide = () => {
+    window.clearTimeout(timer);
+    current = null;
+    bubble.dataset.visible = 'false';
+  };
+
+  const place = (trigger: HTMLElement) => {
+    const text = trigger.getAttribute('data-tip') ?? '';
+    if (!text) return false;
+
+    /* 先写文案并量尺寸，位置算好再显示 —— 否则第一帧会从左上角跳过来 */
+    bubble.textContent = text;
+
+    const gap = 8;
+    const edge = 8;
+    const rect = trigger.getBoundingClientRect();
+    const bw = bubble.offsetWidth;
+    const bh = bubble.offsetHeight;
+
+    /* 方向只是偏好：默认上方，放不下就翻到下方 */
+    const prefer = trigger.dataset.tipSide ?? 'top';
+    let side = prefer === 'bottom' ? 'bottom' : 'top';
+    let top = side === 'bottom' ? rect.bottom + gap : rect.top - gap - bh;
+
+    if (side === 'top' && top < edge) {
+      side = 'bottom';
+      top = rect.bottom + gap;
+    } else if (side === 'bottom' && top + bh > window.innerHeight - edge) {
+      side = 'top';
+      top = rect.top - gap - bh;
+    }
+
+    let left = rect.left + rect.width / 2 - bw / 2;
+    left = Math.min(Math.max(edge, left), window.innerWidth - bw - edge);
+
+    bubble.dataset.side = side;
+    bubble.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+    bubble.dataset.visible = 'true';
+    return true;
+  };
+
+  const show = (trigger: HTMLElement) => {
+    if (!place(trigger)) return;
+    current = trigger;
+  };
+
+  const schedule = (trigger: HTMLElement, delay: number) => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => show(trigger), delay);
+  };
+
+  /* 触摸设备没有悬停，提示只在真正有指针时出现 */
+  const canHover = window.matchMedia('(hover: hover)').matches;
+
+  /* 指针：同一个触发器内部的移动不算离开 */
+  document.addEventListener('pointerover', (event) => {
+    if (!canHover) return;
+    const trigger = (event.target as Element | null)?.closest<HTMLElement>(SELECTOR);
+    if (!trigger) return;
+    if (trigger.contains(event.relatedTarget as Node | null)) return;
+    schedule(trigger, 260);
+  });
+
+  document.addEventListener('pointerout', (event) => {
+    const trigger = (event.target as Element | null)?.closest<HTMLElement>(SELECTOR);
+    if (!trigger) return;
+    if (trigger.contains(event.relatedTarget as Node | null)) return;
+    hide();
+  });
+
+  /* 键盘：聚焦立刻出现，不等延迟 */
+  document.addEventListener('focusin', (event) => {
+    if (!canHover) return;
+    const trigger = (event.target as Element | null)?.closest<HTMLElement>(SELECTOR);
+    if (trigger) schedule(trigger, 0);
+  });
+
+  document.addEventListener('focusout', (event) => {
+    const trigger = (event.target as Element | null)?.closest<HTMLElement>(SELECTOR);
+    if (trigger) hide();
+  });
+
+  /* 滚动 / 缩放时触发器已经挪了，直接收起来，别让提示浮在旧位置 */
+  window.addEventListener('scroll', hide, { passive: true, capture: true });
+  window.addEventListener('resize', hide);
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && current) hide();
+  });
+</script>

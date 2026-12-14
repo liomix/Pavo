@@ -35,7 +35,7 @@ const { thread, count = 0, variant = 'ghost', class: className } = Astro.props;
   aria-expanded="false"
   aria-haspopup="dialog"
   aria-label="评论"
-  title="评论"
+  data-tip="评论"
 >
   <LottieIcon name="site_comment" autoplay={false} rest="last" class="comment-icon" />
   <span class="comment-count" data-comment-count>{formatCount(count)}</span>

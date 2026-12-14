@@ -26,6 +26,7 @@ const { label, icon, iconSize = '1.25rem', pressed, class: className, ...buttonP
   type="button"
   class:list={['nav-action', className]}
   aria-label={label}
+  data-tip={label}
   aria-pressed={pressed}
   style={`--nav-action-icon:${iconSize}`}
   {...buttonProps}
