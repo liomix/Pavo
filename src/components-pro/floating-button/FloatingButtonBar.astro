@@ -8,12 +8,12 @@
  */
 ---
 
-<div class="floating-bar">
+<div class="floating-button-bar">
   <slot />
 </div>
 
 <style>
-  .floating-bar {
+  .floating-button-bar {
     position: fixed;
     right: 1rem;
     /* 参考站的悬浮栏是 bottom: 4rem —— 贴着屏幕底边会显得被裁掉半截 */
@@ -27,12 +27,12 @@
   }
 
   /* 只有按钮自己接收指针，容器是透的 */
-  .floating-bar > :global(*) {
+  .floating-button-bar > :global(*) {
     pointer-events: auto;
   }
 
   @media (max-width: 768px) {
-    .floating-bar {
+    .floating-button-bar {
       right: 0.75rem;
       bottom: 3.5rem;
     }

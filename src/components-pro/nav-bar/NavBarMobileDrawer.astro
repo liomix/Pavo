@@ -18,7 +18,7 @@ const isActive = (href?: string) =>
   !!href && (href === '/' ? current === '/' : current.startsWith(href));
 ---
 
-<div class="nav-bar-mobile-drawer" data-nav-drawer inert aria-hidden="true">
+<div class="nav-bar-mobile-drawer" data-nav-bar-mobile-drawer inert aria-hidden="true">
   <div class="nav-bar-mobile-drawer-motion">
     <div class="nav-bar-mobile-drawer-glass" aria-hidden="true"></div>
     <div class="nav-bar-mobile-drawer-scrim" aria-hidden="true" data-drawer-scrim></div>
@@ -334,7 +334,7 @@ const isActive = (href?: string) =>
 </style>
 
 <script>
-  const drawer = document.querySelector<HTMLElement>('[data-nav-drawer]');
+  const drawer = document.querySelector<HTMLElement>('[data-nav-bar-mobile-drawer]');
   const trigger = document.querySelector<HTMLElement>('[data-drawer-toggle]');
 
   if (drawer) {

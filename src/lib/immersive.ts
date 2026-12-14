@@ -8,7 +8,7 @@
  * 窄屏本来就没有侧栏可收，沉浸无从谈起，跨断点时自动退出。
  *
  * 进出还带两件必须做的事：进时回到文章顶部（类 PDF），出时回到原来的位置。
- * 沉浸期间页面标签不能记这次滚动 —— 那件事由 tab-navigation 的 rememberScroll 让路。
+ * 沉浸期间页面标签不能记这次滚动 —— 那件事由 tab-nav-bar 的 rememberScroll 让路。
  */
 
 const ATTRIBUTE = 'data-immersive';

@@ -15,8 +15,8 @@ import Icon from '@/components/Icon/Icon.astro';
 ---
 
 <button
-  class="immersive-exhale"
-  data-immersive-exhale
+  class="immersive-button"
+  data-immersive-button
   type="button"
   aria-pressed="false"
   aria-label="沉浸式阅读"
@@ -29,7 +29,7 @@ import Icon from '@/components/Icon/Icon.astro';
 <script>
   import { bindImmersive, isImmersive, toggleImmersive, IMMERSIVE_CHANGE } from '@/lib/immersive';
 
-  const button = document.querySelector<HTMLButtonElement>('[data-immersive-exhale]');
+  const button = document.querySelector<HTMLButtonElement>('[data-immersive-button]');
 
   if (button) {
     bindImmersive();
@@ -51,7 +51,7 @@ import Icon from '@/components/Icon/Icon.astro';
 
 <style>
   /* 壳和评论那颗、回到顶部同一套：3rem 圆、卡片底 + 毛玻璃、主题色图标 */
-  .immersive-exhale {
+  .immersive-button {
     display: none;
     width: 3rem;
     height: 3rem;
@@ -69,7 +69,7 @@ import Icon from '@/components/Icon/Icon.astro';
   }
 
   /* 文章页才有这颗；别的页面它根本不该占位 */
-  :global(html[data-page='post']) .immersive-exhale {
+  :global(html[data-page='post']) .immersive-button {
     display: grid;
   }
 
@@ -88,37 +88,37 @@ import Icon from '@/components/Icon/Icon.astro';
     transform: scale(0.85);
   }
 
-  .immersive-exhale[aria-pressed='true'] .immersive-face[data-face='enter'] {
+  .immersive-button[aria-pressed='true'] .immersive-face[data-face='enter'] {
     opacity: 0;
     transform: scale(0.85);
   }
 
-  .immersive-exhale[aria-pressed='true'] .immersive-face[data-face='exit'] {
+  .immersive-button[aria-pressed='true'] .immersive-face[data-face='exit'] {
     opacity: 1;
     transform: none;
   }
 
-  .immersive-exhale:hover {
+  .immersive-button:hover {
     background: var(--btn-card-bg-hover);
   }
 
-  .immersive-exhale:active {
+  .immersive-button:active {
     scale: 0.94;
   }
 
-  .immersive-exhale:focus-visible {
+  .immersive-button:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
   }
 
   /* 按下态沿用主题色按钮的口径：淡主色底 + 描边，一眼看出现在是沉浸态 */
-  .immersive-exhale[aria-pressed='true'] {
+  .immersive-button[aria-pressed='true'] {
     background: color-mix(in oklab, var(--primary) 14%, transparent);
     border-color: color-mix(in oklab, var(--primary) 30%, transparent);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .immersive-exhale,
+    .immersive-button,
     .immersive-face {
       transition: none;
     }

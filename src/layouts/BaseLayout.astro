@@ -10,7 +10,7 @@ import ImmersiveButton from '@/components-pro/floating-button/ImmersiveButton.as
 import ImmersiveTocButton from '@/components-pro/floating-button/ImmersiveTocButton.astro';
 import MiniPlayer from '@/components-pro/music/MiniPlayer.astro';
 import RightClickMenu from '@/components-pro/RightClickMenu.astro';
-import Search from '@/components-pro/search/SearchPop.astro';
+import SearchPop from '@/components-pro/search/SearchPop.astro';
 import SettingsPop from '@/components-pro/settings/SettingsPop.astro';
 import ThemePop from '@/components-pro/settings/theme/ThemePop.astro';
 import '@/design-system/app.css';
@@ -122,7 +122,7 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
 
     {/* 全站浮层：右键菜单 · 搜索 · 设置菜单 · 主题设置（含「其他」里的光标设置） */}
     <RightClickMenu />
-    <Search />
+    <SearchPop />
     <SettingsPop />
     <ThemePop />
   </body>

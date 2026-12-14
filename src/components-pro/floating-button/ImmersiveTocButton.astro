@@ -11,21 +11,21 @@ import Icon from '@/components/Icon/Icon.astro';
 ---
 
 <button
-  class="toc-exhale"
+  class="immersive-toc-button"
   data-immersive-toc-toggle
   type="button"
   aria-pressed="false"
   aria-label="目录"
   data-tip="目录"
 >
-  <span class="toc-face" data-face="closed"><Icon name="list" size={19} /></span>
-  <span class="toc-face" data-face="open"><Icon name="x" size={19} /></span>
+  <span class="immersive-toc-face" data-face="closed"><Icon name="list" size={19} /></span>
+  <span class="immersive-toc-face" data-face="open"><Icon name="x" size={19} /></span>
 </button>
 
 <script>
   import { bindImmersive, isTocOpen, IMMERSIVE_CHANGE } from '@/lib/immersive';
 
-  const button = document.querySelector<HTMLButtonElement>('[data-immersive-toc-toggle].toc-exhale');
+  const button = document.querySelector<HTMLButtonElement>('[data-immersive-toc-toggle].immersive-toc-button');
 
   if (button) {
     bindImmersive();
@@ -46,7 +46,7 @@ import Icon from '@/components/Icon/Icon.astro';
 
 <style>
   /* 与右下角其它几颗同一套壳 */
-  .toc-exhale {
+  .immersive-toc-button {
     display: none;
     width: 3rem;
     height: 3rem;
@@ -64,11 +64,11 @@ import Icon from '@/components/Icon/Icon.astro';
   }
 
   /* 只有沉浸态才存在这颗：抽屉收起时它就是唯一的入口 */
-  :global(html[data-immersive]) .toc-exhale {
+  :global(html[data-immersive]) .immersive-toc-button {
     display: grid;
   }
 
-  .toc-face {
+  .immersive-toc-face {
     grid-area: 1 / 1;
     display: grid;
     place-items: center;
@@ -77,37 +77,37 @@ import Icon from '@/components/Icon/Icon.astro';
       transform 0.18s var(--ease-standard);
   }
 
-  .toc-face[data-face='open'] {
+  .immersive-toc-face[data-face='open'] {
     opacity: 0;
     transform: scale(0.85);
   }
 
-  .toc-exhale[aria-pressed='true'] .toc-face[data-face='closed'] {
+  .immersive-toc-button[aria-pressed='true'] .immersive-toc-face[data-face='closed'] {
     opacity: 0;
     transform: scale(0.85);
   }
 
-  .toc-exhale[aria-pressed='true'] .toc-face[data-face='open'] {
+  .immersive-toc-button[aria-pressed='true'] .immersive-toc-face[data-face='open'] {
     opacity: 1;
     transform: none;
   }
 
-  .toc-exhale:hover {
+  .immersive-toc-button:hover {
     background: var(--btn-card-bg-hover);
   }
 
-  .toc-exhale:active {
+  .immersive-toc-button:active {
     scale: 0.94;
   }
 
-  .toc-exhale:focus-visible {
+  .immersive-toc-button:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .toc-exhale,
-    .toc-face {
+    .immersive-toc-button,
+    .immersive-toc-face {
       transition: none;
     }
   }

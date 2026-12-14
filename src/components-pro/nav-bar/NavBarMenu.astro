@@ -16,13 +16,13 @@ const { link } = Astro.props;
 const children = link.children ?? [];
 ---
 
-<div class="nav-bar-menu" data-nav-dropdown>
+<div class="nav-bar-menu" data-nav-bar-menu>
   <button
     type="button"
     class="nav-bar-menu-trigger"
     aria-expanded="false"
     aria-haspopup="true"
-    data-nav-trigger
+    data-nav-bar-menu-trigger
   >
     {
       link.icon && (
@@ -154,19 +154,19 @@ const children = link.children ?? [];
 
 <script>
   // 点击二级项或按 Esc：收起当前下拉，等指针离开 / 焦点移走再解除
-  function dismiss(dropdown: Element): void {
-    dropdown.setAttribute('data-dismissed', '');
-    if (!dropdown.matches(':hover')) dropdown.removeAttribute('data-dismissed');
+  function dismiss(menu: Element): void {
+    menu.setAttribute('data-dismissed', '');
+    if (!menu.matches(':hover')) menu.removeAttribute('data-dismissed');
   }
 
   document.addEventListener('click', (event) => {
     const item = (event.target as Element | null)?.closest('.nav-bar-menu-item');
-    const dropdown = item?.closest('[data-nav-dropdown]');
-    if (!dropdown) return;
-    dismiss(dropdown);
-    dropdown.addEventListener(
+    const menu = item?.closest('[data-nav-bar-menu]');
+    if (!menu) return;
+    dismiss(menu);
+    menu.addEventListener(
       'pointerleave',
-      () => dropdown.removeAttribute('data-dismissed'),
+      () => menu.removeAttribute('data-dismissed'),
       { once: true },
     );
   });
@@ -174,32 +174,32 @@ const children = link.children ?? [];
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     const active = document.activeElement;
-    const dropdown = active?.closest('[data-nav-dropdown]');
-    if (!dropdown) return;
+    const menu = active?.closest('[data-nav-bar-menu]');
+    if (!menu) return;
     event.preventDefault();
-    dismiss(dropdown);
-    dropdown.querySelector<HTMLElement>('[data-nav-trigger]')?.focus();
+    dismiss(menu);
+    menu.querySelector<HTMLElement>('[data-nav-bar-menu-trigger]')?.focus();
   });
 
   // 焦点彻底离开下拉、指针也不在上面时解除，键盘用户下次 Tab 回来照样展开
   document.addEventListener('focusout', (event) => {
-    const dropdown = (event.target as Element | null)?.closest('[data-nav-dropdown][data-dismissed]');
-    if (!dropdown || dropdown.matches(':hover')) return;
-    dropdown.removeAttribute('data-dismissed');
+    const menu = (event.target as Element | null)?.closest('[data-nav-bar-menu][data-dismissed]');
+    if (!menu || menu.matches(':hover')) return;
+    menu.removeAttribute('data-dismissed');
   });
 
   // aria-expanded 跟随真实的展开来源（悬浮 / 焦点 / 主动打开），只改状态不改样式
-  function syncExpanded(dropdown: Element): void {
-    const open = dropdown.matches(':hover') || !!dropdown.querySelector(':focus-visible');
-    dropdown
-      .querySelector('[data-nav-trigger]')
+  function syncExpanded(menu: Element): void {
+    const open = menu.matches(':hover') || !!menu.querySelector(':focus-visible');
+    menu
+      .querySelector('[data-nav-bar-menu-trigger]')
       ?.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
 
-  document.querySelectorAll('[data-nav-dropdown]').forEach((dropdown) => {
-    dropdown.addEventListener('pointerenter', () => syncExpanded(dropdown));
-    dropdown.addEventListener('pointerleave', () => syncExpanded(dropdown));
-    dropdown.addEventListener('focusin', () => syncExpanded(dropdown));
-    dropdown.addEventListener('focusout', () => syncExpanded(dropdown));
+  document.querySelectorAll('[data-nav-bar-menu]').forEach((menu) => {
+    menu.addEventListener('pointerenter', () => syncExpanded(menu));
+    menu.addEventListener('pointerleave', () => syncExpanded(menu));
+    menu.addEventListener('focusin', () => syncExpanded(menu));
+    menu.addEventListener('focusout', () => syncExpanded(menu));
   });
 </script>

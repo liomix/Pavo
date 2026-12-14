@@ -41,7 +41,7 @@ const MAX_TABS = 12;
 const normalizeKey = (url: URL) => `${url.pathname}${url.search}`;
 const keyOfLocation = () => normalizeKey(new URL(location.href));
 
-const bar = document.querySelector<HTMLElement>('[data-tab-bar]');
+const bar = document.querySelector<HTMLElement>('[data-tab-nav-bar]');
 
 if (bar) {
   initTabNavBar(bar);
