@@ -1,0 +1,65 @@
+---
+/**
+ * ScrollBar —— 滚动条的唯一样式出处（只出样式，不出 DOM）。
+ *
+ * 最高指示：除文章页外，所有页面与组件默认隐藏滚动条 UI —— 隐藏规则在 app.css 的 base 层。
+ * 要用的时候挂约定，样式由这个组件提供：
+ *   · 整页滚动 → `<html data-scrollbar="shown">`（BaseLayout 的 scrollbars prop，只有文章页开）
+ *   · 某个滚动区 → 元素挂 `.scrollbar-visible`（目录卡）
+ *
+ * 颜色取 `--scrollbar-*` 令牌，那几个令牌是从 `--primary` 混出来的，所以换主题色时滚动条一起换；
+ * 滑块用「透明边框 + background-clip」收细 —— 直接把轨道写窄会让滑块贴边发毛。
+ */
+---
+
+<style is:global>
+  html[data-scrollbar='shown'] {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-bg) transparent;
+    /* 常驻一条槽：长短文、有没有滚动条都不让版心左右跳 */
+    scrollbar-gutter: stable;
+  }
+
+  .scrollbar-visible {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-bg) transparent;
+  }
+
+  html[data-scrollbar='shown']::-webkit-scrollbar,
+  .scrollbar-visible::-webkit-scrollbar {
+    display: block;
+    width: 8px;
+    height: 8px;
+  }
+
+  html[data-scrollbar='shown']::-webkit-scrollbar-track,
+  .scrollbar-visible::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  html[data-scrollbar='shown']::-webkit-scrollbar-thumb,
+  .scrollbar-visible::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background: var(--scrollbar-bg);
+    background-clip: padding-box;
+  }
+
+  html[data-scrollbar='shown']::-webkit-scrollbar-thumb:hover,
+  .scrollbar-visible::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-bg-hover);
+    background-clip: padding-box;
+  }
+
+  html[data-scrollbar='shown']::-webkit-scrollbar-thumb:active,
+  .scrollbar-visible::-webkit-scrollbar-thumb:active {
+    background: var(--scrollbar-bg-active);
+    background-clip: padding-box;
+  }
+
+  /* 两端的箭头不要 */
+  html[data-scrollbar='shown']::-webkit-scrollbar-button,
+  .scrollbar-visible::-webkit-scrollbar-button {
+    display: none;
+  }
+</style>

@@ -87,10 +87,10 @@
   --navbar-glass-highlight: light-dark(rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.06));
   --navbar-glass-hairline: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.1));
 
-  /* ── 滚动条 ───────────────────────────────── */
-  --scrollbar-bg: light-dark(rgb(0 0 0 / 0.4), rgb(255 255 255 / 0.4));
-  --scrollbar-bg-hover: light-dark(rgb(0 0 0 / 0.5), rgb(255 255 255 / 0.5));
-  --scrollbar-bg-active: light-dark(rgb(0 0 0 / 0.6), rgb(255 255 255 / 0.6));
+  /* ── 滚动条：跟着主题色走（--primary 本身是 light-dark，混色后明暗都对） ── */
+  --scrollbar-bg: color-mix(in oklab, var(--primary) 42%, transparent);
+  --scrollbar-bg-hover: color-mix(in oklab, var(--primary) 58%, transparent);
+  --scrollbar-bg-active: color-mix(in oklab, var(--primary) 72%, transparent);
 
   /* ── 目录 ─────────────────────────────────── */
   --toc-badge-bg: light-dark(oklch(0.9 0.045 var(--hue)), var(--btn-regular-bg));

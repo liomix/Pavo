@@ -23,7 +23,7 @@ const items = buildToc(headings);
 <CardHeader title="目录" icon="list" class={className}>
   {
     items.length > 0 ? (
-      <nav class="toc" aria-label="文章目录" data-toc>
+      <nav class="toc scrollbar-visible" aria-label="文章目录" data-toc>
         <span class="toc-indicator" data-toc-indicator aria-hidden="true" />
         <ol class="toc-list">
           {items.map((item) => (

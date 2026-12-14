@@ -11,7 +11,8 @@
  * 只依赖 data-tab-* 与 .tab-item 这些约定，不依赖组件作用域，所以能独立成模块。
  */
 
-type Tab = { key: string; title: string; pinned: boolean };
+/** 标签各自记住读到哪儿（scroll），切回来时落回去 */
+type Tab = { key: string; title: string; pinned: boolean; scroll?: number };
 
 /** 每个标签节点建一次就复用，重排只改属性和顺序 */
 interface TabNode {
@@ -75,7 +76,12 @@ function initTabBar(bar: HTMLElement): void {
 
       tabs = (Array.isArray(data.tabs) ? data.tabs : [])
         .filter((tab): tab is Tab => typeof tab?.key === 'string' && typeof tab?.title === 'string')
-        .map((tab) => ({ key: tab.key, title: tab.title, pinned: !!tab.pinned }))
+        .map((tab) => ({
+          key: tab.key,
+          title: tab.title,
+          pinned: !!tab.pinned,
+          scroll: typeof tab.scroll === 'number' ? tab.scroll : undefined,
+        }))
         .filter((tab) => tab.key !== HOME_KEY);
 
       // 固定标签恒在最前：存储顺序可能被拖动打乱过
@@ -100,6 +106,38 @@ function initTabBar(bar: HTMLElement): void {
         /* 隐私模式下写入会抛错，忽略 */
       }
     });
+  }
+
+  // ── 滚动位置 ────────────────────────────────────────────
+  /** 从标签栏点过去时，目标页靠这个标记知道「这次该落回哪」 */
+  const RESTORE_KEY = 'pavo:tab-restore';
+
+  /** 把当前阅读位置写回这次访问的标签。pagehide 时也要能跑，所以同步落盘、不走微任务 */
+  function rememberScroll(): void {
+    const tab = tabs.find((item) => item.key === currentKey);
+    if (!tab) return;
+
+    const top = Math.round(window.scrollY);
+    if (tab.scroll === top) return;
+    tab.scroll = top;
+
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ tabs, active: activeKey }));
+    } catch {
+      /* 隐私模式下写入会抛错，忽略 */
+    }
+  }
+
+  /** 落回标签上次的位置。字体与图片会晚一步撑开高度，首帧之后多补几枪 */
+  function restoreScroll(key: string): void {
+    const top = tabs.find((item) => item.key === key)?.scroll ?? 0;
+    if (top <= 0) return;
+
+    const apply = () => window.scrollTo({ top, behavior: 'instant' });
+    apply();
+    requestAnimationFrame(apply);
+    void document.fonts?.ready.then(apply);
+    window.addEventListener('load', apply, { once: true });
   }
 
   // ── 标题 ────────────────────────────────────────────────
@@ -308,9 +346,19 @@ function initTabBar(bar: HTMLElement): void {
 
   function navigate(key: string): void {
     activeKey = key === HOME_KEY ? '' : key;
+    rememberScroll();
     save();
     render();
-    if (key !== currentKey) location.href = key;
+
+    if (key === currentKey) return;
+
+    /* 只有「从标签栏点过去」才还原位置；普通链接照旧从头读 */
+    try {
+      sessionStorage.setItem(RESTORE_KEY, key);
+    } catch {
+      /* 忽略 */
+    }
+    location.href = key;
   }
 
   // ── 右键菜单 ────────────────────────────────────────────
@@ -670,4 +718,22 @@ function initTabBar(bar: HTMLElement): void {
   save();
   render();
   scheduleSticky();
+
+  /* 从标签栏点过来的这一次：还原上一篇读到的地方。标记取完即清，
+     普通访问（点卡片、搜索、外链）不会被拽到历史位置 */
+  try {
+    const pending = sessionStorage.getItem(RESTORE_KEY);
+    if (pending) {
+      sessionStorage.removeItem(RESTORE_KEY);
+      if (pending === currentKey) restoreScroll(currentKey);
+    }
+  } catch {
+    /* 忽略 */
+  }
+
+  /* 关页、刷新、切标签前都把阅读位置写回标签 */
+  window.addEventListener('pagehide', rememberScroll);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) rememberScroll();
+  });
 }

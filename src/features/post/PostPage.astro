@@ -39,7 +39,7 @@ const older = position > 0 ? timeline[position - 1] : undefined;
 const newer = position >= 0 && position < timeline.length - 1 ? timeline[position + 1] : undefined;
 ---
 
-<ThreeColLayout title={title} description={description || title} cards={[]}>
+<ThreeColLayout title={title} description={description || title} cards={[]} scrollbars>
   {/* 两列各一张卡，吸顶统一由页面用 Anchor 决定，卡片自己不管定位 */}
   <Fragment slot="left">
     <Anchor>

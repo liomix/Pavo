@@ -1,5 +1,6 @@
 ---
 import Font from '@/components/Font.astro';
+import ScrollBar from '@/components/ScrollBar.astro';
 import NaiwaCursor from '@/components-pro/custom/cursor/NaiwaCursor.astro';
 import BackToTop from '@/components-pro/floating/BackToTop.astro';
 import FloatingBar from '@/components-pro/floating/FloatingBar.astro';
@@ -15,14 +16,16 @@ import { websiteSchema } from '@/lib/seo/schema';
 interface Props {
   title?: string;
   description?: string;
+  /** 显示页面滚动条（只有阅读页用：长文需要一个位置指示，其余页面按最高指示全隐藏） */
+  scrollbars?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, scrollbars = false } = Astro.props;
 const meta = buildMeta({ title, description, path: Astro.url.pathname });
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-scrollbar={scrollbars ? 'shown' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -32,6 +35,9 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
 
     {/* 字体：@font-face + preload 都在组件里，字体 2MB，早一点开始下载 */}
     <Font />
+
+    {/* 滚动条：只出样式。整页那档由 <html data-scrollbar> 打开，按最高指示只有文章页挂 */}
+    {scrollbars && <ScrollBar />}
 
     {/* 主题与明暗都得在首帧之前套上，否则浅底会亮一下再变。
         语义与 lib/theme.ts / lib/moon_sun.ts 一一对应，只是这里没法等模块加载。 */}

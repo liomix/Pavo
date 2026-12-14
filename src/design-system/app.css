@@ -88,7 +88,7 @@
 }
 
 @layer base {
-  /* 最高指示：所有页面与组件默认隐藏滚动条 UI */
+  /* 最高指示：除文章页外，所有页面与组件默认隐藏滚动条 UI */
   * {
     scrollbar-width: none;
   }
@@ -147,3 +147,4 @@
   width: 100%;
   padding-inline: var(--post-gutter);
 }
+
