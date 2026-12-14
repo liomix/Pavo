@@ -13,9 +13,13 @@
  *  FA 必须按图标深层引入（一个图标一个文件），产物里才只带上用到的这几个。
  */
 import { faDiscord } from '@fortawesome/free-brands-svg-icons/faDiscord';
+import { faFacebook } from '@fortawesome/free-brands-svg-icons/faFacebook';
 import { faGithub } from '@fortawesome/free-brands-svg-icons/faGithub';
 import { faInstagram } from '@fortawesome/free-brands-svg-icons/faInstagram';
+import { faQq } from '@fortawesome/free-brands-svg-icons/faQq';
 import { faTiktok } from '@fortawesome/free-brands-svg-icons/faTiktok';
+import { faWeixin } from '@fortawesome/free-brands-svg-icons/faWeixin';
+import { faXTwitter } from '@fortawesome/free-brands-svg-icons/faXTwitter';
 import { faAddressCard } from '@fortawesome/free-regular-svg-icons/faAddressCard';
 import { faAngleRight } from '@fortawesome/free-solid-svg-icons/faAngleRight';
 import { faArrowRotateLeft } from '@fortawesome/free-solid-svg-icons/faArrowRotateLeft';
@@ -51,6 +55,7 @@ export const iconNames = [
   'arrow-up',
   'arrow-up-right',
   'chart-column',
+  'check',
   'chevron-down',
   'chevron-right',
   'clock',
@@ -59,6 +64,7 @@ export const iconNames = [
   'file-text',
   'folder-open',
   'house',
+  'link',
   'list',
   'list-music',
   'megaphone',
@@ -70,6 +76,7 @@ export const iconNames = [
   'shuffle',
   'skip-back',
   'skip-forward',
+  'share',
   'snowflake',
   'sparkles',
   'volume-2',
@@ -95,6 +102,7 @@ export const faIcons = {
   copy: faCopy,
   discord: faDiscord,
   envelope: faEnvelope,
+  facebook: faFacebook,
   'file-lines': faFileLines,
   fill: faFill,
   'folder-open': faFolderOpen,
@@ -108,13 +116,16 @@ export const faIcons = {
   'magnifying-glass': faMagnifyingGlass,
   music: faMusic,
   palette: faPalette,
+  qq: faQq,
   'table-cells': faTableCells,
   tags: faTags,
   thumbtack: faThumbtack,
   tiktok: faTiktok,
   'user-group': faUserGroup,
   user: faUser,
+  wechat: faWeixin,
   xmark: faXmark,
+  'x-twitter': faXTwitter,
 } as const;
 
 export type IconName = (typeof iconNames)[number];

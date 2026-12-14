@@ -1,0 +1,122 @@
+---
+/**
+ * 打赏：和分享同一套形态 —— 2.5rem 圆钮 + 一枚 Lottie + 通用 Popup 弹窗。
+ *
+ * 素材是一袋钱（画布 512、钱袋约占 65%），画面给 2.1rem，钱袋落在 22px 左右，
+ * 与分享图标同一视觉重量；方形插画在这个尺寸下四角仍在圆内，不会露出圆外。
+ * 图标和分享一样持续循环播放。
+ */
+import LottieIcon from '@/components/LottieIcon.astro';
+import Popup from '@/components/Popup.astro';
+import { postConfig } from '@/config/post';
+
+const { sponsor } = postConfig;
+const enabled = sponsor.enable && sponsor.qrCode.length > 0;
+---
+
+{
+  enabled && (
+    <div class="donate">
+      <button
+        type="button"
+        class="donate-button"
+        data-donate-button
+        data-popup-open="post-donate"
+        data-popup-side="top"
+        aria-haspopup="dialog"
+        aria-label="赞赏"
+        title="赞赏"
+      >
+        <LottieIcon name="post_money" class="donate-lottie" />
+      </button>
+
+      <Popup id="post-donate" title="赞赏" width="min(92vw, 19rem)" padding="1rem 1rem 1.15rem">
+        <div class="donate-body">
+          <img
+            class="donate-qr"
+            src={sponsor.qrCode}
+            alt={`${sponsor.qrLabel}赞赏码`}
+            width="220"
+            height="220"
+            decoding="async"
+          />
+          <p class="donate-label">{sponsor.qrLabel}</p>
+          <p class="donate-usage">{sponsor.usage}</p>
+        </div>
+      </Popup>
+    </div>
+  )
+}
+
+<style>
+  .donate {
+    position: relative;
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+  }
+
+  .donate-button {
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    border-radius: 9999px;
+    background: var(--btn-regular-bg);
+    color: var(--content-meta);
+    box-shadow: var(--elevation-rest);
+    cursor: pointer;
+    transition:
+      background-color 0.2s var(--ease-standard),
+      box-shadow 0.2s var(--ease-standard);
+  }
+
+  .donate-button:hover {
+    background: var(--btn-regular-bg-hover);
+    box-shadow: var(--elevation-hover);
+  }
+
+  .donate-button:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  /* 图标是 LottieIcon 子组件的根节点，scoped 选择器指不到，用 :global */
+  :global(.donate-lottie) {
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+
+  .donate-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    text-align: center;
+  }
+
+  /* 白底垫一层：二维码在暗色下也能被扫 */
+  .donate-qr {
+    width: 11rem;
+    height: 11rem;
+    padding: 0.5rem;
+    border-radius: var(--radius-lg);
+    background: #fff;
+    object-fit: contain;
+  }
+
+  .donate-label {
+    margin: 0.25rem 0 0;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--primary);
+  }
+
+  .donate-usage {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    color: var(--content-meta);
+  }
+</style>

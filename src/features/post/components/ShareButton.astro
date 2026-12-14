@@ -1,1 +1,478 @@
-<!-- 分享：复制链接 · 原生分享 · 平台入口 -->
+---
+/**
+ * 分享：一枚会动的分享图标，点开是一张现画的分享图（封面 + 标题 + 摘要 + 二维码）。
+ *
+ * 图标一直循环播放（和导航栏那几枚一样），进页面就开始，不用等交互。
+ *
+ * 分享图在第一次打开时用 canvas 画，画完缓存；「保存图片」下载 PNG，
+ * 「复制链接」走剪贴板。弹窗本身交给通用 Popup（原生 dialog + 统一开合动效）。
+ */
+import LottieIcon from '@/components/LottieIcon.astro';
+import Popup from '@/components/Popup.astro';
+import { postConfig } from '@/config/post';
+import { siteConfig } from '@/config/site';
+
+interface Props {
+  title: string;
+  /** 绝对地址，二维码指向它 */
+  url: string;
+  description?: string;
+  /** 封面地址；没有就用主题色渐变兜底 */
+  image?: string;
+  published?: Date;
+  author?: string;
+}
+
+const {
+  title,
+  url,
+  description = '',
+  image,
+  published,
+  author = siteConfig.author.name,
+} = Astro.props;
+
+const dateText = published
+  ? `${published.getFullYear()}.${`${published.getMonth() + 1}`.padStart(2, '0')}.${`${published.getDate()}`.padStart(2, '0')}`
+  : '';
+---
+
+{
+  postConfig.share.enable && (
+    <div class="share">
+      <button
+        type="button"
+        class="share-button"
+        data-share-button
+        data-popup-open="post-share"
+        data-popup-side="top"
+        aria-haspopup="dialog"
+        aria-label="分享这篇文章"
+        title="分享"
+      >
+        <LottieIcon name="post_share" class="share-lottie" />
+      </button>
+
+      <Popup
+        id="post-share"
+        title="分享这篇文章"
+        width="min(92vw, 21rem)"
+        padding="1rem 1rem 1.1rem"
+      >
+        <div
+          class="share-card"
+          data-share-card
+          data-share-url={url}
+          data-share-title={title}
+          data-share-desc={description}
+          data-share-image={image ?? ''}
+          data-share-date={dateText}
+          data-share-author={author}
+          data-share-site={siteConfig.title}
+        >
+          <div class="share-poster" data-share-poster>
+            <span class="share-hint">正在生成分享图…</span>
+          </div>
+
+          <div class="share-actions">
+            <button type="button" class="share-action" data-share-copy>
+              复制链接
+            </button>
+            <button type="button" class="share-action is-primary" data-share-download>
+              保存图片
+            </button>
+          </div>
+        </div>
+      </Popup>
+    </div>
+  )
+}
+
+<script>
+  const button = document.querySelector<HTMLElement>('[data-share-button]');
+  const card = document.querySelector<HTMLElement>('[data-share-card]');
+  const posterHost = document.querySelector<HTMLElement>('[data-share-poster]');
+
+  /* ── 分享图 ──────────────────────────────────────────── */
+  if (card && posterHost) {
+    let poster = '';
+    let building = false;
+
+    const themeColor = () => {
+      const probe = document.createElement('div');
+      probe.style.color = 'var(--primary)';
+      probe.style.display = 'none';
+      document.body.append(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color || '#0f766e';
+    };
+
+    const loadImage = (src: string) =>
+      new Promise<HTMLImageElement | null>((resolve) => {
+        if (!src) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+
+    /** 按字符断行（中文为主），超出上限时末行补省略号 */
+    const wrapText = (
+      ctx: CanvasRenderingContext2D,
+      text: string,
+      maxWidth: number,
+      maxLines: number,
+    ) => {
+      const lines: string[] = [];
+      let line = '';
+      let overflow = false;
+
+      for (const ch of Array.from(text)) {
+        if (ch === '\n') {
+          lines.push(line);
+          line = '';
+          if (lines.length === maxLines) {
+            overflow = true;
+            break;
+          }
+          continue;
+        }
+
+        const next = line + ch;
+        if (line && ctx.measureText(next).width > maxWidth) {
+          lines.push(line);
+          line = ch;
+          if (lines.length === maxLines) {
+            overflow = true;
+            break;
+          }
+        } else {
+          line = next;
+        }
+      }
+
+      if (!overflow && line) lines.push(line);
+
+      if (overflow && lines.length > 0) {
+        let last = lines[lines.length - 1];
+        while (last.length > 0 && ctx.measureText(`${last}…`).width > maxWidth) {
+          last = last.slice(0, -1);
+        }
+        lines[lines.length - 1] = `${last}…`;
+      }
+
+      return lines;
+    };
+
+    const drawCover = (
+      ctx: CanvasRenderingContext2D,
+      img: HTMLImageElement,
+      width: number,
+      height: number,
+    ) => {
+      const target = width / height;
+      const ratio = img.width / img.height;
+      let sx = 0;
+      let sy = 0;
+      let sw = img.width;
+      let sh = img.height;
+
+      if (ratio > target) {
+        sw = img.height * target;
+        sx = (img.width - sw) / 2;
+      } else {
+        sh = img.width / target;
+        sy = (img.height - sh) / 2;
+      }
+
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, width, height);
+    };
+
+    const buildPoster = async () => {
+      const scale = 2;
+      const W = 400;
+      const PAD = 24;
+      const COVER_H = 190;
+      const FOOTER_H = 62;
+      const FONT =
+        '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
+      const px = (n: number) => n * scale;
+
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return '';
+
+      const url = card.dataset.shareUrl || location.href;
+      const title = card.dataset.shareTitle || '';
+      const desc = card.dataset.shareDesc || '';
+      const date = card.dataset.shareDate || '';
+      const author = card.dataset.shareAuthor || '';
+      const site = card.dataset.shareSite || '';
+      const coverSrc = card.dataset.shareImage || '';
+
+      const [{ default: QRCode }, cover] = await Promise.all([
+        import('qrcode'),
+        loadImage(coverSrc),
+      ]);
+
+      const qrUrl = await QRCode.toDataURL(url, {
+        margin: 0,
+        width: px(120),
+        color: { dark: '#111827', light: '#ffffff' },
+      });
+      const qr = await loadImage(qrUrl);
+
+      ctx.font = `700 ${px(18)}px ${FONT}`;
+      const titleLines = wrapText(ctx, title, px(W - PAD * 2), 3);
+
+      let descLines: string[] = [];
+      if (desc.trim()) {
+        ctx.font = `400 ${px(12)}px ${FONT}`;
+        descLines = wrapText(ctx, desc.trim(), px(W - PAD * 2), 2);
+      }
+
+      const textH =
+        titleLines.length * 25 + (descLines.length ? 8 + descLines.length * 18 : 0);
+      const H = COVER_H + PAD + textH + 16 + FOOTER_H + PAD;
+
+      canvas.width = px(W);
+      canvas.height = px(H);
+
+      /* 整卡圆角：先裁再画，导出的 PNG 四角是透明的 */
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(0, 0, canvas.width, canvas.height, px(18));
+      ctx.clip();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (cover) {
+        drawCover(ctx, cover, px(W), px(COVER_H));
+      } else {
+        const theme = themeColor();
+        const gradient = ctx.createLinearGradient(0, 0, px(W), px(COVER_H));
+        gradient.addColorStop(0, theme);
+        gradient.addColorStop(1, '#ffffff');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, px(W), px(COVER_H));
+      }
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+
+      let y = px(COVER_H + PAD);
+      ctx.fillStyle = '#111827';
+      ctx.font = `700 ${px(18)}px ${FONT}`;
+      for (const line of titleLines) {
+        ctx.fillText(line, px(PAD), y);
+        y += px(25);
+      }
+
+      if (descLines.length > 0) {
+        y += px(8);
+        ctx.fillStyle = '#6b7280';
+        ctx.font = `400 ${px(12)}px ${FONT}`;
+        for (const line of descLines) {
+          ctx.fillText(line, px(PAD), y);
+          y += px(18);
+        }
+      }
+
+      const footerY = canvas.height - px(FOOTER_H + PAD);
+
+      ctx.strokeStyle = '#eceff3';
+      ctx.lineWidth = px(1);
+      ctx.beginPath();
+      ctx.moveTo(px(PAD), footerY - px(6));
+      ctx.lineTo(canvas.width - px(PAD), footerY - px(6));
+      ctx.stroke();
+
+      ctx.fillStyle = '#111827';
+      ctx.font = `700 ${px(13)}px ${FONT}`;
+      ctx.fillText(site, px(PAD), footerY + px(2));
+
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = `400 ${px(10)}px ${FONT}`;
+      ctx.fillText([author, date].filter(Boolean).join(' · '), px(PAD), footerY + px(22));
+
+      if (qr) {
+        const qrSize = px(54);
+        const qrX = canvas.width - px(PAD) - qrSize;
+        ctx.drawImage(qr, qrX, footerY, qrSize, qrSize);
+        ctx.fillStyle = '#9ca3af';
+        ctx.font = `400 ${px(8)}px ${FONT}`;
+        ctx.textAlign = 'center';
+        ctx.fillText('扫码阅读', qrX + qrSize / 2, footerY + qrSize + px(4));
+      }
+
+      ctx.restore();
+
+      return canvas.toDataURL('image/png');
+    };
+
+    const showPoster = async () => {
+      if (poster || building) return;
+      building = true;
+
+      try {
+        poster = await buildPoster();
+        if (!poster) return;
+
+        const img = document.createElement('img');
+        img.src = poster;
+        img.alt = '分享图';
+        img.className = 'share-image';
+        img.width = 400;
+        posterHost.replaceChildren(img);
+      } catch {
+        const hint = document.createElement('span');
+        hint.className = 'share-hint';
+        hint.textContent = '分享图生成失败，可以直接复制链接。';
+        posterHost.replaceChildren(hint);
+      } finally {
+        building = false;
+      }
+    };
+
+    /* 弹窗由 Popup 的委托打开，这里只管把图画出来 */
+    button?.addEventListener('click', () => {
+      void showPoster();
+    });
+
+    document.querySelector('[data-share-copy]')?.addEventListener('click', async (event) => {
+      const target = event.currentTarget as HTMLElement;
+      try {
+        await navigator.clipboard.writeText(card.dataset.shareUrl || location.href);
+        const original = target.textContent;
+        target.textContent = '已复制';
+        window.setTimeout(() => {
+          target.textContent = original;
+        }, 1400);
+      } catch {
+        /* 非安全上下文拿不到剪贴板，静默失败 */
+      }
+    });
+
+    document.querySelector('[data-share-download]')?.addEventListener('click', () => {
+      if (!poster) return;
+      const link = document.createElement('a');
+      link.href = poster;
+      link.download = `${card.dataset.shareTitle || 'share'}.png`;
+      link.click();
+    });
+  }
+</script>
+
+<style>
+  .share {
+    position: relative;
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+  }
+
+  .share-button {
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    border-radius: 9999px;
+    background: var(--btn-regular-bg);
+    color: var(--content-meta);
+    box-shadow: var(--elevation-rest);
+    cursor: pointer;
+    transition:
+      background-color 0.2s var(--ease-standard),
+      color 0.2s var(--ease-standard),
+      box-shadow 0.2s var(--ease-standard);
+  }
+
+  .share-button:hover {
+    background: var(--primary);
+    color: var(--primary-contrast);
+    box-shadow: var(--elevation-hover);
+  }
+
+  .share-button:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  /* 图标是 LottieIcon 子组件的根节点，scoped 选择器指不到，用 :global */
+  :global(.share-lottie) {
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+
+  .share-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .share-poster {
+    display: grid;
+    min-height: 11rem;
+    place-items: center;
+    border-radius: var(--radius-lg);
+    background: color-mix(in oklab, var(--btn-regular-bg) 60%, transparent);
+  }
+
+  :global(.share-image) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-lg);
+    box-shadow: 0 12px 30px -18px rgb(0 0 0 / 0.45);
+  }
+
+  .share-hint {
+    padding: 1rem;
+    color: var(--content-meta);
+    font-size: 0.8125rem;
+    text-align: center;
+  }
+
+  .share-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  .share-action {
+    height: 2.25rem;
+    border-radius: 9999px;
+    background: var(--btn-regular-bg);
+    color: var(--btn-content);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background-color 0.16s var(--ease-standard),
+      color 0.16s var(--ease-standard);
+  }
+
+  .share-action:hover {
+    background: var(--btn-regular-bg-hover);
+    color: var(--primary);
+  }
+
+  .share-action.is-primary {
+    background: var(--primary);
+    color: var(--primary-contrast);
+  }
+
+  .share-action.is-primary:hover {
+    background: color-mix(in oklab, var(--primary) 86%, black);
+    color: var(--primary-contrast);
+  }
+
+  .share-action:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+</style>

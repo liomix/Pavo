@@ -22,7 +22,7 @@ interface Props {
   [key: string]: unknown;
 }
 
-const { animation = 'empty', size, title, description, class: className, ...rest } = Astro.props;
+const { animation = 'site_empty', size, title, description, class: className, ...rest } = Astro.props;
 ---
 
 <div class:list={['empty-state', className]} style={size ? `--empty-size: ${size}` : undefined} {...rest}>

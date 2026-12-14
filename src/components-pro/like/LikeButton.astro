@@ -18,14 +18,17 @@ interface Props {
   id: string;
   /** 数据里带的初始赞数 */
   count?: number;
+  /** ghost 常态透明（列表里用）；soft 常驻淡底（文章底部动作条用） */
+  variant?: 'ghost' | 'soft';
   class?: string;
 }
 
-const { id, count = 0, class: className } = Astro.props;
+const { id, count = 0, variant = 'ghost', class: className } = Astro.props;
 ---
 
 <Button
   as="button"
+  variant={variant}
   class:list={['like-button', className]}
   data-like
   data-like-id={id}
@@ -35,8 +38,7 @@ const { id, count = 0, class: className } = Astro.props;
   title="点赞"
 >
   <LottieIcon
-    name="like"
-    size={18}
+    name="site_like"
     playback="once"
     autoplay={false}
     rest="last"

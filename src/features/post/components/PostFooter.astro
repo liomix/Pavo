@@ -1,0 +1,84 @@
+---
+/**
+ * 文章底部的动作条：分享 / 赞赏 / 评论 / 点赞，四个入口并排居中。
+ *
+ * 视觉上只做一件事：用一条虚线把「读完了」和「想做什么」分开，
+ * 按钮本身各管各的形态（两个圆钮 + 两个胶囊），这里只负责对齐：
+ * 一律 2.5rem 高、12px 间距、居中换行，窄屏也不会挤成两行半。
+ * 评论壳还没上，按钮先落位（点开的目标以后接）。
+ */
+import CommentButton from '@/components-pro/comment/CommentButton.astro';
+import LikeButton from '@/components-pro/like/LikeButton.astro';
+import DonateButton from './DonateButton.astro';
+import ShareButton from './ShareButton.astro';
+
+interface Props {
+  /** 文章 slug：评论线程与点赞记录都用它 */
+  id: string;
+  title: string;
+  /** 分享用的绝对地址 */
+  url: string;
+  /** 下面三项只给分享图用：摘要、封面、发布日期 */
+  description?: string;
+  image?: string;
+  published?: Date;
+}
+
+const { id, title, url, description, image, published } = Astro.props;
+---
+
+<footer class="post-footer">
+  <div class="post-actions">
+    <ShareButton title={title} url={url} description={description} image={image} published={published} />
+    <DonateButton />
+    <CommentButton thread={id} variant="soft" />
+    <LikeButton id={id} variant="soft" />
+  </div>
+</footer>
+
+<style>
+  .post-footer {
+    margin-top: 2.5rem;
+    padding-top: 2rem;
+    border-top: 1px dashed var(--line-divider);
+  }
+
+  .post-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+
+  /* 四个入口的公共尺寸：胶囊（评论/点赞）与圆钮（分享/赞赏）同高，
+     图标和计数跟着放大一档，并排时不会有谁小一号 */
+  .post-actions :global(.btn) {
+    height: 2.5rem;
+    gap: 0.4rem;
+    padding-inline: 0.75rem;
+  }
+
+  /* 爱心素材只占画布 24%，评论气泡占得更满，所以两枚图标的框不一样大：
+     爱心给 1.75rem（视觉约 21px），气泡给 1.5rem（视觉约 24px） */
+  .post-actions :global(.like-button .like-icon) {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .post-actions :global(.comment-button .comment-icon) {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .post-actions :global(.like-count),
+  .post-actions :global(.comment-count) {
+    font-size: 0.9375rem;
+  }
+
+  @media (max-width: 26rem) {
+    .post-actions {
+      gap: 0.5rem;
+    }
+  }
+</style>

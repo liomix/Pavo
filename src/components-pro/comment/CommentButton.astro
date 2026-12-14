@@ -17,14 +17,17 @@ interface Props {
   /** 后端线程键，即文章 slug；动态用 `dynamic-<id>` */
   thread: string;
   count?: number;
+  /** ghost 常态透明（列表里用）；soft 常驻淡底（文章底部动作条用） */
+  variant?: 'ghost' | 'soft';
   class?: string;
 }
 
-const { thread, count = 0, class: className } = Astro.props;
+const { thread, count = 0, variant = 'ghost', class: className } = Astro.props;
 ---
 
 <Button
   as="button"
+  variant={variant}
   class:list={['comment-button', className]}
   data-comment-open
   data-comment-thread={thread}
@@ -34,7 +37,7 @@ const { thread, count = 0, class: className } = Astro.props;
   aria-label="评论"
   title="评论"
 >
-  <LottieIcon name="comment" size={18} autoplay={false} rest="last" class="comment-icon" />
+  <LottieIcon name="site_comment" autoplay={false} rest="last" class="comment-icon" />
   <span class="comment-count" data-comment-count>{formatCount(count)}</span>
 </Button>
 

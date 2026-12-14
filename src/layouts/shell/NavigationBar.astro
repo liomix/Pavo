@@ -39,7 +39,7 @@ const { siteName, links, overlay = false, hideOnScroll = true } = Astro.props;
       <div class="nav-inner">
         <a href="/" class="nav-brand">
           <LottieIcon
-            name="logo"
+            name="nav_logo"
             size={40}
             playback="once"
             class="flex-none drop-shadow-[0_1px_4px_rgba(0,0,0,0.28)]"
@@ -74,7 +74,7 @@ const { siteName, links, overlay = false, hideOnScroll = true } = Astro.props;
           {/* 三个动图的画布留白不同，尺寸按有效图形折算，肉眼看起来一样大 */}
           {/* 音乐图标 61 帧只有 1 秒、且第 0 帧是空的：慢到 0.55 才像在呼吸，从第 10 帧起播才不闪 */}
           <NavActionButton label="音乐" pressed={false} data-nav-action="music">
-            <LottieIcon name="music" size={26} monochrome autoplay={false} rest="last" speed={0.55} start={10} />
+            <LottieIcon name="nav_music" size={26} autoplay={false} rest="last" />
           </NavActionButton>
 
           {/* 面板挂在整个导航卡的下沿（不是这一颗按钮）：四个按钮挤在一起，
@@ -87,7 +87,7 @@ const { siteName, links, overlay = false, hideOnScroll = true } = Astro.props;
             data-popup-side="bottom"
             aria-haspopup="dialog"
           >
-            <LottieIcon name="theme" size={24} monochrome autoplay={false} rest="last" />
+            <LottieIcon name="nav_theme" size={24} autoplay={false} rest="last" />
           </NavActionButton>
 
           {/* 日/夜是独立的一块：图标停帧、圆形揭示、记忆都在自己的组件里 */}
@@ -393,6 +393,11 @@ const { siteName, links, overlay = false, hideOnScroll = true } = Astro.props;
    */
   bindAction('music', () => toggleMusic());
 
+  /*
+   * 进度每 250ms 广播一次，只有「播放状态」真的变了才动图标：
+   * 每次都调 playLoop 会把动画重置回第 0 帧，音符就永远停在起点。
+   */
+  let wasPlaying = false;
   onMusicChange((state) => {
     const button = document.querySelector<HTMLButtonElement>('[data-nav-action="music"]');
     const host = button?.querySelector<HTMLElement>('[data-lottie]');
@@ -400,6 +405,10 @@ const { siteName, links, overlay = false, hideOnScroll = true } = Astro.props;
 
     button.setAttribute('aria-pressed', String(state.playing));
     button.setAttribute('aria-label', state.playing ? '暂停音乐' : '播放音乐');
+
+    if (state.playing === wasPlaying) return;
+    wasPlaying = state.playing;
+
     void (state.playing ? playLoop(host) : stopLottie(host));
   });
 

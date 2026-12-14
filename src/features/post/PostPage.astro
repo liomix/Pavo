@@ -16,6 +16,7 @@ import { getSortedPosts, type Post } from '@/lib/posts';
 import { readingStats } from '@/lib/reading-time';
 import DirectoryCard from './components/DirectoryCard.astro';
 import PostBody from './components/PostBody.astro';
+import PostFooter from './components/PostFooter.astro';
 import PostHeader from './components/PostHeader.astro';
 import PostPager from './components/PostPager.astro';
 import PostSeries from './components/PostSeries.astro';
@@ -83,6 +84,15 @@ const seriesPosts = series
       <PostBody>
         <Content />
       </PostBody>
+
+      <PostFooter
+        id={entry.id}
+        title={title}
+        url={Astro.url.href}
+        description={description}
+        image={image}
+        published={published}
+      />
     </div>
   </Container>
 

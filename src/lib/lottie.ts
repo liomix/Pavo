@@ -100,9 +100,15 @@ const animationOf = (host: HTMLElement) => instances.get(host) ?? mountLottie(ho
 export async function playLoop(host: HTMLElement): Promise<void> {
   const animation = await animationOf(host);
   const start = Number(host.dataset.start ?? '');
+  const from = Number.isFinite(start) && start > 0 ? start : 0;
+
+  /* 已经在正向循环就别再 goToAndPlay —— 音乐状态每 250ms 广播一次进度，
+     每次都重置会把动画钉死在第 0 帧。只有暂停过、换过方向才需要重新起播。 */
+  if (!animation.isPaused && animation.loop && animation.playDirection === 1) return;
+
   animation.loop = true;
   animation.setDirection(1);
-  animation.goToAndPlay(Number.isFinite(start) && start > 0 ? start : 0, true);
+  animation.goToAndPlay(from, true);
 }
 
 /**

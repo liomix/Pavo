@@ -64,7 +64,7 @@ const {
   class: className,
 } = Astro.props;
 
-/* 只收集 URL，不内联：193KB 的 logo.json 内联进 HTML 会把首屏压垮 */
+/* 只收集 URL，不内联：193KB 的 nav_logo.json 内联进 HTML 会把首屏压垮 */
 const lottieUrls = import.meta.glob<string>('/src/assets/lottie/*.json', {
   query: '?url',
   import: 'default',
