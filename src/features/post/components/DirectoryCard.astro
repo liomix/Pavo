@@ -8,6 +8,7 @@
  */
 import type { MarkdownHeading } from 'astro';
 import CardHeader from '@/components-pro/CardHeader.astro';
+import EmptyState from '@/components/EmptyState.astro';
 import { buildToc } from '@/lib/toc';
 
 interface Props {
@@ -44,7 +45,7 @@ const items = buildToc(headings);
         </ol>
       </nav>
     ) : (
-      <p class="py-8 text-center text-sm text-muted-foreground">这篇文章没有分节。</p>
+      <EmptyState description="这篇文章没有分节。" />
     )
   }
 </CardHeader>
@@ -57,10 +58,11 @@ const items = buildToc(headings);
 </script>
 
 <style>
-  /* 滚动容器：卡片内部滚，滚到头不再带动页面；右侧留 2px 给滚动条与文字的间隙 */
+  /* 滚动容器：卡片内部滚，滚到头不再带动页面；右侧留 2px 给滚动条与文字的间隙。
+     高度上限与右列标签栏共用 --side-card-max-height */
   .toc {
     position: relative;
-    max-height: calc(100dvh - var(--navbar-offset) - 8.5rem);
+    max-height: var(--side-card-max-height);
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;

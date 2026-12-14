@@ -19,6 +19,10 @@
   /* 首屏 hero：占满一屏；内容从它底边开始，不再压上去 */
   --hero-height: 100vh;
 
+  /* 侧栏卡吸住后允许的最大高度：视口减掉导航与卡片自身的留白。
+     目录卡与文章页的标签栏共用这一条 —— 各自再写一遍 calc 就会慢慢走样 */
+  --side-card-max-height: calc(100dvh - var(--navbar-offset) - 8.5rem);
+
   /* 侧栏列宽：参考站 tablet / desktop 两档 */
   --sidebar-width-md: 280px;
   --sidebar-width-xl: 320px;

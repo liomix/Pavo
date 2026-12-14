@@ -40,7 +40,7 @@ const newer = position >= 0 && position < timeline.length - 1 ? timeline[positio
 ---
 
 <ThreeColLayout title={title} description={description || title} cards={[]}>
-  {/* 左列只要目录：cards=[] 已经把全局卡片关掉，两列都由页面自己给 */}
+  {/* 两列各一张卡，吸顶统一由页面用 Anchor 决定，卡片自己不管定位 */}
   <Fragment slot="left">
     <Anchor>
       <DirectoryCard headings={headings} />
@@ -48,7 +48,9 @@ const newer = position >= 0 && position < timeline.length - 1 ? timeline[positio
   </Fragment>
 
   <Fragment slot="aside">
-    <PostTagNavigationBar />
+    <Anchor>
+      <PostTagNavigationBar />
+    </Anchor>
   </Fragment>
 
   {/* 卡片铺满主列、字收在阅读宽度里 —— 和「关于我」同一套做法：

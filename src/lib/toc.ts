@@ -49,10 +49,13 @@ export function buildToc(headings: MarkdownHeading[], maxLevel = 3): TocItem[] {
 }
 
 /**
- * 滚动高亮：正文读到哪一节，目录就把哪一行点亮，滑动色块跟着挪过去。
+ * 滚动高亮：正文里正在视口里的标题全部点亮，色块从第一条盖到最后一条。
  *
- * 用「最后一个已经越过判定线的标题」判断当前小节 —— 比 IntersectionObserver 稳：
- * 长小节里标题早就划出视口，IO 会说「没有活跃项」，滚动位置不会。
+ * 判据跟参考站一致 —— 「在视口内」而不是「越过某条线」：一节很长时，标题早就划出视口，
+ * 若只认最后一个越线的标题，目录会在长段落里停住不动；换成视口判据，读到哪段亮哪段。
+ * 视口里一个标题都没有（两节之间的大段正文）时，退回离上沿最近的那一节。
+ *
+ * 另外两件事也照参考站做：色块跨多条（一节夹子标题时是一整段），高亮跑出卡片时目录自己跟着滚。
  */
 export function watchToc(nav: HTMLElement): () => void {
   const links = [...nav.querySelectorAll<HTMLElement>('[data-toc-link]')];
@@ -60,47 +63,86 @@ export function watchToc(nav: HTMLElement): () => void {
   if (links.length === 0) return () => {};
 
   const headings = links.map((link) => document.getElementById(link.dataset.tocLink ?? ''));
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  /* 判定线：导航栏下沿再往下一点。标题碰到它就算「读到了」 */
-  const threshold = () => {
-    const offset = getComputedStyle(document.documentElement).getPropertyValue('--navbar-offset');
-    return (Number.parseFloat(offset) || 0) + 96;
+  /** 当前算「读到」的行号 */
+  const visibleIndexes = (): number[] => {
+    const visible: number[] = [];
+
+    headings.forEach((heading, index) => {
+      if (!heading) return;
+      const rect = heading.getBoundingClientRect();
+      if (rect.top < window.innerHeight && rect.bottom > 0) visible.push(index);
+    });
+
+    if (visible.length > 0) return visible;
+
+    let closest = -1;
+    let distance = Number.POSITIVE_INFINITY;
+    headings.forEach((heading, index) => {
+      if (!heading) return;
+      const gap = Math.abs(heading.getBoundingClientRect().top);
+      if (gap < distance) {
+        distance = gap;
+        closest = index;
+      }
+    });
+
+    return closest >= 0 ? [closest] : [];
   };
 
   let frame = 0;
-  let active = -1;
+  let activeKey = '';
+  let followTimer = 0;
+
+  /* 列表跟随：高亮行跑出卡片可视区就把目录滚过去，居中；100ms 节流，免得和滚动对打 */
+  const follow = (index: number) => {
+    const link = links[index];
+    if (!link) return;
+
+    window.clearTimeout(followTimer);
+    followTimer = window.setTimeout(() => {
+      const box = nav.getBoundingClientRect();
+      const rect = link.getBoundingClientRect();
+      if (rect.top >= box.top && rect.bottom <= box.bottom) return;
+
+      nav.scrollTo({
+        top: link.offsetTop - nav.clientHeight / 2 + link.offsetHeight / 2,
+        behavior: reduced.matches ? 'auto' : 'smooth',
+      });
+    }, 100);
+  };
 
   const paint = () => {
     frame = 0;
 
-    const line = threshold();
-    let next = -1;
+    const active = visibleIndexes();
+    const key = active.join(',');
+    if (key === activeKey) return;
+    activeKey = key;
 
-    headings.forEach((heading, index) => {
-      if (heading && heading.getBoundingClientRect().top <= line) next = index;
+    links.forEach((link, index) => {
+      const on = active.includes(index);
+      /* data-active 只管画，aria-current 负责告诉读屏「现在读到这儿」 */
+      link.toggleAttribute('data-active', on);
+      if (on) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
     });
 
-    /* 最后一节往往太短、永远碰不到判定线；到底了就认它 */
-    const atBottom =
-      window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
-    if (atBottom) next = headings.length - 1;
-
-    if (next === active) return;
-    active = next;
-
-    links.forEach((link, index) => link.toggleAttribute('data-active', index === active));
-
-    if (!indicator) return;
-
-    const current = links[active];
-    if (!current) {
-      indicator.style.opacity = '0';
-      return;
+    if (indicator) {
+      if (active.length === 0) {
+        indicator.style.opacity = '0';
+      } else {
+        /* 色块从第一个可见标题盖到最后一个：中间夹着子标题时读成一整段 */
+        const first = links[active[0]];
+        const last = links[active[active.length - 1]];
+        indicator.style.top = `${first.offsetTop}px`;
+        indicator.style.height = `${last.offsetTop + last.offsetHeight - first.offsetTop}px`;
+        indicator.style.opacity = '1';
+      }
     }
 
-    indicator.style.top = `${current.offsetTop}px`;
-    indicator.style.height = `${current.offsetHeight}px`;
-    indicator.style.opacity = '1';
+    if (active.length > 0) follow(active[0]);
   };
 
   const schedule = () => {
@@ -114,6 +156,7 @@ export function watchToc(nav: HTMLElement): () => void {
   return () => {
     window.removeEventListener('scroll', schedule);
     window.removeEventListener('resize', schedule);
+    window.clearTimeout(followTimer);
     if (frame) cancelAnimationFrame(frame);
   };
 }

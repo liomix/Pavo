@@ -1,5 +1,6 @@
 ---
 import Container from '@/components/Container.astro';
+import EmptyState from '@/components/EmptyState.astro';
 import ECharts from '@/components-pro/ECharts.astro';
 import ThreeColLayout from '@/layouts/ThreeColLayout.astro';
 import TagCloud from '../_shared/components/TagCloud.astro';
@@ -68,7 +69,9 @@ const items = categories.map((item) => ({
         <TagCloud items={items} />
       </div>
     ) : (
-      <Container class="p-8 text-center text-sm text-muted-foreground">还没有文章。</Container>
+      <Container>
+        <EmptyState description="还没有文章。" />
+      </Container>
     )
   }
 </ThreeColLayout>

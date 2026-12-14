@@ -1,5 +1,6 @@
 ---
 import Container from '@/components/Container.astro';
+import EmptyState from '@/components/EmptyState.astro';
 import ThreeColLayout from '@/layouts/ThreeColLayout.astro';
 import { formatDate } from '@/lib/format/date';
 import { getSortedPosts } from '@/lib/posts';
@@ -76,13 +77,11 @@ const years = [...groups.entries()]
           <ArchiveYear year={item.year} entries={item.entries} words={item.words} collapsed={index > 0} />
         ))
       ) : (
-        <p class="py-16 text-center text-sm text-muted-foreground">还没有文章。</p>
+        <EmptyState description="还没有文章。" />
       )
     }
 
-    <p class="py-16 text-center text-sm text-muted-foreground" data-archive-empty hidden>
-      没有匹配的文章。
-    </p>
+    <EmptyState description="没有匹配的文章。" data-archive-empty hidden />
   </Container>
 </ThreeColLayout>
 

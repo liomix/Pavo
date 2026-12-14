@@ -34,32 +34,29 @@ const archiveUrl = (key: 'category' | 'tag', value: string) =>
 
   {description && <p class="post-description">{description}</p>}
 
-  <div class="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-medium text-muted-foreground">
-    <span class="inline-flex items-center gap-1.5">
+  <div class="post-meta">
+    <span class="post-meta-item">
       <Icon name="calendar-edit" size={15} class="text-primary" />
       发布于 {publishedOn}
     </span>
 
     {
       updatedOn && (
-        <span class="inline-flex items-center gap-1.5">
+        <span class="post-meta-item">
           <Icon name="arrow-rotate-left" size={14} class="text-primary" />
           更新于 {updatedOn}
         </span>
       )
     }
 
-    <span class="inline-flex items-center gap-1.5">
+    <span class="post-meta-item">
       <Icon name="file-lines" size={14} class="text-primary" />
       {words} 字 · 约 {minutes} 分钟
     </span>
 
     {
       category && (
-        <a
-          class="inline-flex items-center gap-1.5 text-primary-ink transition-colors duration-200 hover:text-primary"
-          href={archiveUrl('category', category)}
-        >
+        <a class="post-meta-item text-primary-ink hover:text-primary" href={archiveUrl('category', category)}>
           <Icon name="folder-open" size={14} />
           {category}
         </a>
@@ -81,6 +78,27 @@ const archiveUrl = (key: 'category' | 'tag', value: string) =>
 </header>
 
 <style>
+  /* 元信息一行：项目、间距、字号只写在这里，模板里不再逐个重复工具类 */
+  .post-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 1.25rem;
+    margin-top: 1.25rem;
+    color: var(--content-meta);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  /* 图标与文字取几何中心对齐 */
+  .post-meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    transition: color 0.2s var(--ease-standard);
+  }
+
   .post-title {
     font-size: clamp(1.75rem, 4vw, 2.25rem);
     font-weight: 700;
