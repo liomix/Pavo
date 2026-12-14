@@ -1,0 +1,21 @@
+---
+import PostPage from '@/features/post/PostPage.astro';
+import { getSortedPosts } from '@/lib/posts';
+
+/**
+ * 文章详情：一条路由只做路由 —— 取集合、出静态路径、把文章交给模块。
+ * 草稿在构建期就被 getSortedPosts 筛掉，所以线上不会有 /posts/<draft> 这一页。
+ */
+export async function getStaticPaths() {
+  const posts = await getSortedPosts();
+
+  return posts.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+---
+
+<PostPage entry={entry} />

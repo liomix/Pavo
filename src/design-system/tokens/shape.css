@@ -7,6 +7,10 @@
 
   --page-width: 100rem;
 
+  /* 正文一行的长度：长文按 56rem 收口，主列再宽也不铺满
+     （约一屏 50 来个汉字，和参考站正文列的实际宽度相当） */
+  --reading-width: 56rem;
+
   /* 导航栏占用的顶部高度。吸顶元素（锚点、标签栏）用它算 top：
      导航收起时 <html data-nav-hidden> 一挂，偏移自动变 0，谁都跟着上移 */
   --navbar-height: 4.5rem;

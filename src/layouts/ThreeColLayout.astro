@@ -16,6 +16,13 @@ import BaseLayout from './BaseLayout.astro';
  * 不预置「页面自己的东西」—— 多标签栏这类装机件由页面通过 above 插槽放进内容列。
  * 侧栏有没有、放哪边、放哪些卡看 config/sidebar；页面还能用 cards 再挑一遍，
  * 比如图书页只要个人资料卡。
+ *
+ * 两列都能被页面接管：left 给一张页面专属的卡（文章页的目录），
+ * aside 同理给右列。给了插槽就不再渲染那一列的全局卡片。
+ *
+ * 主列永远是「吃掉剩余空间」的那一轨：少一列时它自己变宽，不留空轨道。
+ * 长文想收窄一行的长度，不要把整列压窄 —— 那会在列里留出两侧空白，
+ * 而是让卡片铺满这一列、把字控制在里面（关于我、文章页都是这么做的）。
  */
 interface Props {
   title?: string;
@@ -38,7 +45,11 @@ const leftCards = pick(sidebarLayoutConfig.left);
 const rightCards = pick(sidebarLayoutConfig.right);
 
 const sidebarEnabled = sidebarLayoutConfig.enable;
-const showLeft = sidebarEnabled && sidebarLayoutConfig.position !== 'right' && leftCards.length > 0;
+
+/* 左列：页面自己的 left 插槽优先，其次才是全局卡片 */
+const hasLeft = Astro.slots.has('left');
+const showLeft =
+  sidebarEnabled && sidebarLayoutConfig.position !== 'right' && (hasLeft || leftCards.length > 0);
 
 /* 右列：页面自己的 aside 插槽优先，其次才是全局卡片。
  * 页面专属的卡（比如动态统计）不该为了进右列而塞进全局 registry。 */
@@ -49,7 +60,7 @@ const showRight =
 /* 列宽跟着实际列数走 —— 少一列时主内容不能落进侧栏的轨道里 */
 const columns = [
   showLeft && 'var(--sidebar-width-md)',
-  'minmax(0,1fr)',
+  'minmax(0, 1fr)',
   showRight && 'var(--sidebar-width-md)',
 ]
   .filter(Boolean)
@@ -73,9 +84,7 @@ const columns = [
   >
     {
       showLeft && (
-        <Sidebar side="left">
-          <SideCards cards={leftCards} />
-        </Sidebar>
+        <Sidebar side="left">{hasLeft ? <slot name="left" /> : <SideCards cards={leftCards} />}</Sidebar>
       )
     }
 

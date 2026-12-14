@@ -615,7 +615,8 @@ function initTabBar(bar: HTMLElement): void {
   window.addEventListener('blur', hideMenu);
   window.addEventListener('resize', hideMenu);
 
-  bindDrag();
+  /* 竖排（文章页右列）不注册拖拽排序：横向手势在那儿和纵向滚动打架 */
+  if (bar.dataset.orientation !== 'vertical') bindDrag();
 
   // ── 吸顶 ────────────────────────────────────────────────
   /* 外壳负责 sticky，这里只判断「确实吸住了」，好换成实色底 + 投影 */

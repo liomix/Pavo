@@ -1,0 +1,18 @@
+---
+/**
+ * 文章页右列的多标签栏：把横版标签栏竖过来，装进一张与左列目录卡同宽、同滚动行为的卡片。
+ *
+ * 对标参考站文章页的纯净模式 —— 那里也是左列目录、右列竖版标签栏，横向标签栏在文章页不出现。
+ * 卡片材料与圆角交给我们自己的 Container；标签的增删、固定、右键菜单全在 TabNavigationBar 里，
+ * 这一层只负责「竖排 + 一张卡 + 吸顶」。
+ */
+import Anchor from '@/components/Anchor.astro';
+import Container from '@/components/Container.astro';
+import TabNavigationBar from '@/components-pro/tab-navigation/TabNavigationBar.astro';
+---
+
+<Anchor>
+  <Container class="flex max-h-[calc(100dvh-var(--navbar-offset)-8.5rem)] flex-col p-3">
+    <TabNavigationBar track orientation="vertical" />
+  </Container>
+</Anchor>

@@ -1,0 +1,99 @@
+---
+/**
+ * 文章头部：标题居中，一行元信息（日期 · 字数 · 分类），标签另起一行。
+ *
+ * 元信息只放「读之前想知道」的东西；阅读量这类随浏览变化的数字留给以后接后端再加。
+ */
+import Icon from '@/components/Icon/Icon.astro';
+import Tag from '@/components/Tag.astro';
+import { formatDate } from '@/lib/format/date';
+
+interface Props {
+  title: string;
+  description?: string;
+  published: Date;
+  updated?: Date;
+  category?: string;
+  tags: string[];
+  words: number;
+  minutes: number;
+}
+
+const { title, description, published, updated, category, tags, words, minutes } = Astro.props;
+
+const publishedOn = formatDate(published);
+const updatedOn = updated && formatDate(updated) !== publishedOn ? formatDate(updated) : null;
+
+/** 分类与标签都落到归档页的筛选上，站内只有这一处全量列表 */
+const archiveUrl = (key: 'category' | 'tag', value: string) =>
+  `/navigation/archive/?${key}=${encodeURIComponent(value)}`;
+---
+
+<header class="text-center">
+  <h1 class="post-title">{title}</h1>
+
+  {description && <p class="post-description">{description}</p>}
+
+  <div class="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-medium text-muted-foreground">
+    <span class="inline-flex items-center gap-1.5">
+      <Icon name="calendar-edit" size={15} class="text-primary" />
+      发布于 {publishedOn}
+    </span>
+
+    {
+      updatedOn && (
+        <span class="inline-flex items-center gap-1.5">
+          <Icon name="arrow-rotate-left" size={14} class="text-primary" />
+          更新于 {updatedOn}
+        </span>
+      )
+    }
+
+    <span class="inline-flex items-center gap-1.5">
+      <Icon name="file-lines" size={14} class="text-primary" />
+      {words} 字 · 约 {minutes} 分钟
+    </span>
+
+    {
+      category && (
+        <a
+          class="inline-flex items-center gap-1.5 text-primary-ink transition-colors duration-200 hover:text-primary"
+          href={archiveUrl('category', category)}
+        >
+          <Icon name="folder-open" size={14} />
+          {category}
+        </a>
+      )
+    }
+  </div>
+
+  {
+    tags.length > 0 && (
+      <ul class="mt-3.5 flex flex-wrap items-center justify-center gap-1.5">
+        {tags.map((tag) => (
+          <li>
+            <Tag label={tag} href={archiveUrl('tag', tag)} />
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</header>
+
+<style>
+  .post-title {
+    font-size: clamp(1.75rem, 4vw, 2.25rem);
+    font-weight: 700;
+    line-height: 1.32;
+    text-wrap: balance;
+  }
+
+  .post-description {
+    max-width: 40rem;
+    margin: 0.75rem auto 0;
+    color: var(--content-meta);
+    font-size: 1rem;
+    line-height: 1.7;
+    text-wrap: pretty;
+  }
+</style>

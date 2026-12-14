@@ -1,0 +1,82 @@
+---
+/**
+ * 文章页：一张正文卡 + 左列目录，没有别的卡片。
+ *
+ * 取数与编排在这里，版式零件都在 components 下：
+ *   PostHeader 标题 / 元信息 / 标签 · PostBody 正文版式 · PostPager 上下篇 · DirectoryCard 目录 ·
+ *   PostTagNavigationBar 右列竖版标签栏。
+ * 左右两列各一张卡：目录在左、页面标签在右；中间卡片铺满、正文收在 --reading-width 一行。
+ */
+import { render } from 'astro:content';
+import Anchor from '@/components/Anchor.astro';
+import Container from '@/components/Container.astro';
+import CoverImage from '@/components-pro/CoverImage.astro';
+import ThreeColLayout from '@/layouts/ThreeColLayout.astro';
+import { getSortedPosts, type Post } from '@/lib/posts';
+import { readingStats } from '@/lib/reading-time';
+import DirectoryCard from './components/DirectoryCard.astro';
+import PostBody from './components/PostBody.astro';
+import PostHeader from './components/PostHeader.astro';
+import PostPager from './components/PostPager.astro';
+import PostTagNavigationBar from './components/PostTagNavigationBar.astro';
+
+interface Props {
+  entry: Post;
+}
+
+const { entry } = Astro.props;
+const { Content, headings } = await render(entry);
+
+const { title, description, published, updated, category, tags, image } = entry.data;
+const { words, minutes } = readingStats(entry.body);
+
+/* 相邻两篇按发布时间算：置顶只改列表顺序，不该把阅读顺序也带偏 */
+const timeline = (await getSortedPosts())
+  .slice()
+  .sort((a, b) => a.data.published.valueOf() - b.data.published.valueOf());
+const position = timeline.findIndex((post) => post.id === entry.id);
+const older = position > 0 ? timeline[position - 1] : undefined;
+const newer = position >= 0 && position < timeline.length - 1 ? timeline[position + 1] : undefined;
+---
+
+<ThreeColLayout title={title} description={description || title} cards={[]}>
+  {/* 左列只要目录：cards=[] 已经把全局卡片关掉，两列都由页面自己给 */}
+  <Fragment slot="left">
+    <Anchor>
+      <DirectoryCard headings={headings} />
+    </Anchor>
+  </Fragment>
+
+  <Fragment slot="aside">
+    <PostTagNavigationBar />
+  </Fragment>
+
+  {/* 卡片铺满主列、字收在阅读宽度里 —— 和「关于我」同一套做法：
+      列宽跟着实际列数走（右侧没卡就整列变宽），可读性交给里面的这一层 */}
+  <Container as="article" class="px-5 py-7 md:px-9 md:py-9">
+    <div class="mx-auto w-full max-w-(--reading-width)">
+      <PostHeader
+        title={title}
+        description={description}
+        published={published}
+        updated={updated}
+        category={category}
+        tags={tags}
+        words={words}
+        minutes={minutes}
+      />
+
+      <div class="my-7 border-t border-dashed border-border" />
+
+      {image && <CoverImage src={image} title={title} class="mb-8 aspect-[2/1] rounded-xl" />}
+
+      <PostBody>
+        <Content />
+      </PostBody>
+    </div>
+  </Container>
+
+  <div class="mx-auto w-full max-w-(--reading-width)">
+    <PostPager older={older} newer={newer} />
+  </div>
+</ThreeColLayout>

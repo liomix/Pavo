@@ -6,7 +6,7 @@
  * 那张卡属于本地状态，不进这里；两者差一票是正常的，不会互相同步。
  */
 import { getCollection } from 'astro:content';
-import CardHeader from '@/components-pro/side-card/_share/CardHeader.astro';
+import CardHeader from '@/components-pro/CardHeader.astro';
 import StatTile from '@/components-pro/side-card/_share/StatTile.astro';
 
 const entries = await getCollection('dynamic');

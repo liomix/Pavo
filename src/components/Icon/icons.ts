@@ -56,6 +56,7 @@ export const iconNames = [
   'ellipsis',
   'eye',
   'house',
+  'list',
   'list-music',
   'megaphone',
   'mouse-pointer',
