@@ -15,7 +15,7 @@ export const postConfig = {
     enable: true,
 
     /** 收款码（相对 public 目录）；留空则不渲染打赏按钮 */
-    qrCode: '/sponsor/wechat-tip.png',
+    qrCode: '/images/sponsor/wechat.jpg',
 
     /** 二维码下方的方式名 */
     qrLabel: '微信',

@@ -7,9 +7,9 @@
  * 「样式改了、JS 还在拼旧标签」。
  *
  * 填充逻辑在 `../lib/render.ts`：克隆、填字段、按条件开关引用块 / 图集 / 待审核。
- * 样式走 `../comment-list.css`（JS 生成的节点拿不到 Astro 的 scope 属性）。
+ * 样式走 `../style/comment-list.css`（JS 生成的节点拿不到 Astro 的 scope 属性）。
  */
-import '../comment-list.css';
+import '../style/comment-list.css';
 ---
 
 <template data-comment-row>

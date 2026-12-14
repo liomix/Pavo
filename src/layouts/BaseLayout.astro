@@ -1,16 +1,16 @@
 ---
 import Font from '@/components/Font.astro';
 import ScrollBar from '@/components/ScrollBar.astro';
-import CommentExhaled from '@/components-pro/floating/CommentExhaled.astro';
+import CommentExhaledButton from '@/components-pro/floating-button/CommentExhaledButton.astro';
 import Tooltip from '@/components/Tooltip.astro';
 import NaiwaCursor from '@/components-pro/custom/cursor/NaiwaCursor.astro';
-import BackToTop from '@/components-pro/floating/BackToTop.astro';
-import FloatingBar from '@/components-pro/floating/FloatingBar.astro';
-import ImmersiveExhale from '@/components-pro/floating/ImmersiveExhale.astro';
-import ImmersiveTocExhale from '@/components-pro/floating/ImmersiveTocExhale.astro';
+import BackToTopButton from '@/components-pro/floating-button/BackToTopButton.astro';
+import FloatingButtonBar from '@/components-pro/floating-button/FloatingButtonBar.astro';
+import ImmersiveButton from '@/components-pro/floating-button/ImmersiveButton.astro';
+import ImmersiveTocButton from '@/components-pro/floating-button/ImmersiveTocButton.astro';
 import MiniPlayer from '@/components-pro/music/MiniPlayer.astro';
 import RightClickMenu from '@/components-pro/RightClickMenu.astro';
-import Search from '@/components-pro/search/Search.astro';
+import Search from '@/components-pro/search/SearchPop.astro';
 import SettingsPop from '@/components-pro/settings/SettingsPop.astro';
 import ThemePop from '@/components-pro/settings/theme/ThemePop.astro';
 import '@/design-system/app.css';
@@ -113,12 +113,12 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
     <NaiwaCursor />
 
     {/* 右下角悬浮栏：位置与堆叠归容器，按钮自己长什么样归按钮 */}
-    <FloatingBar>
-      <CommentExhaled />
-      <ImmersiveExhale />
-      <ImmersiveTocExhale />
-      <BackToTop />
-    </FloatingBar>
+    <FloatingButtonBar>
+      <CommentExhaledButton />
+      <ImmersiveButton />
+      <ImmersiveTocButton />
+      <BackToTopButton />
+    </FloatingButtonBar>
 
     {/* 全站浮层：右键菜单 · 搜索 · 设置菜单 · 主题设置（含「其他」里的光标设置） */}
     <RightClickMenu />

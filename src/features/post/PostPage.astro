@@ -16,14 +16,14 @@ import ThreeColLayout from '@/layouts/ThreeColLayout.astro';
 import { getSortedPosts, type Post } from '@/lib/posts';
 import { readingStats } from '@/lib/reading-time';
 import '@/features/post/styles/immersive.css';
-import DirectoryCard from './components/DirectoryCard.astro';
-import PostBody from './components/PostBody.astro';
-import PostCommentPop from './components/PostCommentPop.astro';
-import PostFooter from './components/PostFooter.astro';
-import PostHeader from './components/PostHeader.astro';
-import PostPager from './components/PostPager.astro';
-import PostSeries from './components/PostSeries.astro';
-import PostTagNavigationBar from './components/PostTagNavigationBar.astro';
+import DirectoryCard from './shared/DirectoryCard.astro';
+import PostBody from './shared/PostBody.astro';
+import PostCommentPop from './shared/PostCommentPop.astro';
+import PostFooter from './shared/PostFooter.astro';
+import PostHeader from './shared/PostHeader.astro';
+import PostPager from './shared/PostPager.astro';
+import PostSeries from './shared/PostSeries.astro';
+import PostTagNavigationBar from './shared/PostTagNavigationBar.astro';
 
 interface Props {
   entry: Post;

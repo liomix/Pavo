@@ -87,10 +87,10 @@ export const iconNames = [
 /** src/assets/icons/ 下的自备 SVG：文件名即图标名，astro-icon 按目录整体扫入
  *  （immersive_* 两个是参考站的 Material Symbols 原图，Apache-2.0，自己托管不引整包） */
 export const customIcons = [
-  'deepseek',
-  'calendar-edit',
-  'immersive_enter',
-  'immersive_exit',
+  'site-deepseek',
+  'site-calendar-edit',
+  'post-immersive-enter',
+  'post-immersive-exit',
 ] as const;
 
 /** Font Awesome 图标：key 即 <Icon name> 可用的名字 */

@@ -3,8 +3,8 @@ import { siteConfig } from '@/config/site';
 import { getSortedPosts } from '@/lib/posts';
 import { readingStats } from '@/lib/reading-time';
 import CardHeader from '@/components-pro/CardHeader.astro';
-import Heatmap from './_share/Heatmap.astro';
-import StatTile from './_share/StatTile.astro';
+import Heatmap from './shared/Heatmap.astro';
+import StatTile from './shared/StatTile.astro';
 
 const posts = await getSortedPosts();
 
