@@ -18,7 +18,8 @@ interface Props {
   sticky?: boolean;
   /**
    * 竖排：放进侧栏当一张卡用（文章页右列）。
-   * 竖排时不自己画卡片底 —— 底色与圆角交给外层的 Container，也不做拖拽排序（纵向手势留给滚动）。
+   * 竖排时不自己画卡片底 —— 底色与圆角交给外层的 Container；
+   * 排序照样能拖，只是主轴换成纵向（竖着划是排序，横着划才让步给滚动）。
    */
   orientation?: 'horizontal' | 'vertical';
 }
@@ -46,13 +47,14 @@ const vertical = orientation === 'vertical';
     <span class="tab-divider" aria-hidden="true"></span>
 
     <div class="tab-scroll">
-      <!-- 标签由脚本按访问历史渲染；整条轨道都能拖动排序，所以光标在容器上标一次 -->
+      <!-- 标签由脚本按访问历史渲染；整条轨道都能拖动排序（横排沿 x、竖排沿 y），
+           所以光标在容器上标一次 -->
       <div class="tab-strip" data-tab-strip data-cursor-face="drag"></div>
     </div>
   </nav>
 </div>
 
-<div class="tab-menu" data-tab-menu hidden></div>
+<div class="tab-menu" data-tab-menu role="menu" aria-label="标签操作" hidden></div>
 
 <template data-tab-template>
   <TabNavigationItem />
@@ -141,8 +143,9 @@ const vertical = orientation === 'vertical';
     flex-direction: column;
     align-items: stretch;
     gap: 0.375rem;
-    /* 纵向手势归浏览器滚动；拖拽排序在竖排时不注册 */
-    touch-action: auto;
+    /* 纵向滑动仍归浏览器滚动（轨道触屏可滚）；
+       鼠标没有滚动手势，纵向拖拽照常走排序 */
+    touch-action: pan-y;
   }
 
   /* 标签节点由脚本克隆，拿不到这一层的 scope，只能 :global；
