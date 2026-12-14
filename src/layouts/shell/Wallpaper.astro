@@ -5,8 +5,9 @@ import wallpaperImage from '@/assets/wallpaper/website-bg.png';
 
 <!-- 全屏壁纸：压在所有内容下面，固定不动。
      模糊量只由外观设置的「背景透明度」给（--wallpaper-blur-max），不跟滚动走 ——
-     按滚动进度加深模糊时，滚动条一动背景的透亮程度就变，读起来像整页在呼吸。 -->
-<div class="wallpaper" aria-hidden="true">
+     按滚动进度加深模糊时，滚动条一动背景的透亮程度就变，读起来像整页在呼吸。
+     沉浸式阅读时它自己让位（data-immersive="hide"）：阅读面换成不透明的页面底色。 -->
+<div class="wallpaper" data-immersive="hide" aria-hidden="true">
   <Picture
     src={wallpaperImage}
     formats={['avif', 'webp']}

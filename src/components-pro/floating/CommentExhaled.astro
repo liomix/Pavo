@@ -2,8 +2,8 @@
 /**
  * 评论悬浮按钮：右下角那枚会动的气泡，只在文章页出现。
  *
- * 「只在文章页」不用页面传参判断：文章页会渲染 `[data-comment-pop]`（评论弹窗），
- * 这里用 `body:has()` 认它 —— 没有弹窗的页面整颗按钮不显示，也不会闪一下再消失。
+ * 「只在文章页」认的是 `<html data-page="post">`（PostPage 给布局的页面身份），
+ * 不是靠某个弹窗在不在 DOM 里 —— 页面身份是上层明确说的，不借别人的痕迹。
  *
  * 素材是纯白气泡，`monochrome` 让图形跟随 currentColor，再由 `color: var(--primary)`
  * 交给主题色；播放是常驻循环。
@@ -19,6 +19,7 @@ import LottieIcon from '@/components/LottieIcon.astro';
   data-comment-exhaled
   data-popup-open="post-comment"
   data-popup-side="left"
+  data-immersive="hide"
   type="button"
   aria-label="评论"
   aria-haspopup="dialog"
@@ -85,8 +86,8 @@ import LottieIcon from '@/components/LottieIcon.astro';
       scale 0.18s var(--ease-standard);
   }
 
-  /* 文章页才有评论弹窗；别的页面这颗按钮根本不该占位 */
-  :global(body:has([data-comment-pop])) .comment-exhaled {
+  /* 文章页才有这颗；别的页面它根本不该占位 */
+  :global(html[data-page='post']) .comment-exhaled {
     display: grid;
   }
 

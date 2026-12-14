@@ -1,0 +1,126 @@
+---
+/**
+ * 沉浸式阅读按钮：右下角悬浮栏里的第二颗，只在文章页出现，排在评论按钮下面。
+ *
+ * 「只在文章页」认 `<html data-page="post">`（PostPage 给布局的页面身份）。
+ *
+ * 两个形态的图标照参考站：进 = 摊开的书（auto-stories），出 = 出门箭头（logout）。
+ * 原图收在 `src/assets/icons/immersive_*`，只带这两枚，不引整包 Material Symbols。
+ *
+ * 这颗按钮只做一件事：把点击交给 `lib/immersive`，再从同一个地方读回状态 ——
+ * 排版、抽屉、哪些外壳让位全在根属性上，按钮一概不管。
+ * 状态由 `immersive:change` 事件回传，所以 Esc 退出时它也会自己翻回来。
+ */
+import Icon from '@/components/Icon/Icon.astro';
+---
+
+<button
+  class="immersive-exhale"
+  data-immersive-exhale
+  type="button"
+  aria-pressed="false"
+  aria-label="沉浸式阅读"
+  data-tip="沉浸式阅读"
+>
+  <span class="immersive-face" data-face="enter"><Icon name="immersive_enter" size={20} /></span>
+  <span class="immersive-face" data-face="exit"><Icon name="immersive_exit" size={20} /></span>
+</button>
+
+<script>
+  import { bindImmersive, isImmersive, toggleImmersive, IMMERSIVE_CHANGE } from '@/lib/immersive';
+
+  const button = document.querySelector<HTMLButtonElement>('[data-immersive-exhale]');
+
+  if (button) {
+    bindImmersive();
+
+    /** 按钮只是状态的镜子：按下态、读屏名、提示文案一处算，别各记一份 */
+    const sync = () => {
+      const on = isImmersive();
+      const label = on ? '退出沉浸' : '沉浸式阅读';
+      button.setAttribute('aria-pressed', String(on));
+      button.setAttribute('aria-label', label);
+      button.dataset.tip = label;
+    };
+
+    sync();
+    document.addEventListener(IMMERSIVE_CHANGE, sync);
+    button.addEventListener('click', () => toggleImmersive());
+  }
+</script>
+
+<style>
+  /* 壳和评论那颗、回到顶部同一套：3rem 圆、卡片底 + 毛玻璃、主题色图标 */
+  .immersive-exhale {
+    display: none;
+    width: 3rem;
+    height: 3rem;
+    place-items: center;
+    border-radius: var(--radius-full);
+    border: 1px solid color-mix(in oklab, var(--btn-content) 8%, transparent);
+    background: color-mix(in oklab, var(--card-bg) 82%, transparent);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    box-shadow: var(--shadow-glass-inset);
+    color: var(--primary);
+    cursor: pointer;
+    transition:
+      background-color 0.18s var(--ease-standard),
+      scale 0.18s var(--ease-standard);
+  }
+
+  /* 文章页才有这颗；别的页面它根本不该占位 */
+  :global(html[data-page='post']) .immersive-exhale {
+    display: grid;
+  }
+
+  /* 两个形态叠在同一格里，换的是谁在场 —— 和回到顶部那颗同一套写法 */
+  .immersive-face {
+    grid-area: 1 / 1;
+    display: grid;
+    place-items: center;
+    transition:
+      opacity 0.18s var(--ease-standard),
+      transform 0.18s var(--ease-standard);
+  }
+
+  .immersive-face[data-face='exit'] {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+
+  .immersive-exhale[aria-pressed='true'] .immersive-face[data-face='enter'] {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+
+  .immersive-exhale[aria-pressed='true'] .immersive-face[data-face='exit'] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .immersive-exhale:hover {
+    background: var(--btn-card-bg-hover);
+  }
+
+  .immersive-exhale:active {
+    scale: 0.94;
+  }
+
+  .immersive-exhale:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  /* 按下态沿用主题色按钮的口径：淡主色底 + 描边，一眼看出现在是沉浸态 */
+  .immersive-exhale[aria-pressed='true'] {
+    background: color-mix(in oklab, var(--primary) 14%, transparent);
+    border-color: color-mix(in oklab, var(--primary) 30%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .immersive-exhale,
+    .immersive-face {
+      transition: none;
+    }
+  }
+</style>

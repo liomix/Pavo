@@ -119,6 +119,10 @@ function initTabBar(bar: HTMLElement): void {
     const tab = tabs.find((item) => item.key === currentKey);
     if (!tab) return;
 
+    /* 沉浸态会先把页面带回顶部，这一趟的滚动不能算「读到哪儿」——
+       记下去等于把标签的阅读位置清零，退出沉浸再点回来就落在开头 */
+    if (document.documentElement.hasAttribute('data-immersive')) return;
+
     const top = Math.round(window.scrollY);
     if (tab.scroll === top) return;
     tab.scroll = top;

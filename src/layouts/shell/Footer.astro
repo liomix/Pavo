@@ -7,7 +7,8 @@ const { siteName } = Astro.props;
 const year = new Date().getFullYear();
 ---
 
-<footer class="mx-auto w-full max-w-(--page-width) px-4 py-8">
+<!-- 页脚是全站外壳，沉浸式阅读时自己让位（模式不点名，见 features/post/styles/immersive.css） -->
+<footer class="mx-auto w-full max-w-(--page-width) px-4 py-8" data-immersive="hide">
   <div class="flex flex-col items-center gap-1 text-xs text-muted-foreground">
     <p>© {year} {siteName}</p>
     <p>Built with Astro</p>

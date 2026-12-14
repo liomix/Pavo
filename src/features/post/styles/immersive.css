@@ -1,0 +1,163 @@
+/**
+ * 沉浸式阅读：外观与参考站一致（全屏去壳 · 46rem 正文卡居中 · 左侧整高目录抽屉），
+ * 但实现只认状态属性与令牌 —— 没有一条 `!important`，也不点名任何组件。
+ *
+ * 两个位分开：
+ *   html[data-immersive]      在不在沉浸态
+ *   html[data-immersive-toc]  目录抽屉是否展开（收目录不退出沉浸）
+ * 都由 lib/immersive 写。本文件只在文章页 import，别的页面连规则都不下载。
+ */
+
+html[data-immersive] {
+  /* 导航收起：所有读 --navbar-offset 的地方（Anchor、scroll-margin-top）自己跟上 */
+  --navbar-offset: 0px;
+  /* 卡片回到不透明：壁纸都退了，再透出来就是脏 */
+  --card-bg-transparent: var(--card-bg);
+  /* 卡内留白收一档：46rem 的卡片里正文 43rem，和参考站的比例一致 */
+  --post-gutter: 1.5rem;
+
+  background-color: var(--page-bg);
+}
+
+/* 外壳自己认领：导航 / 壁纸 / 页脚 / 评论钮在组件里挂 data-immersive="hide"，
+   模式不必认识它们，以后加外壳也不用改这里 */
+html[data-immersive] [data-immersive='hide'] {
+  display: none;
+}
+
+/* ── 正文：单列铺开，抽屉展开时整列右移让位 ─────────────── */
+html[data-immersive] .content-grid {
+  width: 100%;
+  max-width: none;
+  /* 目录已经离开文档流、右列也收掉，剩下的只有主列 */
+  grid-template-columns: minmax(0, 1fr);
+  /* 导航没了，留白从「让开导航」的 6rem 收到 1rem（与参考站同值） */
+  padding-top: 1rem;
+  padding-left: 0;
+  transition: padding-left 0.25s var(--ease-standard);
+}
+
+html[data-immersive][data-immersive-toc] .content-grid {
+  padding-left: calc(var(--immersive-toc-width) + 1rem);
+}
+
+/* 正文卡按 46rem 收口，居中于「让位之后」剩下的那一片 */
+html[data-immersive] .post-frame {
+  max-width: var(--immersive-reading-width);
+}
+
+/* 文章页右列是竖版标签栏：沉浸态只留目录，那一轨连列一起收 */
+html[data-immersive] .content-grid aside[data-side='right'] {
+  display: none;
+}
+
+/* ── 目录：左列变成整高抽屉，从左边滑出来 ───────────────── */
+html[data-immersive] .content-grid aside[data-side='left'] {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  width: var(--immersive-toc-width);
+  padding: 0;
+  border-right: 1px solid var(--line-divider);
+  background: var(--card-bg);
+  /* 关闭时整块滑出视口；visibility 一起过渡，滑出去的那截不接收指针 */
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition:
+    transform 0.25s var(--ease-standard),
+    visibility 0.25s var(--ease-standard);
+}
+
+html[data-immersive][data-immersive-toc] .content-grid aside[data-side='left'] {
+  transform: none;
+  visibility: visible;
+}
+
+/* 抽屉自己定位了，里面的卡片不再吸顶，改为撑满整高 */
+html[data-immersive] .content-grid aside[data-side='left'] .anchor {
+  position: static;
+  height: 100%;
+}
+
+/* 抽屉里那张卡就是抽屉本体：去掉卡片材质，只留抬头与可滚的目录树 */
+html[data-immersive] .post-toc {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  /* 抽屉自己是不透明的，卡片这层毛玻璃在这里既看不见也白花合成 */
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+html[data-immersive] .post-toc header {
+  margin: 0;
+  padding: 0.9rem 1rem 0.6rem;
+  border-bottom: 1px solid var(--line-divider);
+}
+
+html[data-immersive] .post-toc header h2 {
+  color: var(--content-meta);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* 抽屉抬头只留「目录」两个字 + ×，图标在这里是噪音 */
+html[data-immersive] .post-toc header h2 svg {
+  display: none;
+}
+
+/* CardHeader 的内容槽：目录树要吃掉剩余高度，才在抽屉里自己滚 */
+html[data-immersive] .post-toc > div {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+html[data-immersive] .post-toc .toc {
+  max-height: none;
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 1rem;
+}
+
+/* 抬头那颗 × 只在沉浸态出现 —— 它和悬浮那颗目录按钮是同一个动作 */
+.post-toc-close {
+  display: none;
+}
+
+html[data-immersive] .post-toc-close {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border-radius: 0.4rem;
+  color: var(--content-meta);
+  cursor: pointer;
+  transition:
+    background-color 0.14s var(--ease-standard),
+    color 0.14s var(--ease-standard);
+}
+
+html[data-immersive] .post-toc-close:hover {
+  background: var(--btn-card-bg-hover);
+  color: var(--primary);
+}
+
+html[data-immersive] .post-toc-close:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-immersive] .content-grid,
+  html[data-immersive] .content-grid aside[data-side='left'],
+  html[data-immersive] .post-toc-close {
+    transition: none;
+  }
+}

@@ -21,6 +21,8 @@ const items = buildToc(headings);
 ---
 
 <CardHeader title="目录" icon="list" class={className}>
+  {/* 沉浸态里抽屉抬头需要一颗 ×，槽位跟着 CardHeader 走 */}
+  <slot name="action" slot="action" />
   {
     items.length > 0 ? (
       <nav class="toc scrollbar-visible" aria-label="文章目录" data-toc>

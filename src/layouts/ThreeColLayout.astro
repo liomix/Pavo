@@ -33,9 +33,18 @@ interface Props {
   hideNavbar?: boolean;
   /** 显示页面滚动条；只有文章页开（最高指示：其余页面与组件默认隐藏） */
   scrollbars?: boolean;
+  /** 页面身份（目前只有 post），落到 <html data-page> 供首帧脚本与文章页专属功能认 */
+  page?: 'post';
 }
 
-const { title, description, cards: picked, hideNavbar = false, scrollbars = false } = Astro.props;
+const {
+  title,
+  description,
+  cards: picked,
+  hideNavbar = false,
+  scrollbars = false,
+  page,
+} = Astro.props;
 
 /* 有 hero 的页面（目前只有首页）：导航栏在顶部透明，内容从首屏底边开始 */
 const hasHero = Astro.slots.has('hero');
@@ -69,7 +78,7 @@ const columns = [
   .join(' ');
 ---
 
-<BaseLayout title={title} description={description} scrollbars={scrollbars}>
+<BaseLayout title={title} description={description} scrollbars={scrollbars} page={page}>
   <Wallpaper />
 
   <NavigationBar siteName={siteConfig.title} links={navLinks} overlay={hasHero} hideOnScroll={hideNavbar} />

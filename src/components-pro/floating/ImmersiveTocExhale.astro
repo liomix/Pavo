@@ -1,0 +1,114 @@
+---
+/**
+ * 目录抽屉的开关：只在沉浸态出现的悬浮钮，位置在沉浸按钮下面。
+ *
+ * 按参考站的形态：抽屉开着一颗「关」的叉、关着时是列表图标，
+ * 和抽屉抬头那颗 × 是同一个动作（都挂 `data-immersive-toc-toggle`，由 lib/immersive 委托）。
+ *
+ * 宽度就是一颗按钮，不占位时 `display: none`，右下那一列不会因为它多出空隙。
+ */
+import Icon from '@/components/Icon/Icon.astro';
+---
+
+<button
+  class="toc-exhale"
+  data-immersive-toc-toggle
+  type="button"
+  aria-pressed="false"
+  aria-label="目录"
+  data-tip="目录"
+>
+  <span class="toc-face" data-face="closed"><Icon name="list" size={19} /></span>
+  <span class="toc-face" data-face="open"><Icon name="x" size={19} /></span>
+</button>
+
+<script>
+  import { bindImmersive, isTocOpen, IMMERSIVE_CHANGE } from '@/lib/immersive';
+
+  const button = document.querySelector<HTMLButtonElement>('[data-immersive-toc-toggle].toc-exhale');
+
+  if (button) {
+    bindImmersive();
+
+    /** 抽屉开着就显示「收起」，关着就是「打开目录」 */
+    const sync = () => {
+      const open = isTocOpen();
+      const label = open ? '收起目录' : '目录';
+      button.setAttribute('aria-pressed', String(open));
+      button.setAttribute('aria-label', label);
+      button.dataset.tip = label;
+    };
+
+    sync();
+    document.addEventListener(IMMERSIVE_CHANGE, sync);
+  }
+</script>
+
+<style>
+  /* 与右下角其它几颗同一套壳 */
+  .toc-exhale {
+    display: none;
+    width: 3rem;
+    height: 3rem;
+    place-items: center;
+    border-radius: var(--radius-full);
+    border: 1px solid color-mix(in oklab, var(--btn-content) 8%, transparent);
+    background: color-mix(in oklab, var(--card-bg) 82%, transparent);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    box-shadow: var(--shadow-glass-inset);
+    color: var(--primary);
+    cursor: pointer;
+    transition:
+      background-color 0.18s var(--ease-standard),
+      scale 0.18s var(--ease-standard);
+  }
+
+  /* 只有沉浸态才存在这颗：抽屉收起时它就是唯一的入口 */
+  :global(html[data-immersive]) .toc-exhale {
+    display: grid;
+  }
+
+  .toc-face {
+    grid-area: 1 / 1;
+    display: grid;
+    place-items: center;
+    transition:
+      opacity 0.18s var(--ease-standard),
+      transform 0.18s var(--ease-standard);
+  }
+
+  .toc-face[data-face='open'] {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+
+  .toc-exhale[aria-pressed='true'] .toc-face[data-face='closed'] {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+
+  .toc-exhale[aria-pressed='true'] .toc-face[data-face='open'] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .toc-exhale:hover {
+    background: var(--btn-card-bg-hover);
+  }
+
+  .toc-exhale:active {
+    scale: 0.94;
+  }
+
+  .toc-exhale:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toc-exhale,
+    .toc-face {
+      transition: none;
+    }
+  }
+</style>

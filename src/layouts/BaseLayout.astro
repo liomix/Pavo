@@ -6,6 +6,8 @@ import Tooltip from '@/components/Tooltip.astro';
 import NaiwaCursor from '@/components-pro/custom/cursor/NaiwaCursor.astro';
 import BackToTop from '@/components-pro/floating/BackToTop.astro';
 import FloatingBar from '@/components-pro/floating/FloatingBar.astro';
+import ImmersiveExhale from '@/components-pro/floating/ImmersiveExhale.astro';
+import ImmersiveTocExhale from '@/components-pro/floating/ImmersiveTocExhale.astro';
 import MiniPlayer from '@/components-pro/music/MiniPlayer.astro';
 import RightClickMenu from '@/components-pro/RightClickMenu.astro';
 import Search from '@/components-pro/search/Search.astro';
@@ -20,14 +22,16 @@ interface Props {
   description?: string;
   /** 显示页面滚动条（只有阅读页用：长文需要一个位置指示，其余页面按最高指示全隐藏） */
   scrollbars?: boolean;
+  /** 页面身份（目前只有 post）：给首帧脚本与「文章页专属」的东西用 */
+  page?: 'post';
 }
 
-const { title, description, scrollbars = false } = Astro.props;
+const { title, description, scrollbars = false, page } = Astro.props;
 const meta = buildMeta({ title, description, path: Astro.url.pathname });
 ---
 
 <!doctype html>
-<html lang="zh-CN" data-scrollbar={scrollbars ? 'shown' : undefined}>
+<html lang="zh-CN" data-scrollbar={scrollbars ? 'shown' : undefined} data-page={page}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -80,6 +84,23 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
       }
     </script>
 
+    {/* 沉浸态也要在首帧之前套上（和主题同一个理由）：否则文章会先正常铺一遍再塌成单栏。
+        目录随沉浸态一起展开（类 PDF），不然首帧会先闪一个没有抽屉的版。
+        属性与存储键和 lib/immersive 一一对应。 */}
+    <script is:inline>
+      try {
+        const root = document.documentElement;
+        if (root.dataset.page === 'post' && localStorage.getItem('pavo:immersive') === '1') {
+          if (matchMedia('(min-width: 80rem)').matches) {
+            root.setAttribute('data-immersive', '');
+            root.setAttribute('data-immersive-toc', '');
+          }
+        }
+      } catch {
+        /* 存储不可用就当没开过 */
+      }
+    </script>
+
     <script type="application/ld+json" set:html={JSON.stringify(websiteSchema())} />
   </head>
   <body class="flex min-h-screen flex-col bg-background text-foreground">
@@ -94,6 +115,8 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
     {/* 右下角悬浮栏：位置与堆叠归容器，按钮自己长什么样归按钮 */}
     <FloatingBar>
       <CommentExhaled />
+      <ImmersiveExhale />
+      <ImmersiveTocExhale />
       <BackToTop />
     </FloatingBar>
 

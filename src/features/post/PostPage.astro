@@ -10,10 +10,12 @@
 import { render } from 'astro:content';
 import Anchor from '@/components/Anchor.astro';
 import Container from '@/components/Container.astro';
+import Icon from '@/components/Icon/Icon.astro';
 import CoverImage from '@/components-pro/CoverImage.astro';
 import ThreeColLayout from '@/layouts/ThreeColLayout.astro';
 import { getSortedPosts, type Post } from '@/lib/posts';
 import { readingStats } from '@/lib/reading-time';
+import '@/features/post/styles/immersive.css';
 import DirectoryCard from './components/DirectoryCard.astro';
 import PostBody from './components/PostBody.astro';
 import PostCommentPop from './components/PostCommentPop.astro';
@@ -46,11 +48,23 @@ const seriesPosts = series
   : [];
 ---
 
-<ThreeColLayout title={title} description={description || title} cards={[]} scrollbars>
-  {/* 两列各一张卡，吸顶统一由页面用 Anchor 决定，卡片自己不管定位 */}
+<ThreeColLayout title={title} description={description || title} cards={[]} scrollbars page="post">
+  {/* 两列各一张卡，吸顶统一由页面用 Anchor 决定，卡片自己不管定位。
+      沉浸态里左列会变成整高抽屉 —— class 是抽屉认出这张卡的把手 */}
   <Fragment slot="left">
     <Anchor>
-      <DirectoryCard headings={headings} />
+      <DirectoryCard headings={headings} class="post-toc">
+        <button
+          slot="action"
+          type="button"
+          class="post-toc-close"
+          data-immersive-toc-toggle
+          aria-label="收起目录"
+          data-tip="收起目录"
+        >
+          <Icon name="x" size={15} />
+        </button>
+      </DirectoryCard>
     </Anchor>
   </Fragment>
 
