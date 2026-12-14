@@ -30,6 +30,7 @@ const { thread, count = 0, variant = 'ghost', class: className } = Astro.props;
   variant={variant}
   class:list={['comment-button', className]}
   data-comment-open
+  data-popup-open="post-comment"
   data-comment-thread={thread}
   data-comment-base={count}
   aria-expanded="false"

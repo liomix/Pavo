@@ -43,12 +43,6 @@ import SearchSuggestion from './SearchSuggestion.astro';
 </script>
 
 <style>
-  /* 弹窗期间锁页面滚动；padding 补上消失的滚动条，内容不会横向跳 */
-  :global(html.is-search-open) {
-    overflow: hidden;
-    padding-right: var(--search-gutter, 0px);
-  }
-
   /* 胶囊输入行：主题色描边，聚焦时换成实色 + 一圈淡光 */
   .search-input-row {
     display: flex;
@@ -96,7 +90,8 @@ import SearchSuggestion from './SearchSuggestion.astro';
     opacity: 0.85;
   }
 
-  /* 结果区自己滚，弹窗整体不超出视口；滚动条 UI 一律隐藏 */
+  /* 结果区自己滚，弹窗整体不超出视口；滚动条 UI 一律隐藏。
+     滚到头也不再把手势传给身后的页面（Popup 那层也有兜底） */
   .search-results {
     display: flex;
     flex: 1 1 auto;
@@ -106,6 +101,7 @@ import SearchSuggestion from './SearchSuggestion.astro';
     margin: 0;
     padding: 0 0 0.15rem;
     overflow-y: auto;
+    overscroll-behavior: contain;
     list-style: none;
     scrollbar-width: none;
   }

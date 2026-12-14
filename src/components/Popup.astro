@@ -144,8 +144,14 @@ const {
     margin: 0;
   }
 
-  /* 遮罩只压暗、不加模糊 —— 面板自己做真毛玻璃，背景得留着细节 */
+  /* 遮罩只压暗、不加模糊 —— 面板自己做真毛玻璃，背景得留着细节。
+     滚动锁也归这一层：不去改 html 的 overflow（那会把页面滚动条摘掉、还会
+     重置滚动位置、拆掉 sticky），而是让遮罩和面板各自接住滚动手势。
+     遮罩默认 overflow: visible，不是滚动容器，overscroll-behavior 会被忽略，
+     所以必须显式给 overflow: hidden（Chrome 官方的模态对话框指引）。 */
   .popup::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
     background: rgb(0 0 0 / 0.34);
     animation: popup-backdrop-in 0.2s ease-out;
   }
@@ -175,6 +181,9 @@ const {
     gap: 0.8rem;
     padding: var(--popup-padding, 1rem 1.1rem 0.7rem);
     overflow: hidden;
+    /* 面板自己是个（不可滚的）滚动容器：滚动手势到这儿就停，
+       不会顺着往上把身后的页面带着滚 */
+    overscroll-behavior: contain;
     border: 1px solid color-mix(in oklab, var(--btn-content) 8%, transparent);
     border-radius: var(--radius-large);
     /* 参考站是 76% 白 / 82% 深灰：用卡片底 + 真模糊，两种主题自动对上 */

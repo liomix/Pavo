@@ -6,7 +6,8 @@
  *  - 取索引：构建期生成的 /search-index.json，第一次打开才拉
  *  - 检索：词表 + 打分交给 lib/search（纯函数），这里只管把结果画出来
  *  - 键盘：↑↓ 选择、↵ 打开、esc 关闭，外加 `/` 与 ⌘/Ctrl+K 唤起
- *  - 开合：动效归 lib/popup（从触发按钮长出来 / 缩回去），这里只负责滚动锁
+ *  - 开合：动效归 lib/popup（从触发按钮长出来 / 缩回去）；页面不会被带着滚，
+ *    靠的是 Popup 那层的 overscroll-behavior，这里不需要再锁一遍滚动
  */
 
 import { closePopup, openPopup } from '@/lib/popup';
@@ -151,37 +152,22 @@ function initSearch(refs: SearchRefs): void {
     rows[active]?.scrollIntoView({ block: 'nearest' });
   }
 
-  // ── 开合：动效归 lib/popup，这里只锁滚动 ───────────────
+  // ── 开合：动效归 lib/popup ──────────────────────────────
   function open(trigger: HTMLElement | null): void {
     openPopup('search', { anchor: trigger ?? navSearch });
   }
 
   dialog.addEventListener('popup:opened', () => {
-    lockScroll(true);
     render(input.value);
     input.focus({ preventScroll: true });
     void ensureIndex();
   });
 
-  /* 不管从哪条路关掉，收尾都在这里 */
-  dialog.addEventListener('close', () => {
-    lockScroll(false);
-  });
-
   /**
-   * 弹窗期间锁页面滚动。滚动条消失会让内容横向跳一下，
-   * 用它占的宽度补 padding；fixed 的导航不受 padding 影响。
+   * 弹窗期间页面不跟着滚，这件事在 Popup 那层用 overscroll-behavior 解决
+   * （遮罩 + 面板各自接住手势）。之前在这里给 html 挂 overflow: hidden，
+   * 会把页面滚动条摘掉 —— 文章页那条常驻滚动条一开一关就消失两次。
    */
-  function lockScroll(lock: boolean): void {
-    const root = document.documentElement;
-    if (lock) {
-      root.style.setProperty('--search-gutter', `${window.innerWidth - root.clientWidth}px`);
-      root.classList.add('is-search-open');
-    } else {
-      root.classList.remove('is-search-open');
-      root.style.removeProperty('--search-gutter');
-    }
-  }
 
   // ── 事件 ──────────────────────────────────────────────
   document.addEventListener('click', (event) => {

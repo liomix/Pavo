@@ -1,0 +1,136 @@
+---
+/**
+ * 评论悬浮按钮：右下角那枚会动的气泡，只在文章页出现。
+ *
+ * 「只在文章页」不用页面传参判断：文章页会渲染 `[data-comment-pop]`（评论弹窗），
+ * 这里用 `body:has()` 认它 —— 没有弹窗的页面整颗按钮不显示，也不会闪一下再消失。
+ *
+ * 素材是纯白气泡，`monochrome` 让图形跟随 currentColor，再由 `color: var(--primary)`
+ * 交给主题色；播放是常驻循环。
+ *
+ * 左上角徽章是该文章的评论数：0 不显示，超过 99 显示 99+。
+ * 数据从评论接口取一次，打开弹窗时再刷一次。
+ */
+import LottieIcon from '@/components/LottieIcon.astro';
+---
+
+<button
+  class="comment-exhaled"
+  data-comment-exhaled
+  data-popup-open="post-comment"
+  data-popup-side="left"
+  type="button"
+  aria-label="评论"
+  aria-haspopup="dialog"
+  data-tip="评论"
+>
+  <LottieIcon name="float_comment" class="comment-exhaled-icon" monochrome />
+  <span class="comment-badge" data-comment-badge hidden></span>
+</button>
+
+<script>
+  import { commentService } from '@/components-pro/comment/lib/api';
+
+  const button = document.querySelector<HTMLElement>('[data-comment-exhaled]');
+  const badge = button?.querySelector<HTMLElement>('[data-comment-badge]');
+  const pop = document.querySelector<HTMLElement>('[data-comment-pop]');
+  const thread = pop?.dataset.thread ?? '';
+
+  if (button && badge && thread) {
+    const paint = (count: number) => {
+      /* 0 条就整颗徽章不出现；三位数收成 99+，不让它撑宽按钮 */
+      if (count <= 0) {
+        badge.hidden = true;
+        return;
+      }
+      badge.textContent = count > 99 ? '99+' : String(count);
+      badge.hidden = false;
+    };
+
+    const sync = async () => {
+      try {
+        const counts = await commentService.counts([thread]);
+        paint(counts[thread] ?? 0);
+      } catch {
+        /* 拉不到就保持原样：徽章宁可不显示，也不要挂个假数字 */
+      }
+    };
+
+    void sync();
+
+    /* 打开弹窗时再取一次：可能刚在别处看过新评论 */
+    document.addEventListener('comment:open', () => {
+      void sync();
+    });
+  }
+</script>
+
+<style>
+  .comment-exhaled {
+    position: relative;
+    display: none;
+    width: 3rem;
+    height: 3rem;
+    place-items: center;
+    border-radius: var(--radius-full);
+    border: 1px solid color-mix(in oklab, var(--btn-content) 8%, transparent);
+    background: color-mix(in oklab, var(--card-bg) 82%, transparent);
+    /* 和回到顶部同一套毛玻璃，右下角这两颗看起来是一组 */
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    box-shadow: var(--shadow-glass-inset);
+    color: var(--primary);
+    cursor: pointer;
+    transition:
+      background-color 0.18s var(--ease-standard),
+      scale 0.18s var(--ease-standard);
+  }
+
+  /* 文章页才有评论弹窗；别的页面这颗按钮根本不该占位 */
+  :global(body:has([data-comment-pop])) .comment-exhaled {
+    display: grid;
+  }
+
+  .comment-exhaled:hover {
+    background: var(--btn-card-bg-hover);
+  }
+
+  .comment-exhaled:active {
+    scale: 0.94;
+  }
+
+  .comment-exhaled:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  /* 图标是 LottieIcon 子组件的根节点，scoped 选择器指不到，用 :global */
+  :global(.comment-exhaled-icon) {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .comment-badge {
+    position: absolute;
+    top: -0.2rem;
+    left: -0.2rem;
+    display: grid;
+    min-width: 1.1rem;
+    height: 1.1rem;
+    padding-inline: 0.28rem;
+    place-items: center;
+    border-radius: 9999px;
+    /* 描一圈底色，徽章压住气泡边缘时也不会糊在一起 */
+    border: 2px solid var(--card-bg);
+    background: var(--primary);
+    color: var(--primary-contrast);
+    font-size: 0.625rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* display: grid 会盖掉 [hidden] 的默认样式，这里显式关掉 */
+  .comment-badge[hidden] {
+    display: none;
+  }
+</style>

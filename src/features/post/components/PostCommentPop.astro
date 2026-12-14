@@ -1,0 +1,93 @@
+---
+/**
+ * 文章评论弹窗：通用 Popup + 现成的 CommentPanel，不另造一套列表 / 输入条。
+ *
+ * 高度是弹窗自己的事：通用壳的 max-height 是按搜索的 72vh 定的，
+ * 评论面板更高，所以要抬到壳这一层并让整条链都撑满 ——
+ * 壳 → body → .post-comment → CommentPanel，中间那段（列表）才自己滚，
+ * 输入条永远贴着壳底，不会像给面板单钉高度那样被 overflow 裁掉半截。
+ * 关闭钮塞进 CommentPanel 的 header 动作槽，和抽屉用的是同一个位置。
+ */
+import Icon from '@/components/Icon/Icon.astro';
+import Popup from '@/components/Popup.astro';
+import CommentPanel from '@/components-pro/comment/CommentPanel.astro';
+
+interface Props {
+  /** 文章 slug，评论线程键 */
+  thread: string;
+}
+
+const { thread } = Astro.props;
+---
+
+<Popup
+  id="post-comment"
+  label="评论"
+  width="min(92vw, 30rem)"
+  padding="0"
+  class="post-comment-popup"
+>
+  <div class="post-comment" data-comment-pop data-thread={thread}>
+    <CommentPanel class="post-comment-panel">
+      <button
+        slot="action"
+        type="button"
+        class="post-comment-close"
+        data-popup-close
+        aria-label="关闭评论"
+      >
+        <Icon name="x" size={16} />
+      </button>
+    </CommentPanel>
+  </div>
+</Popup>
+
+<style>
+  /* 面板是子组件根节点，这一层拿不到它的 scope，只能 :global 指过去 */
+  :global(.popup-panel.post-comment-popup) {
+    --post-comment-height: min(78vh, 44rem);
+
+    height: var(--post-comment-height);
+    max-height: var(--post-comment-height);
+  }
+
+  /* 内容区跟着壳长满，是「中间滚、底栏钉住」的前提 */
+  :global(.post-comment-popup .popup-body) {
+    min-height: 0;
+    flex: 1;
+  }
+
+  .post-comment {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  :global(.post-comment-panel) {
+    min-height: 0;
+    flex: 1;
+  }
+
+  .post-comment-close {
+    display: grid;
+    width: 1.9rem;
+    height: 1.9rem;
+    place-items: center;
+    border-radius: 9999px;
+    color: var(--content-meta);
+    transition:
+      color 0.16s var(--ease-standard),
+      background-color 0.16s var(--ease-standard);
+  }
+
+  .post-comment-close:hover {
+    background: color-mix(in oklab, var(--primary) 10%, transparent);
+    color: var(--primary);
+  }
+
+  .post-comment-close:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+</style>

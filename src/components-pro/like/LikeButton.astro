@@ -20,10 +20,12 @@ interface Props {
   count?: number;
   /** ghost 常态透明（列表里用）；soft 常驻淡底（文章底部动作条用） */
   variant?: 'ghost' | 'soft';
+  /** always 一直显示数字；active 只在点赞后把数字展开（文章底部用） */
+  countMode?: 'always' | 'active';
   class?: string;
 }
 
-const { id, count = 0, variant = 'ghost', class: className } = Astro.props;
+const { id, count = 0, variant = 'ghost', countMode = 'always', class: className } = Astro.props;
 ---
 
 <Button
@@ -44,7 +46,12 @@ const { id, count = 0, variant = 'ghost', class: className } = Astro.props;
     rest="last"
     class="like-icon"
   />
-  <span class="like-count" data-like-count>{formatCount(count)}</span>
+  <span
+    class:list={['like-count', countMode === 'active' && 'is-count-reveal']}
+    data-like-count
+  >
+    {formatCount(count)}
+  </span>
 </Button>
 
 <script>
@@ -114,6 +121,32 @@ const { id, count = 0, variant = 'ghost', class: className } = Astro.props;
     font-weight: 600;
     line-height: 1;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* 只在点赞后展开：未点赞时宽度归零、负 margin 吃掉按钮的 gap，
+     整颗按钮就是一枚圆润的图标；点下去数字从图标右侧滑出来 */
+  .like-count.is-count-reveal {
+    max-width: 0;
+    margin-inline-start: -0.4rem;
+    overflow: hidden;
+    opacity: 0;
+    white-space: nowrap;
+    transition:
+      max-width 0.26s var(--ease-standard),
+      margin-inline-start 0.26s var(--ease-standard),
+      opacity 0.16s var(--ease-standard);
+  }
+
+  .like-button.is-active .like-count.is-count-reveal {
+    max-width: 4rem;
+    margin-inline-start: 0;
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .like-count.is-count-reveal {
+      transition: none;
+    }
   }
 
   /* 图标是子组件渲染的，拿不到本组件的 scope 属性；类名带 like- 前缀，不会误伤别处 */

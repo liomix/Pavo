@@ -7,7 +7,6 @@
  * 一律 2.5rem 高、12px 间距、居中换行，窄屏也不会挤成两行半。
  * 评论壳还没上，按钮先落位（点开的目标以后接）。
  */
-import CommentButton from '@/components-pro/comment/CommentButton.astro';
 import LikeButton from '@/components-pro/like/LikeButton.astro';
 import DonateButton from './DonateButton.astro';
 import ShareButton from './ShareButton.astro';
@@ -31,8 +30,7 @@ const { id, title, url, description, image, published } = Astro.props;
   <div class="post-actions">
     <ShareButton title={title} url={url} description={description} image={image} published={published} />
     <DonateButton />
-    <CommentButton thread={id} variant="soft" />
-    <LikeButton id={id} variant="soft" />
+    <LikeButton id={id} variant="soft" countMode="active" />
   </div>
 </footer>
 
@@ -44,6 +42,11 @@ const { id, title, url, description, image, published } = Astro.props;
   }
 
   .post-actions {
+    /* 四颗按钮的公共尺寸只有一个来源：高度与图标框。
+       点赞那颗收起数字时要靠这两个数算出正方形，别在别处再写一遍 */
+    --action-height: 2.5rem;
+    --like-icon-size: 1.75rem;
+
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -54,7 +57,7 @@ const { id, title, url, description, image, published } = Astro.props;
   /* 四个入口的公共尺寸：胶囊（评论/点赞）与圆钮（分享/赞赏）同高，
      图标和计数跟着放大一档，并排时不会有谁小一号 */
   .post-actions :global(.btn) {
-    height: 2.5rem;
+    height: var(--action-height);
     gap: 0.4rem;
     padding-inline: 0.75rem;
   }
@@ -62,18 +65,33 @@ const { id, title, url, description, image, published } = Astro.props;
   /* 爱心素材只占画布 24%，评论气泡占得更满，所以两枚图标的框不一样大：
      爱心给 1.75rem（视觉约 21px），气泡给 1.5rem（视觉约 24px） */
   .post-actions :global(.like-button .like-icon) {
-    width: 1.75rem;
-    height: 1.75rem;
+    width: var(--like-icon-size);
+    height: var(--like-icon-size);
   }
 
-  .post-actions :global(.comment-button .comment-icon) {
-    width: 1.5rem;
-    height: 1.5rem;
+  /* 点赞没点亮时数字是零宽的，按钮不能拖着那截内边距 —— 否则它是颗扁胶囊。
+     宽度钉成「图标 + 两侧等宽内边距 = 高度」，和分享 / 赞赏一样是正圆；
+     内边距与数字同一段时长一起长，点亮时宽度是连续变过去的，不会先缩后弹 */
+  .post-actions :global(.like-button:has(.is-count-reveal)) {
+    padding-inline: calc((var(--action-height) - var(--like-icon-size)) / 2);
+    transition:
+      padding-inline 0.26s var(--ease-standard),
+      color 0.16s var(--ease-standard),
+      background-color 0.16s var(--ease-standard);
   }
 
-  .post-actions :global(.like-count),
-  .post-actions :global(.comment-count) {
+  .post-actions :global(.like-button.is-active) {
+    padding-inline: 0.75rem;
+  }
+
+  .post-actions :global(.like-count) {
     font-size: 0.9375rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .post-actions :global(.like-button:has(.is-count-reveal)) {
+      transition: none;
+    }
   }
 
   @media (max-width: 26rem) {

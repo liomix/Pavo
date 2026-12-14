@@ -1,6 +1,7 @@
 ---
 import Font from '@/components/Font.astro';
 import ScrollBar from '@/components/ScrollBar.astro';
+import CommentExhaled from '@/components-pro/floating/CommentExhaled.astro';
 import Tooltip from '@/components/Tooltip.astro';
 import NaiwaCursor from '@/components-pro/custom/cursor/NaiwaCursor.astro';
 import BackToTop from '@/components-pro/floating/BackToTop.astro';
@@ -92,6 +93,7 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
 
     {/* 右下角悬浮栏：位置与堆叠归容器，按钮自己长什么样归按钮 */}
     <FloatingBar>
+      <CommentExhaled />
       <BackToTop />
     </FloatingBar>
 

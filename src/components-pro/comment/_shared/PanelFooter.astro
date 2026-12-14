@@ -488,12 +488,14 @@ const { class: className, placeholder = '写点什么…' } = Astro.props;
     display: none;
   }
 
-  /* 高度跟着内容走，封顶 28vh；超了在面板内部滚，不顶走消息区 */
+  /* 高度跟着内容走，封顶 28vh；超了在面板内部滚，不顶走消息区。
+     列宽用 minmax 自适应：弹窗宽时多排几列，格子始终接近正方形，
+     表情才不会被拉成一条扁的（之前固定 8 列 + 2.1rem 高就是这个毛病） */
   .emoji-grid {
     display: grid;
     max-height: 28vh;
-    grid-template-columns: repeat(8, 1fr);
-    gap: 0.1rem;
+    grid-template-columns: repeat(auto-fill, minmax(2.4rem, 1fr));
+    gap: 0.15rem;
     padding: 0.4rem;
     overflow-x: hidden;
     overflow-y: auto;
@@ -502,7 +504,7 @@ const { class: className, placeholder = '写点什么…' } = Astro.props;
 
   .emoji-item {
     display: flex;
-    height: 2.1rem;
+    aspect-ratio: 1;
     align-items: center;
     justify-content: center;
     padding: 0;

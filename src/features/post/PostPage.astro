@@ -16,6 +16,7 @@ import { getSortedPosts, type Post } from '@/lib/posts';
 import { readingStats } from '@/lib/reading-time';
 import DirectoryCard from './components/DirectoryCard.astro';
 import PostBody from './components/PostBody.astro';
+import PostCommentPop from './components/PostCommentPop.astro';
 import PostFooter from './components/PostFooter.astro';
 import PostHeader from './components/PostHeader.astro';
 import PostPager from './components/PostPager.astro';
@@ -93,6 +94,8 @@ const seriesPosts = series
         image={image}
         published={published}
       />
+
+      <PostCommentPop thread={entry.id} />
     </div>
   </Container>
 
