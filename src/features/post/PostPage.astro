@@ -54,9 +54,9 @@ const newer = position >= 0 && position < timeline.length - 1 ? timeline[positio
   </Fragment>
 
   {/* 卡片铺满主列、字收在阅读宽度里 —— 和「关于我」同一套做法：
-      列宽跟着实际列数走（右侧没卡就整列变宽），可读性交给里面的这一层 */}
-  <Container as="article" class="px-5 py-7 md:px-9 md:py-9">
-    <div class="mx-auto w-full max-w-(--reading-width)">
+      列宽跟着实际列数走（右侧没卡就整列变宽），可读性交给 post-measure 这一层 */}
+  <Container as="article" class="py-7 md:py-9">
+    <div class="post-measure">
       <PostHeader
         title={title}
         description={description}
@@ -78,7 +78,18 @@ const newer = position >= 0 && position < timeline.length - 1 ? timeline[positio
     </div>
   </Container>
 
-  <div class="mx-auto w-full max-w-(--reading-width)">
-    <PostPager older={older} newer={newer} />
-  </div>
+  {/* 上下篇不进卡片：它自己铺满主列（= 上面那张卡的宽度），
+      左右留白读同一个 --post-gutter，所以卡片边缘与文字列都对得上 */}
+  <PostPager older={older} newer={newer} />
 </ThreeColLayout>
+
+<style>
+  /* 正文的唯一列宽：卡片负责底与竖向留白，横向留白读 --post-gutter。
+     上下篇的卡片读同一个变量，两边的边缘与文字自然对齐 */
+  .post-measure {
+    width: 100%;
+    max-width: var(--reading-width);
+    margin-inline: auto;
+    padding-inline: var(--post-gutter);
+  }
+</style>

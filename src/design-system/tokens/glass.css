@@ -26,6 +26,6 @@
   /* 一条 1px 内高光就是「玻璃边」的全部戏法，比加模糊便宜得多 */
   --glass-highlight: var(--navbar-glass-highlight);
 
-  /* 壁纸滚动模糊的上限，由 Wallpaper.astro 按滚动比例写进 --wallpaper-blur */
+  /* 壁纸模糊量：外观设置的「背景透明度」写这个变量（100% = 0px，0% = 20px） */
   --wallpaper-blur-max: 14px;
 }

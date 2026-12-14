@@ -20,10 +20,13 @@ const { older, newer } = Astro.props;
 
 {
   (older || newer) && (
-    <nav class="mt-4 grid gap-4 sm:grid-cols-2" aria-label="上一篇与下一篇">
+    <nav class="pager mt-4 grid gap-4 sm:grid-cols-2" aria-label="上一篇与下一篇">
       {older ? (
         <a class="group min-w-0" href={postUrl(older.id)}>
-          <Container class="h-full border border-transparent px-5 py-4 transition-colors duration-200 group-hover:border-primary/50">
+          <Container
+            class="h-full border border-transparent py-4 transition-colors duration-200 group-hover:border-primary/50"
+            style="padding-inline: var(--post-gutter)"
+          >
             <span class="pager-label">
               <Icon name="angle-right" size={12} class="rotate-180" />
               上一篇
@@ -37,7 +40,10 @@ const { older, newer } = Astro.props;
 
       {newer ? (
         <a class="group min-w-0" href={postUrl(newer.id)}>
-          <Container class="h-full border border-transparent px-5 py-4 text-right transition-colors duration-200 group-hover:border-primary/50">
+          <Container
+            class="h-full border border-transparent py-4 text-right transition-colors duration-200 group-hover:border-primary/50"
+            style="padding-inline: var(--post-gutter)"
+          >
             <span class="pager-label justify-end">
               下一篇
               <Icon name="angle-right" size={12} />
@@ -53,6 +59,16 @@ const { older, newer } = Astro.props;
 }
 
 <style>
+  /*
+   * 整行宽度跟着上面那张卡走（插槽里同宽、直接铺满主列），但正文列有阅读宽度上限：
+   *   · 卡片比「阅读宽度 + 内边距」窄   → 差值为负，补 0，两张卡与卡片边缘齐平；
+   *   · 卡片更宽（比如右列被拿掉）    → 补上两侧余量，整行收回到正文列上，与正文等宽。
+   * max() 让同一条规则覆盖两种情况，不用页面再判断。
+   */
+  .pager {
+    padding-inline: max(0px, calc((100% - var(--reading-width)) / 2));
+  }
+
   .pager-label {
     display: flex;
     align-items: center;

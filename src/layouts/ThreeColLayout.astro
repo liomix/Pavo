@@ -111,8 +111,9 @@ const columns = [
 </BaseLayout>
 
 <style>
-  /* 桌面才分列；列模板由布局算好的 --grid-columns 决定，一列两列三列都自洽 */
-  @media (min-width: 64rem) {
+  /* 桌面才分列；列模板由布局算好的 --grid-columns 决定，一列两列三列都自洽。
+     断点与 Sidebar 的显示门槛（xl = 80rem）保持同一个数：列出现的那一档才排三轨 */
+  @media (min-width: 80rem) {
     .content-grid {
       grid-template-columns: var(--grid-columns);
     }

@@ -3,8 +3,9 @@ import { Picture } from 'astro:assets';
 import wallpaperImage from '@/assets/wallpaper/website-bg.png';
 ---
 
-<!-- 全屏壁纸：压在所有内容下面，固定不动。滚动越深越糊 ——
-     卡片是半透明的，背景一直清晰就会和正文抢注意力。 -->
+<!-- 全屏壁纸：压在所有内容下面，固定不动。
+     模糊量只由外观设置的「背景透明度」给（--wallpaper-blur-max），不跟滚动走 ——
+     按滚动进度加深模糊时，滚动条一动背景的透亮程度就变，读起来像整页在呼吸。 -->
 <div class="wallpaper" aria-hidden="true">
   <Picture
     src={wallpaperImage}
@@ -17,26 +18,6 @@ import wallpaperImage from '@/assets/wallpaper/website-bg.png';
     fetchpriority="high"
   />
 </div>
-
-<script>
-  const root = document.documentElement;
-  let frame = 0;
-
-  /* 只写滚动进度，模糊量交给 CSS 乘 --wallpaper-blur-max —— 设置里改了上限能立刻生效 */
-  const syncBlur = () => {
-    frame = 0;
-    const ratio = Math.min(1, window.scrollY / (window.innerHeight * 1.5));
-    root.style.setProperty('--wallpaper-scroll', ratio.toFixed(3));
-  };
-
-  const scheduleSync = () => {
-    if (!frame) frame = requestAnimationFrame(syncBlur);
-  };
-
-  syncBlur();
-  window.addEventListener('scroll', scheduleSync, { passive: true });
-  window.addEventListener('resize', scheduleSync);
-</script>
 
 <style>
   .wallpaper {
@@ -59,9 +40,9 @@ import wallpaperImage from '@/assets/wallpaper/website-bg.png';
     height: 100%;
     object-fit: cover;
     scale: 1.04;
-    /* 模糊 = 滚动进度 × 上限；上限由外观设置的「背景透明度」给（100% = 0px） */
-    filter: blur(calc(var(--wallpaper-scroll, 0) * var(--wallpaper-blur-max, 14px)));
-    transition: filter 0.15s linear;
+    /* 只取设置给的上限（100% = 0px，0% = 20px）：拖动滑块时过渡，页面滚动不参与 */
+    filter: blur(var(--wallpaper-blur-max, 14px));
+    transition: filter 0.2s var(--ease-standard);
   }
 
   @media (prefers-reduced-motion: reduce) {

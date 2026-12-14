@@ -11,6 +11,10 @@
      （约一屏 50 来个汉字，和参考站正文列的实际宽度相当） */
   --reading-width: 56rem;
 
+  /* 正文卡的左右留白。正文排版与卡片外的上下篇都读它 ——
+     两处各写一个 px 值，迟早会对不齐 */
+  --post-gutter: 1.25rem;
+
   /* 导航栏占用的顶部高度。吸顶元素（锚点、标签栏）用它算 top：
      导航收起时 <html data-nav-hidden> 一挂，偏移自动变 0，谁都跟着上移 */
   --navbar-height: 4.5rem;
@@ -31,4 +35,11 @@
 /* 导航收起时，所有「离导航多远」的东西一起归零 */
 html[data-nav-hidden] {
   --navbar-offset: 0px;
+}
+
+/* 桌面上正文卡的留白放宽一档（对应 Tailwind 的 md 断点 48rem） */
+@media (min-width: 48rem) {
+  :root {
+    --post-gutter: 2.25rem;
+  }
 }
