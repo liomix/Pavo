@@ -1,7 +1,7 @@
 ---
 import Icon from '@/components/Icon/Icon.astro';
 import type { NavLink } from '@/config/nav';
-import NavDropdownItem from './NavDropdownItem.astro';
+import NavBarSecondMenu from './NavBarSecondMenu.astro';
 
 /**
  * 一级菜单 = 一个下拉分组：触发器（图标 + 文案）与二级面板。
@@ -16,17 +16,17 @@ const { link } = Astro.props;
 const children = link.children ?? [];
 ---
 
-<div class="nav-dropdown" data-nav-dropdown>
+<div class="nav-bar-menu" data-nav-dropdown>
   <button
     type="button"
-    class="nav-trigger"
+    class="nav-bar-menu-trigger"
     aria-expanded="false"
     aria-haspopup="true"
     data-nav-trigger
   >
     {
       link.icon && (
-        <span class="nav-trigger-icon">
+        <span class="nav-bar-menu-trigger-icon">
           <Icon name={link.icon} class="h-[1.2rem] w-auto" />
         </span>
       )
@@ -34,20 +34,20 @@ const children = link.children ?? [];
     <span>{link.label}</span>
   </button>
 
-  <div class="nav-dropdown-wrap">
-    <div class="nav-dropdown-panel">
-      {children.map((child) => <NavDropdownItem link={child} />)}
+  <div class="nav-bar-menu-wrap">
+    <div class="nav-bar-menu-panel">
+      {children.map((child) => <NavBarSecondMenu link={child} />)}
     </div>
   </div>
 </div>
 
 <style>
-  .nav-dropdown {
+  .nav-bar-menu {
     position: relative;
   }
 
   /* 触发器：42 高、左右 16、圆角 0.7rem、1.05rem/600，静止无底色 */
-  .nav-trigger {
+  .nav-bar-menu-trigger {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -68,34 +68,34 @@ const children = link.children ?? [];
   }
 
   /* 1280 以下藏起一级图标省空间（参考站同一断点），二级面板里的图标不受影响 */
-  .nav-trigger-icon {
+  .nav-bar-menu-trigger-icon {
     display: flex;
     flex: none;
     opacity: 0.9;
   }
 
   @media (max-width: 1279px) {
-    .nav-trigger-icon {
+    .nav-bar-menu-trigger-icon {
       display: none;
     }
   }
 
-  .nav-trigger:hover,
-  .nav-dropdown:hover .nav-trigger,
-  .nav-dropdown:has(:focus-visible) .nav-trigger,
-  .nav-trigger[aria-expanded='true'] {
+  .nav-bar-menu-trigger:hover,
+  .nav-bar-menu:hover .nav-bar-menu-trigger,
+  .nav-bar-menu:has(:focus-visible) .nav-bar-menu-trigger,
+  .nav-bar-menu-trigger[aria-expanded='true'] {
     color: var(--nav-fg-hover);
     background-color: var(--nav-hover-bg);
   }
 
-  .nav-trigger:active {
+  .nav-bar-menu-trigger:active {
     color: var(--nav-fg-active);
     background-color: var(--nav-active-bg);
     transform: scale(0.98);
   }
 
   /* 面板外层只负责定位与那 0.5rem 的过渡带，展开前不吃鼠标事件 */
-  .nav-dropdown-wrap {
+  .nav-bar-menu-wrap {
     position: absolute;
     top: 100%;
     left: 50%;
@@ -105,14 +105,14 @@ const children = link.children ?? [];
     pointer-events: none;
   }
 
-  .nav-dropdown:hover .nav-dropdown-wrap,
-  .nav-dropdown:has(:focus-visible) .nav-dropdown-wrap,
-  .nav-dropdown[data-open] .nav-dropdown-wrap {
+  .nav-bar-menu:hover .nav-bar-menu-wrap,
+  .nav-bar-menu:has(:focus-visible) .nav-bar-menu-wrap,
+  .nav-bar-menu[data-open] .nav-bar-menu-wrap {
     pointer-events: auto;
   }
 
   /* 面板：玻璃底 + 16 圆角 + 8 内边距，从上方 8px 处淡入 */
-  .nav-dropdown-panel {
+  .nav-bar-menu-panel {
     display: grid;
     min-width: 12rem;
     row-gap: 2px;
@@ -132,21 +132,21 @@ const children = link.children ?? [];
       translate 0.2s ease-out;
   }
 
-  .nav-dropdown:hover .nav-dropdown-panel,
-  .nav-dropdown:has(:focus-visible) .nav-dropdown-panel,
-  .nav-dropdown[data-open] .nav-dropdown-panel {
+  .nav-bar-menu:hover .nav-bar-menu-panel,
+  .nav-bar-menu:has(:focus-visible) .nav-bar-menu-panel,
+  .nav-bar-menu[data-open] .nav-bar-menu-panel {
     opacity: 1;
     translate: 0 0;
   }
 
   /* 点过二级项 / 按 Esc 后立刻收起；鼠标还停在上面时不能被 :hover 重新撑开 */
-  .nav-dropdown[data-dismissed]:not(:hover) .nav-dropdown-panel {
+  .nav-bar-menu[data-dismissed]:not(:hover) .nav-bar-menu-panel {
     opacity: 0;
     translate: 0 -0.5rem;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .nav-dropdown-panel {
+    .nav-bar-menu-panel {
       transition: none;
     }
   }
@@ -160,7 +160,7 @@ const children = link.children ?? [];
   }
 
   document.addEventListener('click', (event) => {
-    const item = (event.target as Element | null)?.closest('.dropdown-item');
+    const item = (event.target as Element | null)?.closest('.nav-bar-menu-item');
     const dropdown = item?.closest('[data-nav-dropdown]');
     if (!dropdown) return;
     dismiss(dropdown);

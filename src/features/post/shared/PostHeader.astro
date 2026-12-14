@@ -35,7 +35,7 @@ const updatedAt = relativeDateParts(updated ?? published);
 
 /** 分类与标签都落到归档页的筛选上，站内只有这一处全量列表 */
 const archiveUrl = (key: 'category' | 'tag', value: string) =>
-  `/navigation/archive/?${key}=${encodeURIComponent(value)}`;
+  `/nav-bar/archive/?${key}=${encodeURIComponent(value)}`;
 ---
 
 <header class="post-header">

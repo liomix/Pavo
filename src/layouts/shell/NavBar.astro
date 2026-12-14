@@ -2,9 +2,9 @@
 import Icon from '@/components/Icon/Icon.astro';
 import LottieIcon from '@/components/LottieIcon.astro';
 import DayAndNightSwitch from '@/components-pro/DayAndNightSwitch.astro';
-import NavActionButton from '@/components-pro/nav-menu/NavActionButton.astro';
-import NavDropdown from '@/components-pro/nav-menu/NavDropdown.astro';
-import NavMobileDrawer from '@/components-pro/nav-menu/NavMobileDrawer.astro';
+import NavBarRightButton from '@/components-pro/nav-bar/NavBarRightButton.astro';
+import NavBarMenu from '@/components-pro/nav-bar/NavBarMenu.astro';
+import NavBarMobileDrawer from '@/components-pro/nav-bar/NavBarMobileDrawer.astro';
 import type { NavLink } from '@/config/nav';
 
 /**
@@ -52,7 +52,7 @@ const { siteName, links, overlay = false, hideOnScroll = true } = Astro.props;
           {
             links.map((link) =>
               link.children?.length ? (
-                <NavDropdown link={link} />
+                <NavBarMenu link={link} />
               ) : (
                 <a href={link.href} class="nav-plain">
                   {
@@ -70,17 +70,17 @@ const { siteName, links, overlay = false, hideOnScroll = true } = Astro.props;
         </nav>
 
         <div class="nav-actions">
-          <NavActionButton icon="magnifying-glass" label="搜索" data-nav-action="search" aria-haspopup="dialog" />
+          <NavBarRightButton icon="magnifying-glass" label="搜索" data-nav-action="search" aria-haspopup="dialog" />
 
           {/* 三个动图的画布留白不同，尺寸按有效图形折算，肉眼看起来一样大 */}
           {/* 音乐图标 61 帧只有 1 秒、且第 0 帧是空的：慢到 0.55 才像在呼吸，从第 10 帧起播才不闪 */}
-          <NavActionButton label="音乐" pressed={false} data-nav-action="music">
+          <NavBarRightButton label="音乐" pressed={false} data-nav-action="music">
             <LottieIcon name="nav_music" size={26} autoplay={false} rest="last" />
-          </NavActionButton>
+          </NavBarRightButton>
 
           {/* 面板挂在整个导航卡的下沿（不是这一颗按钮）：四个按钮挤在一起，
               贴谁都会压住邻居；位置锚点是导航卡，生长动画仍从按钮里出来 */}
-          <NavActionButton
+          <NavBarRightButton
             label="主题"
             data-nav-action="theme"
             data-popup-open="theme"
@@ -89,14 +89,14 @@ const { siteName, links, overlay = false, hideOnScroll = true } = Astro.props;
             aria-haspopup="dialog"
           >
             <LottieIcon name="nav_theme" size={24} autoplay={false} rest="last" />
-          </NavActionButton>
+          </NavBarRightButton>
 
           {/* 日/夜是独立的一块：图标停帧、圆形揭示、记忆都在自己的组件里 */}
           <DayAndNightSwitch />
 
           <button
             type="button"
-            class="nav-action nav-menu-toggle"
+            class="nav-bar-right-button nav-menu-toggle"
             aria-label="菜单"
             aria-expanded="false"
             data-drawer-toggle
@@ -108,7 +108,7 @@ const { siteName, links, overlay = false, hideOnScroll = true } = Astro.props;
     </div>
   </div>
 
-  <NavMobileDrawer title={siteName} links={links} />
+  <NavBarMobileDrawer title={siteName} links={links} />
 </header>
 
 <style>

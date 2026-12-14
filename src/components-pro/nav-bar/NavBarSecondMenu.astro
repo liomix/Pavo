@@ -17,7 +17,7 @@ const { link } = Astro.props;
   href={link.href}
   target={link.external ? '_blank' : undefined}
   rel={link.external ? 'noreferrer noopener' : undefined}
-  class="dropdown-item"
+  class="nav-bar-menu-item"
 >
   {link.icon && <Icon name={link.icon} class="h-5 w-auto flex-none opacity-90" />}
   <span class="flex-1">{link.label}</span>
@@ -29,7 +29,7 @@ const { link } = Astro.props;
 </a>
 
 <style>
-  .dropdown-item {
+  .nav-bar-menu-item {
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -46,8 +46,8 @@ const { link } = Astro.props;
       background-color 0.15s var(--ease-standard);
   }
 
-  .dropdown-item:hover,
-  .dropdown-item:focus-visible {
+  .nav-bar-menu-item:hover,
+  .nav-bar-menu-item:focus-visible {
     color: var(--primary);
     background: var(--btn-plain-bg-hover);
   }

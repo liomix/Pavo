@@ -64,7 +64,7 @@ const years = [...groups.entries()]
       <span class="text-muted-foreground">筛选</span>
       <strong class="font-semibold text-primary-ink" data-filter-label></strong>
       <a
-        href="/navigation/archive"
+        href="/nav-bar/archive"
         class="ml-auto text-primary-ink underline decoration-primary/40 underline-offset-4 transition-colors hover:decoration-primary"
       >
         清除
@@ -109,7 +109,7 @@ const years = [...groups.entries()]
    *
    * 静态页没法按查询串生成，只能在浏览器里就地隐藏不匹配的条目；
    * 年份的篇数、折叠状态、空态都跟着重算 —— 否则会出现「写着 6 篇、只剩 1 篇」的假数字。
-   * 入口是分类页和标签页的胶囊：/navigation/archive/?tag=CSS、/navigation/archive/?category=前端。
+   * 入口是分类页和标签页的胶囊：/nav-bar/archive/?tag=CSS、/nav-bar/archive/?category=前端。
    */
   const params = new URLSearchParams(location.search);
   const filterKey = (['tag', 'category'] as const).find((key) => params.get(key));

@@ -24,18 +24,18 @@ const { label, icon, iconSize = '1.25rem', pressed, class: className, ...buttonP
 
 <button
   type="button"
-  class:list={['nav-action', className]}
+  class:list={['nav-bar-right-button', className]}
   aria-label={label}
   data-tip={label}
   aria-pressed={pressed}
-  style={`--nav-action-icon:${iconSize}`}
+  style={`--nav-bar-right-button-icon:${iconSize}`}
   {...buttonProps}
 >
   {icon ? <Icon name={icon} /> : <slot />}
 </button>
 
 <style>
-  .nav-action {
+  .nav-bar-right-button {
     display: flex;
     flex: none;
     align-items: center;
@@ -53,18 +53,18 @@ const { label, icon, iconSize = '1.25rem', pressed, class: className, ...buttonP
 
   /* 静态图标按高度定尺寸、宽度自适应：宽高比不同的 FA 图标都和按钮同心。
      只认直接子节点，别把 LottieIcon 内部的 svg 也一起缩了。 */
-  .nav-action > :global(svg) {
-    height: var(--nav-action-icon, 1.25rem);
+  .nav-bar-right-button > :global(svg) {
+    height: var(--nav-bar-right-button-icon, 1.25rem);
     width: auto;
   }
 
-  .nav-action:hover {
+  .nav-bar-right-button:hover {
     color: var(--nav-fg-hover);
     background-color: var(--nav-hover-bg);
     transform: translateY(-1px);
   }
 
-  .nav-action:active {
+  .nav-bar-right-button:active {
     background-color: var(--nav-active-bg);
     transform: scale(0.94);
   }

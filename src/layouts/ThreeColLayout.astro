@@ -1,6 +1,6 @@
 ---
 import Footer from '@/layouts/shell/Footer.astro';
-import NavigationBar from '@/layouts/shell/NavigationBar.astro';
+import NavBar from '@/layouts/shell/NavBar.astro';
 import Sidebar from '@/layouts/shell/Sidebar.astro';
 import Wallpaper from '@/layouts/shell/Wallpaper.astro';
 import SideCards from '@/components-pro/side-card/shared/SideCards.astro';
@@ -81,7 +81,7 @@ const columns = [
 <BaseLayout title={title} description={description} scrollbars={scrollbars} page={page}>
   <Wallpaper />
 
-  <NavigationBar siteName={siteConfig.title} links={navLinks} overlay={hasHero} hideOnScroll={hideNavbar} />
+  <NavBar siteName={siteConfig.title} links={navLinks} overlay={hasHero} hideOnScroll={hideNavbar} />
 
   <slot name="hero" />
 

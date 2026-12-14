@@ -44,10 +44,10 @@ const keyOfLocation = () => normalizeKey(new URL(location.href));
 const bar = document.querySelector<HTMLElement>('[data-tab-bar]');
 
 if (bar) {
-  initTabBar(bar);
+  initTabNavBar(bar);
 }
 
-function initTabBar(bar: HTMLElement): void {
+function initTabNavBar(bar: HTMLElement): void {
   const foundStrip = bar.querySelector<HTMLElement>('[data-tab-strip]');
   const foundTemplate = document.querySelector<HTMLTemplateElement>('[data-tab-template]');
   if (!foundStrip || !foundTemplate) return;
@@ -188,12 +188,12 @@ function initTabBar(bar: HTMLElement): void {
   // ── 渲染 ────────────────────────────────────────────────
   function createNode(tab: Tab): TabNode {
     const item = template.content.firstElementChild?.cloneNode(true) as HTMLElement | null;
-    if (!item) throw new Error('tab-navigation：模板里缺一个 .tab-item');
+    if (!item) throw new Error('tab-nav-bar：模板里缺一个 .tab-item');
 
     const link = item.querySelector<HTMLAnchorElement>('a');
     const close = item.querySelector<HTMLButtonElement>('button');
     const pin = item.querySelector<HTMLElement>('.tab-pin');
-    if (!link || !close || !pin) throw new Error('tab-navigation：标签模板结构不完整');
+    if (!link || !close || !pin) throw new Error('tab-nav-bar：标签模板结构不完整');
 
     item.dataset.key = tab.key;
     const node: TabNode = { item, link, close, pin, title: '' };

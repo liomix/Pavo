@@ -1,6 +1,6 @@
 ---
 import LottieIcon from '@/components/LottieIcon.astro';
-import NavActionButton from '@/components-pro/nav-menu/NavActionButton.astro';
+import NavBarRightButton from '@/components-pro/nav-bar/NavBarRightButton.astro';
 
 /**
  * 日 / 夜切换：导航栏最右那颗「月 ⇄ 日」的动图按钮。
@@ -24,9 +24,9 @@ import NavActionButton from '@/components-pro/nav-menu/NavActionButton.astro';
  */
 ---
 
-<NavActionButton label="日夜切换" data-day-night>
+<NavBarRightButton label="日夜切换" data-day-night>
   <LottieIcon name="nav_moon_sun" size={28} monochrome autoplay={false} />
-</NavActionButton>
+</NavBarRightButton>
 
 <style is:global>
   /* VT 默认会交叉淡化两张快照，和圆形裁剪叠在一起就发灰 —— 掐掉，

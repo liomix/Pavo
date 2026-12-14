@@ -4,12 +4,12 @@
  *
  * 对标参考站文章页的纯净模式 —— 那里也是左列目录、右列竖版标签栏，横向标签栏在文章页不出现。
  * 卡片材料走 Container，吸顶交给页面的 Anchor，高度上限与目录卡共用 --side-card-max-height；
- * 这一层只负责「竖排 + 一张卡」，标签的增删、固定、右键菜单都在 TabNavigationBar 里。
+ * 这一层只负责「竖排 + 一张卡」，标签的增删、固定、右键菜单都在 TabNavBar 里。
  */
 import Container from '@/components/Container.astro';
-import TabNavigationBar from '@/components-pro/tab-navigation/TabNavigationBar.astro';
+import TabNavBar from '@/components-pro/tab-nav-bar/TabNavBar.astro';
 ---
 
 <Container class="flex max-h-(--side-card-max-height) flex-col p-3">
-  <TabNavigationBar track orientation="vertical" />
+  <TabNavBar track orientation="vertical" />
 </Container>

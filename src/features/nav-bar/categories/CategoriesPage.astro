@@ -3,8 +3,8 @@ import Container from '@/components/Container.astro';
 import EmptyState from '@/components/EmptyState.astro';
 import ECharts from '@/components-pro/ECharts.astro';
 import ThreeColLayout from '@/layouts/ThreeColLayout.astro';
-import TagCloud from '../_shared/components/TagCloud.astro';
-import { getCategories } from '../_shared/lib/taxonomy';
+import TagCloud from '../shared/TagCloud.astro';
+import { getCategories } from '../shared/lib/taxonomy';
 
 /**
  * 分类页：一眼看清「文章都分在哪些题材里」。
@@ -52,7 +52,7 @@ const option = {
 const items = categories.map((item) => ({
   label: item.name,
   count: item.count,
-  href: `/navigation/archive/?category=${encodeURIComponent(item.name)}`,
+  href: `/nav-bar/archive/?category=${encodeURIComponent(item.name)}`,
 }));
 ---
 
