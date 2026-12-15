@@ -20,6 +20,7 @@ import DirectoryCard from './shared/DirectoryCard.astro';
 import PostBody from './shared/PostBody.astro';
 import PostCommentPop from './shared/PostCommentPop.astro';
 import { postSubject } from '@/lib/subject';
+import { resolvePostCover } from '@/components-pro/remote-img/lib/cover';
 import PostFooter from './shared/PostFooter.astro';
 import PostHeader from './shared/PostHeader.astro';
 import PostPager from './shared/PostPager.astro';
@@ -33,7 +34,17 @@ interface Props {
 const { entry } = Astro.props;
 const { Content, headings } = await render(entry);
 
-const { title, description, published, updated, category, tags, image, series } = entry.data;
+const { title, description, published, updated, category, tags, series } = entry.data;
+const cover = resolvePostCover(entry);
+const image = cover.src;
+const remoteAttrs = cover.remote
+  ? {
+      'data-remote-cover': '',
+      'data-cover-slug': cover.remote.slug,
+      'data-cover-queries': JSON.stringify(cover.remote.queries),
+      referrerpolicy: 'no-referrer',
+    }
+  : undefined;
 const { words, minutes } = readingStats(entry.body);
 
 /* 相邻两篇按发布时间算：置顶只改列表顺序，不该把阅读顺序也带偏 */
@@ -95,7 +106,7 @@ const seriesPosts = series
 
       <div class="my-7 border-t border-dashed border-border" />
 
-      {image && <CoverImage src={image} title={title} class="mb-8 aspect-[2/1] rounded-xl" />}
+      {image && <CoverImage src={image} title={title} class="mb-8 aspect-[2/1] rounded-xl" imgAttrs={remoteAttrs} />}
 
       <PostBody>
         <Content />

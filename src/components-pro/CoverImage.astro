@@ -4,9 +4,11 @@ interface Props {
   /** 只用于生成占位渐变；不输出到 DOM */
   title: string;
   class?: string;
+  /** 原样落到内部 <img> 上的属性（如远程封面运行时需要的 data-*） */
+  imgAttrs?: Record<string, string>;
 }
 
-const { src, title, class: className } = Astro.props;
+const { src, title, class: className, imgAttrs = {} } = Astro.props;
 
 /* 没有封面图时，用标题字符和散列出一个稳定色相，同一篇文章每次都是同一个颜色 */
 const hash = [...title].reduce((acc, char) => acc + (char.codePointAt(0) ?? 0), 0);
@@ -26,6 +28,7 @@ const hueAlt = (hue + 28) % 360;
         loading="lazy"
         decoding="async"
         class="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+        {...imgAttrs}
       />
     ) : (
       <div class="cover-fallback size-full" aria-hidden="true" />

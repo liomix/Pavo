@@ -1,0 +1,11 @@
+---
+/**
+ * 远程封面运行时挂载点：不输出 UI，只带一段浏览器脚本。
+ * 放在 BaseLayout 里全站只执行一次，页面上没有 `img[data-remote-cover]` 时零开销退出。
+ */
+---
+<script>
+  import { hydrateRemoteCovers } from './lib/runtime';
+
+  hydrateRemoteCovers();
+</script>

@@ -12,6 +12,7 @@ import MiniPlayer from '@/components-pro/music/MiniPlayer.astro';
 import RightClickMenu from '@/components-pro/RightClickMenu.astro';
 import SearchPop from '@/components-pro/search/SearchPop.astro';
 import SiteStatsTracker from '@/components-pro/site-stats/SiteStatsTracker.astro';
+import RemoteCoverRuntime from '@/components-pro/remote-img/RemoteCoverRuntime.astro';
 import SettingsPop from '@/components-pro/settings/SettingsPop.astro';
 import ThemePop from '@/components-pro/settings/theme/ThemePop.astro';
 import '@/design-system/app.css';
@@ -106,6 +107,9 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
   </head>
   <body class="flex min-h-screen flex-col bg-background text-foreground">
     <slot />
+
+    {/* 远程封面：SSR 先铺默认封面，页面跑起来后再按关键词搜索外链图并替换 */}
+    <RemoteCoverRuntime />
 
     {/* 站点访问统计：全站每页加载上报一次访问，统计卡与文章浏览量共用同一套核心逻辑 */}
     <SiteStatsTracker />

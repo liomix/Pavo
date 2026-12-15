@@ -4,6 +4,7 @@ import EmptyState from '@/components/EmptyState.astro';
 import ThreeColLayout from '@/layouts/ThreeColLayout.astro';
 import { formatDate } from '@/lib/format/date';
 import { getSortedPosts } from '@/lib/posts';
+import { resolvePostCover } from '@/components-pro/remote-img/lib/cover';
 import { readingStats } from '@/lib/reading-time';
 import ArchiveYear, { type ArchiveEntry } from './ArchiveYear.astro';
 
@@ -29,6 +30,7 @@ for (const post of posts) {
   const year = date.getFullYear();
   const iso = formatDate(date);
   const stats = readingStats(post.body);
+  const cover = resolvePostCover(post);
 
   if (!groups.has(year)) groups.set(year, { entries: [], words: 0 });
   const group = groups.get(year)!;
@@ -41,7 +43,8 @@ for (const post of posts) {
     category: post.data.category,
     tags: post.data.tags,
     minutes: stats.minutes,
-    cover: post.data.image,
+    cover: cover.src,
+    remote: cover.remote,
   });
   group.words += stats.words;
 }

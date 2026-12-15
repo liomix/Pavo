@@ -11,7 +11,7 @@ import Tag from '@/components/Tag.astro';
  *     右侧挂该年的量（篇数 / 字数）。扫页面时先看到年份，再看到条目 —— 这才是归档。
  *   · 条目从"表格行"变成**封面卡**：左 2:1 预览图、右侧三行（日期+分类 / 标题 / 标签·时长）。
  *     主区宽，双列铺开，阅读顺序仍是时间倒序。
- *   · 没有封面时由 CoverImage 用标题散列出的渐变兜底，不会塌成空白。
+ *   · 没有封面（关闭外链且未填 image）时不渲染封面，条目直接纯文字排。
  *
  * 交互只留三件：hover（整卡淡底 + 封面微放大 + 标题变主题色）、focus-visible、折叠。
  */
@@ -25,6 +25,8 @@ export interface ArchiveEntry {
   tags: string[];
   minutes: number;
   cover?: string;
+  /** 需要运行时补外链图时的关键词线索 */
+  remote?: { slug: string; queries: string[] };
 }
 
 interface Props {
@@ -65,7 +67,25 @@ const bodyId = `archive-year-${year}`;
             data-category={entry.category ?? ''}
           >
             <a class="entry group" href={`/posts/${entry.id}`}>
-              <CoverImage src={entry.cover} title={entry.title} class="entry-cover aspect-[2/1] rounded-lg" />
+              {
+                entry.cover && (
+                  <CoverImage
+                    src={entry.cover}
+                    title={entry.title}
+                    class="entry-cover aspect-[2/1] rounded-lg"
+                    imgAttrs={
+                      entry.remote
+                        ? {
+                            'data-remote-cover': '',
+                            'data-cover-slug': entry.remote.slug,
+                            'data-cover-queries': JSON.stringify(entry.remote.queries),
+                            referrerpolicy: 'no-referrer',
+                          }
+                        : undefined
+                    }
+                  />
+                )
+              }
 
               <span class="entry-body">
                 <span class="entry-top">
