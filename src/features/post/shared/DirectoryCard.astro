@@ -25,7 +25,7 @@ const items = buildToc(headings);
   <slot name="action" slot="action" />
   {
     items.length > 0 ? (
-      <nav class="toc scrollbar-visible" aria-label="文章目录" data-toc>
+      <nav class="toc" aria-label="文章目录" data-toc>
         <span class="toc-indicator" data-toc-indicator aria-hidden="true" />
         <ol class="toc-list">
           {items.map((item) => (
@@ -70,6 +70,15 @@ const items = buildToc(headings);
     overscroll-behavior: contain;
     scroll-behavior: smooth;
     padding-right: 0.125rem;
+    /* 目录内部仍可滚动，但不画滚动条 UI */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .toc::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   .toc-list {

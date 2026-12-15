@@ -339,11 +339,17 @@ const { siteName, links, overlay = false, hideOnScroll = true } = Astro.props;
       const delta = scrollY - lastScrollY;
       lastScrollY = scrollY;
 
-      root.toggleAttribute('data-scrolled', scrollY > 50);
+      /* 压在 hero 上时：整段 hero 都保持完全透明，直到内容卡片顶到导航下沿才玻璃化 */
+      const overlay = root.hasAttribute('data-overlay');
+      const contentTop = overlay
+        ? (document.getElementById('content')?.offsetTop ?? window.innerHeight)
+        : 0;
+      const navHeight = root.offsetHeight || 72;
+      const heroBoundary = overlay ? Math.max(0, contentTop - navHeight) : 0;
+      root.toggleAttribute('data-scrolled', overlay ? scrollY > Math.max(50, heroBoundary) : scrollY > 50);
 
       // 压在 hero 上时永不收起，否则下滑刚进内容区导航就没了，观感很怪
-      const heroBoundary = root.hasAttribute('data-overlay') ? window.innerHeight : 0;
-      const overHero = scrollY < heroBoundary;
+      const overHero = overlay && scrollY < heroBoundary;
 
       const hidden = canHide && !overHero && delta > 0 && scrollY > 150;
 

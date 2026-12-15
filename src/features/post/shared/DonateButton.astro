@@ -26,7 +26,13 @@ const enabled = sponsor.enable && sponsor.qrCode.length > 0;
         <LottieIcon name="post_money" class="donate-lottie" />
       </button>
 
-      <Popup id="post-donate" title="赞赏" width="min(92vw, 19rem)" padding="1rem 1rem 1.15rem">
+      <Popup
+        id="post-donate"
+        title="赞赏"
+        width="min(92vw, 19rem)"
+        padding="1rem 1rem 1.15rem"
+        backdrop={false}
+      >
         <div class="donate-body">
           <img
             class="donate-qr"

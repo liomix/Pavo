@@ -31,6 +31,8 @@ interface Props {
   padding?: string;
   /** 贴锚点的哪一侧；center 不贴锚点、落在视线上半部。默认见 lib/popup 的 DEFAULT_SIDE */
   placement?: 'center' | 'right' | 'left' | 'top' | 'bottom';
+  /** 是否使用模态遮罩。false = 无遮罩的轻量 popover，不压暗、不锁页面 */
+  backdrop?: boolean;
 }
 
 const {
@@ -41,6 +43,7 @@ const {
   width = 'min(92vw, 34rem)',
   padding = '1rem 1.1rem 0.7rem',
   placement = DEFAULT_SIDE,
+  backdrop = true,
 } = Astro.props;
 ---
 
@@ -49,6 +52,7 @@ const {
   id={`popup-${id}`}
   data-popup={id}
   data-placement={placement}
+  data-backdrop={backdrop ? undefined : 'false'}
   style={`--popup-width:${width};--popup-padding:${padding}`}
   aria-labelledby={title ? `popup-${id}-title` : undefined}
   aria-label={title ? undefined : label}
@@ -102,6 +106,16 @@ const {
       if (!target) return;
 
       const opener = target.closest<HTMLElement>('[data-popup-open]');
+      const openingId = opener?.dataset.popupOpen;
+
+      /* 无遮罩的 popover：点外面任意位置都收起，打开另一个 popover 时也顺手收掉旧的 */
+      for (const dialog of document.querySelectorAll<HTMLDialogElement>(
+        'dialog[data-popup][data-backdrop="false"][open]',
+      )) {
+        if (dialog.dataset.popup === openingId || dialog.contains(target)) continue;
+        closePopup(dialog);
+      }
+
       if (opener) {
         const id = opener.dataset.popupOpen ?? '';
         const dialog = document.querySelector<HTMLDialogElement>(`dialog[data-popup="${id}"]`);
@@ -123,6 +137,18 @@ const {
         if (dialog) closePopup(dialog);
       }
     });
+
+    /* 非模态 dialog 不会触发 cancel，Esc 自己收 */
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      const open = document.querySelectorAll<HTMLDialogElement>(
+        'dialog[data-popup][data-backdrop="false"][open]',
+      );
+      const top = open[open.length - 1];
+      if (!top) return;
+      event.preventDefault();
+      closePopup(top);
+    });
   }
 </script>
 
@@ -141,6 +167,14 @@ const {
 
   /* 贴锚点展开时由脚本写 left / top 并挂上 data-placed，这里只需要去掉自动居中 */
   .popup[data-placed] {
+    margin: 0;
+  }
+
+  /* 无遮罩 popover：脱离 top layer 后改用 fixed + 正常层叠，不压暗也不锁页面 */
+  .popup[data-backdrop='false'] {
+    position: fixed;
+    inset: auto;
+    z-index: 80;
     margin: 0;
   }
 

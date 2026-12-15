@@ -49,6 +49,31 @@ export const DEFAULT_SIDE: Exclude<PopupSide, 'center'> = 'right';
 /** 每个弹窗自己的「出生点」，关闭时照着它缩回去 */
 const origins = new WeakMap<HTMLDialogElement, DOMRect>();
 const closing = new WeakSet<HTMLDialogElement>();
+const observers = new WeakMap<HTMLDialogElement, ResizeObserver>();
+
+/** 按记录下来的锚点把弹窗重新摆一次；内容尺寸变了、但锚点没变时也准 */
+function place(dialog: HTMLDialogElement, panel: HTMLElement, options: PopupOpenOptions): void {
+  const rect = anchorRect(options.anchor);
+  const from = anchorRect(options.origin) ?? rect;
+  const side = options.side ?? (dialog.dataset.placement as PopupSide | undefined) ?? DEFAULT_SIDE;
+
+  if (side === 'center' || !rect) resetPlacement(dialog);
+  else placeBeside(dialog, panel, rect, side, gapFor(options.anchor), from);
+}
+
+/** 盯住面板尺寸：分享弹窗首次打开时占位文案会被生成的图片替换，不重排就会停在旧位置 */
+function watchResize(dialog: HTMLDialogElement, panel: HTMLElement, options: PopupOpenOptions): void {
+  observers.get(dialog)?.disconnect();
+
+  const observer = new ResizeObserver(() => {
+    if (!dialog.open || closing.has(dialog)) return;
+    const currentPanel = dialog.querySelector<HTMLElement>('.popup-panel');
+    if (currentPanel) place(dialog, currentPanel, options);
+  });
+
+  observer.observe(panel);
+  observers.set(dialog, observer);
+}
 
 export function findPopup(id: string): HTMLDialogElement | null {
   return document.querySelector<HTMLDialogElement>(`dialog[data-popup="${id}"]`);
@@ -73,19 +98,18 @@ export function openPopup(id: string, options: PopupOpenOptions = {}): void {
   const dialog = findPopup(id);
   if (!dialog || dialog.open) return;
 
-  dialog.showModal();
+  /* data-backdrop="false" 走非模态：没有 ::backdrop 遮罩，也不锁背景页面 */
+  if (dialog.dataset.backdrop === 'false') dialog.show();
+  else dialog.showModal();
 
   const panel = dialog.querySelector<HTMLElement>('.popup-panel');
   if (!panel) return;
 
-  const rect = anchorRect(options.anchor);
-  const from = anchorRect(options.origin) ?? rect;
-  const side = options.side ?? (dialog.dataset.placement as PopupSide | undefined) ?? DEFAULT_SIDE;
+  const from = anchorRect(options.origin) ?? anchorRect(options.anchor);
 
-  if (side === 'center' || !rect) resetPlacement(dialog);
-  else placeBeside(dialog, panel, rect, side, gapFor(options.anchor), from);
-
+  place(dialog, panel, options);
   origins.set(dialog, from ?? panel.getBoundingClientRect());
+  watchResize(dialog, panel, options);
 
   if (!prefersReducedMotion()) {
     const { dx, dy, scale } = growVector(panel, from);
@@ -119,6 +143,8 @@ export function closePopup(dialog: HTMLDialogElement): void {
   const finish = (): void => {
     dialog.close();
     closing.delete(dialog);
+    observers.get(dialog)?.disconnect();
+    observers.delete(dialog);
   };
 
   if (!panel || !origin || prefersReducedMotion()) {

@@ -44,7 +44,7 @@ const {
   page,
 } = Astro.props;
 
-/* 有 hero 的页面（目前只有首页）：导航栏在顶部透明，内容从首屏底边开始 */
+/* 有 hero 的页面（首页、文章页）：导航栏在顶部透明，内容从 hero 底边开始 */
 const hasHero = Astro.slots.has('hero');
 
 const pick = (group: SideCardConfig[]) =>
@@ -135,8 +135,8 @@ const columns = [
     }
   }
 
-  /* 首页页面指示器跳到 #content 时，给固定在顶部的导航栏让出高度 */
+  /* 页内锚点跳到 #content 时，按当前导航实际占位让出高度（文章页无导航时就是纯 1rem） */
   #content {
-    scroll-margin-top: calc(var(--navbar-height) + 1rem);
+    scroll-margin-top: calc(var(--navbar-offset, 0px) + 1rem);
   }
 </style>

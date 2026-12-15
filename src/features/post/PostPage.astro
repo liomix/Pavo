@@ -1,11 +1,11 @@
 ---
 /**
- * 文章页：一张正文卡 + 左列目录，没有别的卡片。
+ * 文章页：整屏 hero 放文章头（标题 / 元信息 / 标签），导航栏在 hero 上透明悬浮；
+ * 下方一张正文卡 + 两侧吸顶卡片，系列导航收在正文内。
  *
  * 取数与编排在这里，版式零件都在 components 下：
- *   PostHeader 标题 / 元信息 / 标签 · PostBody 正文版式 · PostPager 上下篇 · DirectoryCard 目录 ·
- *   PostTagNavigationBar 右列竖版标签栏。
- * 左右两列各一张卡：目录在左、页面标签在右；中间卡片铺满、正文收在 --reading-width 一行。
+ *   PostHeader hero · PostBody 正文版式 · PostSeries 系列导航（正文内） · PostPager 上下篇 ·
+ *   DirectoryCard 目录 · PostTagNavigationBar 右列竖版标签栏。
  */
 import { render } from 'astro:content';
 import Anchor from '@/components/Anchor.astro';
@@ -52,6 +52,20 @@ const seriesPosts = series
 ---
 
 <ThreeColLayout title={title} description={description || title} cards={[]} scrollbars page="post">
+  {/* 导航栏压在 hero 上完全透明（overlay），滚过 50px 后才玻璃化；
+      文章头浮在 hero 上，正文卡与两侧栏从 hero 底边开始同一水平 */}
+  <PostHeader
+    slot="hero"
+    title={title}
+    published={published}
+    updated={updated}
+    category={category}
+    tags={tags}
+    words={words}
+    minutes={minutes}
+    slug={entry.id}
+  />
+
   {/* 两列各一张卡，吸顶统一由页面用 Anchor 决定，卡片自己不管定位。
       沉浸态里左列会变成整高抽屉 —— class 是抽屉认出这张卡的把手 */}
   <Fragment slot="left">
@@ -80,25 +94,11 @@ const seriesPosts = series
   {/* 卡片与上下篇共用 .post-frame（同一条列宽），卡片里的字走 .post-column */}
   <Container as="article" class="post-frame py-7 md:py-9">
     <div class="post-column">
-      <PostHeader
-        title={title}
-        published={published}
-        updated={updated}
-        category={category}
-        tags={tags}
-        words={words}
-        minutes={minutes}
-        slug={entry.id}
-      />
-
-      {seriesPosts.length > 1 && (
-        <PostSeries name={series!} posts={seriesPosts} currentId={entry.id} />
-      )}
-
-      <div class="my-7 border-t border-dashed border-border" />
-
       <PostBody>
         <Content />
+        {seriesPosts.length > 1 && (
+          <PostSeries name={series!} posts={seriesPosts} currentId={entry.id} />
+        )}
       </PostBody>
 
       <PostFooter
