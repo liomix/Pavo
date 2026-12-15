@@ -1,0 +1,295 @@
+{
+	"category": "bilibili",
+	"basePath": "/assets/emoji/bilibili/",
+	"defaultSize": {
+		"width": 24,
+		"height": 24
+	},
+	"data": [
+		{
+			"id": "1",
+			"title": "bilibili-1",
+			"file-name": "bilibili-1.webp"
+		},
+		{
+			"id": "2",
+			"title": "bilibili-2",
+			"file-name": "bilibili-2.webp"
+		},
+		{
+			"id": "3",
+			"title": "bilibili-3",
+			"file-name": "bilibili-3.webp"
+		},
+		{
+			"id": "4",
+			"title": "bilibili-4",
+			"file-name": "bilibili-4.webp"
+		},
+		{
+			"id": "5",
+			"title": "bilibili-5",
+			"file-name": "bilibili-5.webp"
+		},
+		{
+			"id": "6",
+			"title": "bilibili-6",
+			"file-name": "bilibili-6.webp"
+		},
+		{
+			"id": "7",
+			"title": "bilibili-17",
+			"file-name": "bilibili-7.webp"
+		},
+		{
+			"id": "8",
+			"title": "bilibili-7",
+			"file-name": "bilibili-8.webp"
+		},
+		{
+			"id": "9",
+			"title": "bilibili-8",
+			"file-name": "bilibili-9.webp"
+		},
+		{
+			"id": "10",
+			"title": "bilibili-9",
+			"file-name": "bilibili-10.webp"
+		},
+		{
+			"id": "11",
+			"title": "bilibili-55",
+			"file-name": "bilibili-11.webp"
+		},
+		{
+			"id": "12",
+			"title": "bilibili-52",
+			"file-name": "bilibili-12.webp"
+		},
+		{
+			"id": "13",
+			"title": "bilibili-12",
+			"file-name": "bilibili-13.webp"
+		},
+		{
+			"id": "14",
+			"title": "bilibili-13",
+			"file-name": "bilibili-14.webp"
+		},
+		{
+			"id": "15",
+			"title": "bilibili-14",
+			"file-name": "bilibili-15.webp"
+		},
+		{
+			"id": "16",
+			"title": "bilibili-11",
+			"file-name": "bilibili-16.webp"
+		},
+		{
+			"id": "17",
+			"title": "bilibili-10",
+			"file-name": "bilibili-17.webp"
+		},
+		{
+			"id": "18",
+			"title": "bilibili-25",
+			"file-name": "bilibili-18.webp"
+		},
+		{
+			"id": "19",
+			"title": "bilibili-15",
+			"file-name": "bilibili-19.webp"
+		},
+		{
+			"id": "20",
+			"title": "bilibili-19",
+			"file-name": "bilibili-20.webp"
+		},
+		{
+			"id": "21",
+			"title": "bilibili-16",
+			"file-name": "bilibili-21.webp"
+		},
+		{
+			"id": "22",
+			"title": "bilibili-18",
+			"file-name": "bilibili-22.webp"
+		},
+		{
+			"id": "23",
+			"title": "bilibili-20",
+			"file-name": "bilibili-23.webp"
+		},
+		{
+			"id": "24",
+			"title": "bilibili-21",
+			"file-name": "bilibili-24.webp"
+		},
+		{
+			"id": "25",
+			"title": "bilibili-22",
+			"file-name": "bilibili-25.webp"
+		},
+		{
+			"id": "26",
+			"title": "bilibili-23",
+			"file-name": "bilibili-26.webp"
+		},
+		{
+			"id": "27",
+			"title": "bilibili-24",
+			"file-name": "bilibili-27.webp"
+		},
+		{
+			"id": "28",
+			"title": "bilibili-26",
+			"file-name": "bilibili-28.webp"
+		},
+		{
+			"id": "29",
+			"title": "bilibili-27",
+			"file-name": "bilibili-29.webp"
+		},
+		{
+			"id": "30",
+			"title": "bilibili-28",
+			"file-name": "bilibili-30.webp"
+		},
+		{
+			"id": "31",
+			"title": "bilibili-29",
+			"file-name": "bilibili-31.webp"
+		},
+		{
+			"id": "32",
+			"title": "bilibili-30",
+			"file-name": "bilibili-32.webp"
+		},
+		{
+			"id": "33",
+			"title": "bilibili-31",
+			"file-name": "bilibili-33.webp"
+		},
+		{
+			"id": "34",
+			"title": "bilibili-32",
+			"file-name": "bilibili-34.webp"
+		},
+		{
+			"id": "35",
+			"title": "bilibili-33",
+			"file-name": "bilibili-35.webp"
+		},
+		{
+			"id": "36",
+			"title": "bilibili-34",
+			"file-name": "bilibili-36.webp"
+		},
+		{
+			"id": "37",
+			"title": "bilibili-35",
+			"file-name": "bilibili-37.webp"
+		},
+		{
+			"id": "38",
+			"title": "bilibili-36",
+			"file-name": "bilibili-38.webp"
+		},
+		{
+			"id": "39",
+			"title": "bilibili-37",
+			"file-name": "bilibili-39.webp"
+		},
+		{
+			"id": "40",
+			"title": "bilibili-38",
+			"file-name": "bilibili-40.webp"
+		},
+		{
+			"id": "41",
+			"title": "bilibili-39",
+			"file-name": "bilibili-41.webp"
+		},
+		{
+			"id": "42",
+			"title": "bilibili-40",
+			"file-name": "bilibili-42.webp"
+		},
+		{
+			"id": "43",
+			"title": "bilibili-41",
+			"file-name": "bilibili-43.webp"
+		},
+		{
+			"id": "44",
+			"title": "bilibili-42",
+			"file-name": "bilibili-44.webp"
+		},
+		{
+			"id": "45",
+			"title": "bilibili-43",
+			"file-name": "bilibili-45.webp"
+		},
+		{
+			"id": "46",
+			"title": "bilibili-44",
+			"file-name": "bilibili-46.webp"
+		},
+		{
+			"id": "47",
+			"title": "bilibili-45",
+			"file-name": "bilibili-47.webp"
+		},
+		{
+			"id": "48",
+			"title": "bilibili-46",
+			"file-name": "bilibili-48.webp"
+		},
+		{
+			"id": "49",
+			"title": "bilibili-47",
+			"file-name": "bilibili-49.webp"
+		},
+		{
+			"id": "50",
+			"title": "bilibili-48",
+			"file-name": "bilibili-50.webp"
+		},
+		{
+			"id": "51",
+			"title": "bilibili-49",
+			"file-name": "bilibili-51.webp"
+		},
+		{
+			"id": "52",
+			"title": "bilibili-50",
+			"file-name": "bilibili-52.webp"
+		},
+		{
+			"id": "53",
+			"title": "bilibili-51",
+			"file-name": "bilibili-53.webp"
+		},
+		{
+			"id": "54",
+			"title": "bilibili-53",
+			"file-name": "bilibili-54.webp"
+		},
+		{
+			"id": "55",
+			"title": "bilibili-54",
+			"file-name": "bilibili-55.webp"
+		},
+		{
+			"id": "56",
+			"title": "bilibili-56",
+			"file-name": "bilibili-56.webp"
+		},
+		{
+			"id": "57",
+			"title": "bilibili-57",
+			"file-name": "bilibili-57.webp"
+		}
+	]
+}

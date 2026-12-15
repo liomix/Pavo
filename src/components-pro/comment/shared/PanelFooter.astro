@@ -1,14 +1,16 @@
 ---
 /**
- * 评论面板的底栏：输入条（附件 / 输入框 / 表情 / 发送）+ 表情面板。
+ * 评论面板的底栏：输入条（附件 / 输入框 / 表情 / 发送）。
  *
  * 结构与尺寸照参考站的聊天输入栏复刻，算色一律用本站令牌。
  * 提交只做一件事：把框里的东西序列化成后端认的 Markdown 源（表情是 `:huoying/hy-1:`
  * 短码），派发 `comment:submit`，剩下的交给 `lib/panel.ts`。
  *
+ * 表情包面板拆在 EmojiPanel 里，这里只负责开关与接收它派出的 `comment:emoji-pick`；
  * 附件按钮暂时禁用：后端没有上传接口，让按钮亮着再提示「不支持」比灰着更糟。
- * 表情包素材在 public/images/emoji/<系列>/，面板第一次打开时才去取 <系列>.json。
  */
+import EmojiPanel from './EmojiPanel.astro';
+
 interface Props {
   class?: string;
   /** 输入框占位文案 */
@@ -20,9 +22,7 @@ const { class: className, placeholder = '写点什么…' } = Astro.props;
 
 <div class:list={['panel-footer', className]} data-emoji-open="false">
   {/* 表情面板：贴在输入条上方，往上弹，不占消息区高度 */}
-  <div class="emoji-panel" data-emoji-panel hidden>
-    <div class="emoji-grid" data-emoji-grid></div>
-  </div>
+  <EmojiPanel />
 
   <form class="composer" data-composer data-has-text="false">
     <button
@@ -59,7 +59,7 @@ const { class: className, placeholder = '写点什么…' } = Astro.props;
         class="composer-emoji"
         data-composer-emoji
         aria-expanded="false"
-        title="表情"
+        data-tip="表情"
         aria-label="表情"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -80,17 +80,13 @@ const { class: className, placeholder = '写点什么…' } = Astro.props;
 </div>
 
 <script>
-  const PACK_FILES = ['huoying.json'];
-  const EMOJI_BASE = '/images/emoji/';
-
   const footer = document.querySelector<HTMLElement>('[data-emoji-open]');
   const composer = footer?.querySelector<HTMLFormElement>('[data-composer]');
   const field = footer?.querySelector<HTMLElement>('[data-composer-input]');
   const panel = footer?.querySelector<HTMLElement>('[data-emoji-panel]');
-  const grid = footer?.querySelector<HTMLElement>('[data-emoji-grid]');
   const emojiButton = footer?.querySelector<HTMLButtonElement>('[data-composer-emoji]');
 
-  if (footer && composer && field && panel && grid && emojiButton) {
+  if (footer && composer && field && panel && emojiButton) {
     /** 空态只看文本与图片：只剩一个 <br> 时 :empty 不成立，所以自己判 */
     const syncEmpty = () => {
       const empty = !field.textContent?.trim() && !field.querySelector('img');
@@ -157,73 +153,26 @@ const { class: className, placeholder = '写点什么…' } = Astro.props;
 
     /* ---------------- 表情面板 ---------------- */
 
-    let loaded = false;
-
-    const loadPacks = async () => {
-      if (loaded) return;
-      const sources = await Promise.all(
-        PACK_FILES.map(async (file) => {
-          const response = await fetch(`${EMOJI_BASE}${file}`);
-          if (!response.ok) throw new Error(`表情包 ${file} 取不到`);
-          return response.json();
-        }),
-      );
-
-      for (const source of sources as { category: string; data: { id: string; title?: string; 'file-name': string }[] }[]) {
-        /* JSON 里的 basePath 是参考站的旧路径，这里按素材实际所在的目录拼 */
-        const base = `${EMOJI_BASE}${source.category}/`;
-        for (const item of source.data) {
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.className = 'emoji-item';
-          button.title = item.title?.trim() || item['file-name'];
-
-          const image = document.createElement('img');
-          image.src = base + item['file-name'];
-          image.alt = '';
-          image.loading = 'lazy';
-          image.decoding = 'async';
-
-          button.append(image);
-          grid.append(button);
-        }
-      }
-
-      loaded = true;
-    };
-
     const setEmojiOpen = (open: boolean) => {
       panel.hidden = !open;
       footer.dataset.emojiOpen = String(open);
       emojiButton.setAttribute('aria-expanded', String(open));
     };
 
-    emojiButton.addEventListener('click', async () => {
-      /* 第一次打开才去取素材：面板本来就不常开，不值得让首屏背这个请求 */
-      const willOpen = panel.hasAttribute('hidden');
-      if (willOpen) {
-        try {
-          await loadPacks();
-        } catch {
-          return;
-        }
-      }
-      setEmojiOpen(willOpen);
+    emojiButton.addEventListener('click', () => {
+      setEmojiOpen(panel.hasAttribute('hidden'));
     });
 
-    grid.addEventListener('click', (event) => {
-      const item = (event.target as Element | null)?.closest<HTMLElement>('.emoji-item');
-      const source = item?.querySelector('img')?.getAttribute('src');
-      if (!source) return;
-
-      /* `/images/emoji/huoying/hy-1.webp` → `huoying/hy-1`，提交时再拼回短码 */
-      const match = source.match(/\/images\/emoji\/([^/]+)\/([^./]+)/);
+    /* EmojiPanel 只管选中哪张表情；插入光标与 Markdown 序列化留在输入框这一层 */
+    document.addEventListener('comment:emoji-pick', (event) => {
+      const detail = (event as CustomEvent<{ src?: string; shortcode?: string; title?: string }>).detail;
+      if (!detail?.src || !detail.shortcode) return;
 
       const image = document.createElement('img');
       image.className = 'composer-emoji-inline';
-      image.src = source;
-      image.alt = item?.title ?? '';
-      if (match) image.dataset.shortcode = `${match[1]}/${match[2]}`;
+      image.src = detail.src;
+      image.alt = detail.title ?? '';
+      image.dataset.shortcode = detail.shortcode;
       insertAtCaret(image);
     });
 
@@ -470,81 +419,7 @@ const { class: className, placeholder = '写点什么…' } = Astro.props;
     display: none;
   }
 
-  /* 表情面板：从输入条上方升起，占满整条宽度，内部滚 */
-  .emoji-panel {
-    position: absolute;
-    right: 0;
-    bottom: 100%;
-    left: 0;
-    overflow: hidden;
-    border-top: 1px solid var(--line-divider);
-    background: var(--card-bg);
-    box-shadow: 0 -10px 26px -22px rgb(0 0 0 / 0.6);
-    /* 从输入条后面往上顶出来，收尾干脆不拖沓 */
-    animation: emoji-panel-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  .emoji-panel[hidden] {
-    display: none;
-  }
-
-  /* 高度跟着内容走，封顶 28vh；超了在面板内部滚，不顶走消息区。
-     列宽用 minmax 自适应：弹窗宽时多排几列，格子始终接近正方形，
-     表情才不会被拉成一条扁的（之前固定 8 列 + 2.1rem 高就是这个毛病） */
-  .emoji-grid {
-    display: grid;
-    max-height: 28vh;
-    grid-template-columns: repeat(auto-fill, minmax(2.4rem, 1fr));
-    gap: 0.15rem;
-    padding: 0.4rem;
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-
-  .emoji-item {
-    display: flex;
-    aspect-ratio: 1;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border: 0;
-    border-radius: 0.5rem;
-    background: transparent;
-  }
-
-  .emoji-item:hover {
-    background: color-mix(in oklab, var(--primary) 10%, transparent);
-  }
-
-  .emoji-item:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: -2px;
-  }
-
-  /* 图片按 contain 填满格子：多大的素材都一样大、一样 hover */
-  .emoji-item img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    pointer-events: none;
-    user-select: none;
-  }
-
-  @keyframes emoji-panel-in {
-    from {
-      opacity: 0;
-      /* 相对自身高度：面板高多少就藏多深，看起来是从输入条里升出来 */
-      transform: translateY(38%);
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .emoji-panel {
-      animation: none;
-    }
-
     .composer-tool,
     .composer-emoji,
     .composer-send {

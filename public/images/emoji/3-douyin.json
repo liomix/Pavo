@@ -1,0 +1,110 @@
+{
+	"category": "douyin",
+	"basePath": "/assets/emoji/douyin/",
+	"defaultSize": {
+		"width": 24,
+		"height": 24
+	},
+	"data": [
+		{
+			"id": "1",
+			"title": "1f600",
+			"file-name": "dy-1.png"
+		},
+		{
+			"id": "2",
+			"title": "1f911",
+			"file-name": "dy-2.png"
+		},
+		{
+			"id": "3",
+			"title": "1f926",
+			"file-name": "dy-3.png"
+		},
+		{
+			"id": "4",
+			"title": "1f642",
+			"file-name": "dy-4.png"
+		},
+		{
+			"id": "5",
+			"title": "coz",
+			"file-name": "dy-5.png"
+		},
+		{
+			"id": "6",
+			"title": "1f31a",
+			"file-name": "dy-6.png"
+		},
+		{
+			"id": "7",
+			"title": "1f622-new",
+			"file-name": "dy-7.png"
+		},
+		{
+			"id": "8",
+			"title": "1f60f-new",
+			"file-name": "dy-8.png"
+		},
+		{
+			"id": "9",
+			"title": "1f970",
+			"file-name": "dy-9.png"
+		},
+		{
+			"id": "10",
+			"title": "1f601",
+			"file-name": "dy-10.png"
+		},
+		{
+			"id": "11",
+			"title": "1f60d",
+			"file-name": "dy-11.png"
+		},
+		{
+			"id": "12",
+			"title": "1f436",
+			"file-name": "dy-12.png"
+		},
+		{
+			"id": "13",
+			"title": "1f621",
+			"file-name": "dy-13.png"
+		},
+		{
+			"id": "14",
+			"title": "1f61b",
+			"file-name": "dy-14.png"
+		},
+		{
+			"id": "15",
+			"title": "cp7",
+			"file-name": "dy-15.png"
+		},
+		{
+			"id": "16",
+			"title": "cnv",
+			"file-name": "dy-16.png"
+		},
+		{
+			"id": "17",
+			"title": "1f914",
+			"file-name": "dy-17.png"
+		},
+		{
+			"id": "18",
+			"title": "cnf",
+			"file-name": "dy-18.png"
+		},
+		{
+			"id": "19",
+			"title": "1f437",
+			"file-name": "dy-19.png"
+		},
+		{
+			"id": "20",
+			"title": "1f635",
+			"file-name": "dy-20.png"
+		}
+	]
+}

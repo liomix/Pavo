@@ -1,0 +1,110 @@
+{
+	"category": "baidu",
+	"basePath": "/assets/emoji/baidu/",
+	"defaultSize": {
+		"width": 24,
+		"height": 24
+	},
+	"data": [
+		{
+			"id": "1",
+			"title": "baidu-01",
+			"file-name": "baidu-1.webp"
+		},
+		{
+			"id": "2",
+			"title": "baidu-49",
+			"file-name": "baidu-2.webp"
+		},
+		{
+			"id": "3",
+			"title": "baidu-03",
+			"file-name": "baidu-3.webp"
+		},
+		{
+			"id": "4",
+			"title": "baidu-04",
+			"file-name": "baidu-4.webp"
+		},
+		{
+			"id": "5",
+			"title": "baidu-05",
+			"file-name": "baidu-5.webp"
+		},
+		{
+			"id": "6",
+			"title": "baidu-06",
+			"file-name": "baidu-6.webp"
+		},
+		{
+			"id": "7",
+			"title": "baidu-08",
+			"file-name": "baidu-7.webp"
+		},
+		{
+			"id": "8",
+			"title": "baidu-02",
+			"file-name": "baidu-8.webp"
+		},
+		{
+			"id": "9",
+			"title": "baidu-07",
+			"file-name": "baidu-9.webp"
+		},
+		{
+			"id": "10",
+			"title": "baidu-24",
+			"file-name": "baidu-10.webp"
+		},
+		{
+			"id": "11",
+			"title": "baidu-11",
+			"file-name": "baidu-11.webp"
+		},
+		{
+			"id": "12",
+			"title": "baidu-10",
+			"file-name": "baidu-12.webp"
+		},
+		{
+			"id": "13",
+			"title": "baidu-13",
+			"file-name": "baidu-13.webp"
+		},
+		{
+			"id": "14",
+			"title": "baidu-21",
+			"file-name": "baidu-14.webp"
+		},
+		{
+			"id": "15",
+			"title": "baidu-16",
+			"file-name": "baidu-15.webp"
+		},
+		{
+			"id": "16",
+			"title": "baidu-72",
+			"file-name": "baidu-16.webp"
+		},
+		{
+			"id": "17",
+			"title": "baidu-40",
+			"file-name": "baidu-17.webp"
+		},
+		{
+			"id": "18",
+			"title": "baidu-30",
+			"file-name": "baidu-18.webp"
+		},
+		{
+			"id": "19",
+			"title": "baidu-15",
+			"file-name": "baidu-19.webp"
+		},
+		{
+			"id": "20",
+			"title": "baidu-33",
+			"file-name": "baidu-20.webp"
+		}
+	]
+}

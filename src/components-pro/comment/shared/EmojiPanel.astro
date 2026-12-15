@@ -1,0 +1,252 @@
+---
+/**
+ * 评论表情包面板：贴着输入条上方弹出的表情列表 + 底部表情包菜单栏。
+ *
+ * 面板底色同样透出毛玻璃，但比输入条更淡，让壁纸透上来一点；
+ * 菜单栏每个系列只显示一张图（JSON 里排第一的表情），不放文字，
+ * 点一下切换当前系列；点表情本身只管派发 `comment:emoji-pick`，
+ * 插入输入框与序列化交给 PanelFooter。
+ */
+import { getEmojiPacks, type EmojiPack } from '../lib/emoji';
+
+interface Props {
+  packs?: EmojiPack[];
+  class?: string;
+}
+
+const { packs = getEmojiPacks(), class: className } = Astro.props;
+const packList = packs.filter((pack) => pack.items.length > 0);
+---
+
+<div class:list={['emoji-panel', className]} data-emoji-panel hidden>
+  <div class="emoji-body" data-emoji-body>
+    {
+      packList.map((pack, index) => (
+        <div
+          class="emoji-grid"
+          id={`emoji-pack-${pack.id}`}
+          data-emoji-pack={pack.id}
+          role="tabpanel"
+          aria-label={pack.label}
+          hidden={index !== 0}
+        >
+          {pack.items.map((item) => (
+            <button
+              type="button"
+              class="emoji-item"
+              data-emoji-src={item.src}
+              data-emoji-shortcode={item.shortcode}
+              data-tip={item.title}
+              aria-label={item.title}
+            >
+              <img src={item.src} alt="" loading="lazy" decoding="async" />
+            </button>
+          ))}
+        </div>
+      ))
+    }
+  </div>
+
+  {
+    packList.length > 0 && (
+      <div class="emoji-tabs" data-emoji-tabs role="tablist" aria-label="表情包">
+        {packList.map((pack, index) => (
+          <button
+            type="button"
+            class="emoji-tab"
+            role="tab"
+            data-emoji-tab={pack.id}
+            aria-selected={index === 0 ? 'true' : 'false'}
+            aria-controls={`emoji-pack-${pack.id}`}
+            data-tip={pack.label}
+            aria-label={pack.label}
+          >
+            <img src={pack.cover} alt="" loading="lazy" decoding="async" />
+          </button>
+        ))}
+      </div>
+    )
+  }
+</div>
+
+<script>
+  for (const panel of document.querySelectorAll<HTMLElement>('[data-emoji-panel]')) {
+    const body = panel.querySelector<HTMLElement>('[data-emoji-body]');
+    const tabs = Array.from(panel.querySelectorAll<HTMLElement>('[data-emoji-tab]'));
+    const grids = Array.from(panel.querySelectorAll<HTMLElement>('[data-emoji-pack]'));
+
+    const selectPack = (id: string) => {
+      for (const tab of tabs) {
+        tab.setAttribute('aria-selected', String(tab.dataset.emojiTab === id));
+      }
+      for (const grid of grids) {
+        grid.hidden = grid.dataset.emojiPack !== id;
+      }
+      /* 换包时回到顶部，不然会停在上一包的滚动位置 */
+      if (body) body.scrollTop = 0;
+    };
+
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => {
+        const id = tab.dataset.emojiTab;
+        if (id) selectPack(id);
+      });
+    }
+
+    /* 按下表情时不抢走输入框焦点，光标留在原处，表情才能插对位置 */
+    panel.addEventListener('mousedown', (event) => {
+      if ((event.target as Element | null)?.closest('.emoji-item')) event.preventDefault();
+    });
+
+    panel.addEventListener('click', (event) => {
+      const item = (event.target as Element | null)?.closest<HTMLElement>('.emoji-item');
+      const src = item?.dataset.emojiSrc;
+      const shortcode = item?.dataset.emojiShortcode;
+      if (!item || !src || !shortcode) return;
+
+      document.dispatchEvent(
+        new CustomEvent('comment:emoji-pick', {
+          detail: { src, shortcode, title: item.title },
+        }),
+      );
+    });
+  }
+</script>
+
+<style>
+  /* 从输入条上方升起：底色比输入条淡，毛玻璃透出后面的壁纸 */
+  .emoji-panel {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    display: flex;
+    max-height: 28vh;
+    flex-direction: column;
+    overflow: hidden;
+    border-top: 1px solid var(--line-divider);
+    background: color-mix(in oklab, var(--card-bg) 30%, transparent);
+    backdrop-filter: blur(20px) saturate(1.5);
+    box-shadow: 0 -10px 26px -22px rgb(0 0 0 / 0.6);
+    /* 从输入条后面往上顶出来，收尾干脆不拖沓 */
+    animation: emoji-panel-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .emoji-panel[hidden] {
+    display: none;
+  }
+
+  .emoji-body {
+    min-height: 0;
+    flex: 1;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .emoji-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(2.4rem, 1fr));
+    gap: 0.15rem;
+    padding: 0.4rem;
+  }
+
+  .emoji-grid[hidden] {
+    display: none;
+  }
+
+  .emoji-item {
+    display: flex;
+    aspect-ratio: 1;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+  }
+
+  .emoji-item:hover {
+    background: color-mix(in oklab, var(--primary) 10%, transparent);
+  }
+
+  .emoji-item:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+
+  /* 图片按 contain 填满格子：多大的素材都一样大、一样 hover */
+  .emoji-item img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* 底部菜单栏：每个系列一块圆角按钮，里面只有该包的第一张表情 */
+  .emoji-tabs {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.05rem;
+    padding: 0.2rem 0.35rem;
+    border-top: 1px solid var(--line-divider);
+    overflow-x: auto;
+    overscroll-behavior: contain;
+  }
+
+  .emoji-tab {
+    display: inline-flex;
+    min-width: 1.9rem;
+    height: 1.9rem;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    transition: background-color 0.16s var(--ease-standard);
+  }
+
+  .emoji-tab img {
+    display: block;
+    width: 1.25rem;
+    height: 1.25rem;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .emoji-tab:hover {
+    background: color-mix(in oklab, var(--primary) 10%, transparent);
+  }
+
+  .emoji-tab[aria-selected='true'] {
+    background: color-mix(in oklab, var(--primary) 14%, transparent);
+  }
+
+  .emoji-tab:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+
+  @keyframes emoji-panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(38%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .emoji-panel {
+      animation: none;
+    }
+
+    .emoji-tab {
+      transition: none;
+    }
+  }
+</style>
