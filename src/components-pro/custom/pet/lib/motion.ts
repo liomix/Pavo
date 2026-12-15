@@ -4,9 +4,8 @@
  *
  * 状态很多但关系简单：
  *   待机  ⇄ 转眼（look 向 0/1 缓动）· 眨眼（4–8s 随机）· 戳肚子（0.95s 弹性回弹）
- *   待机  → 捧腹大笑（14.07s）→ 笑倒（resting，停在最后一帧）
+ *   待机  → 捧腹大笑 → 自动站起（0.24s 从末尾帧交叉淡回待机）→ 待机
  *   任意  → 拖动（holding，水平位移换成倾角）→ 落地回弹（0.9s）
- *   笑倒  → 单击站起（0.24s 交叉淡入待机）
  */
 
 export const POKE_DURATION = 0.95;
@@ -34,7 +33,6 @@ export class NaiwaMotion {
   pokeY: number = BELLY.y;
   landingStart = -1;
   dragAngle = 0;
-  resting = false;
   holding = false;
 
   private previous = -1;
@@ -94,9 +92,11 @@ export class NaiwaMotion {
     if (this.playing) {
       this.elapsed = Math.max(0, now - this.start);
       if (this.elapsed >= duration) {
+        /* 笑完不躺尸：自然接 0.24s 的站起交叉淡出，回到待机 */
         this.start = -1;
         this.elapsed = duration;
-        this.resting = true;
+        this.wakeStart = now;
+        this.scheduleBlink(now);
       }
     }
 
@@ -111,7 +111,6 @@ export class NaiwaMotion {
 
     if (
       !this.playing &&
-      !this.resting &&
       !this.holding &&
       !this.landing &&
       !this.poking &&
@@ -159,7 +158,6 @@ export class NaiwaMotion {
   laugh(now: number): boolean {
     if (this.playing) return false;
     this.clearEffects(now);
-    this.resting = false;
     this.start = now;
     this.elapsed = 0;
     return true;
@@ -168,15 +166,7 @@ export class NaiwaMotion {
   stop(): void {
     this.start = -1;
     this.elapsed = 0;
-    this.resting = false;
     this.clearEffects(this.clock);
-  }
-
-  stand(now: number): void {
-    if (!this.resting) return;
-    this.resting = false;
-    this.clearEffects(now);
-    this.wakeStart = now;
   }
 
   static inBelly(x: number, y: number): boolean {
@@ -186,7 +176,7 @@ export class NaiwaMotion {
   }
 
   poke(now: number, x: number, y: number): boolean {
-    if (this.playing || this.resting || this.holding || !NaiwaMotion.inBelly(x, y)) return false;
+    if (this.playing || this.holding || !NaiwaMotion.inBelly(x, y)) return false;
     this.clearEffects(now);
     this.pokeStart = now;
     this.pokeX = x;

@@ -259,8 +259,16 @@ const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
       if (!frame) frame = requestAnimationFrame(paint);
     };
 
-    /** 忙压过一切：卸载/搜索拉数据时不显示"能点"，免得误导 */
-    const applyFace = () => showFace(root.hasAttribute('data-cursor-busy') ? 'wait' : hovering);
+    /** 忙压过一切：卸载/搜索拉数据时不显示"能点"，免得误导；
+        其它组件可以临时往 <html> 挂 data-cursor-override="drag" 接管光标形态（如桌宠悬停） */
+    const applyFace = () => {
+      if (root.hasAttribute('data-cursor-busy')) {
+        showFace('wait');
+        return;
+      }
+      const override = root.dataset.cursorOverride;
+      showFace(override && known.has(override) ? (override as Face) : hovering);
+    };
 
     /* 只在目标换了才判断，不必跟着每一次移动做 closest */
     document.addEventListener(
@@ -273,10 +281,10 @@ const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
       { passive: true },
     );
 
-    /* 「等」可能由任何功能打开或关闭，属性一变就换脸 */
+    /* 「等」/ 外部接管可能由任何功能打开或关闭，属性一变就换脸 */
     new MutationObserver(applyFace).observe(root, {
       attributes: true,
-      attributeFilter: ['data-cursor-busy'],
+      attributeFilter: ['data-cursor-busy', 'data-cursor-override'],
     });
 
     /* 色相是写在 <html> 行内 style 上的；正在显示「等」就把环重染一遍 */
@@ -456,6 +464,12 @@ const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
   :global(:root[data-cursor='custom']),
   :global(:root[data-cursor='custom'] *) {
     cursor: none !important;
+  }
+
+  /* 没启用奶娃光标时，外部用 data-cursor-override="drag" 接管：例如悬浮在桌宠上是抓取态 */
+  :global(:root[data-cursor-override='drag']:not([data-cursor='custom'])),
+  :global(:root[data-cursor-override='drag']:not([data-cursor='custom']) *) {
+    cursor: grab !important;
   }
 
   @media (prefers-reduced-motion: reduce) {

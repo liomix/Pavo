@@ -27,34 +27,12 @@ import idleArt from './source/idle.png';
   ></canvas>
 
   <div class="naiwa-menu" data-naiwa-menu role="menu" aria-label="奶蛙菜单" hidden>
-    <div class="naiwa-menu-title">奶蛙 · 原版陪伴</div>
-    <div class="naiwa-menu-sep" role="separator"></div>
-
     <button type="button" class="naiwa-menu-item" role="menuitem" data-naiwa-action="laugh">
       <span>捧腹大笑（双击）</span>
     </button>
-    <button
-      type="button"
-      class="naiwa-menu-item"
-      role="menuitem"
-      data-naiwa-action="stop"
-      disabled
-    >
-      <span>停止大笑 / 站起来</span>
-    </button>
-    <button
-      type="button"
-      class="naiwa-menu-item"
-      role="menuitemcheckbox"
-      aria-checked="false"
-      data-naiwa-action="sound"
-    >
-      <span>原版笑声</span>
-      <span class="naiwa-menu-check" data-naiwa-check="sound" aria-hidden="true"> </span>
-    </button>
 
     <div class="naiwa-menu-sep" role="separator"></div>
-    <div class="naiwa-menu-title">大小</div>
+    <div class="naiwa-menu-label" aria-hidden="true">大小</div>
 
     <button
       type="button"
@@ -110,7 +88,7 @@ import idleArt from './source/idle.png';
     right: 4.5rem;
     bottom: -10px;
     z-index: 45;
-    width: calc(288px * var(--naiwa-scale, 0.85));
+    width: calc(288px * var(--naiwa-scale, 0.5695));
     aspect-ratio: 288 / 368;
     pointer-events: none;
     user-select: none;
@@ -141,24 +119,22 @@ import idleArt from './source/idle.png';
     display: none;
   }
 
-  /* 右键菜单：卡片玻璃态，跟站内其它浮层同一套令牌 */
+  /* 右键菜单：沿用全站 context-menu 的毛玻璃面板与令牌 */
   .naiwa-menu {
     position: fixed;
-    z-index: 120;
+    z-index: var(--z-popover);
     display: flex;
-    min-width: 11.5rem;
+    min-width: 11rem;
     flex-direction: column;
-    gap: 0.1rem;
-    padding: 0.35rem;
-    border: 1px solid color-mix(in oklab, var(--btn-content) 10%, transparent);
-    border-radius: var(--radius-large);
-    background: color-mix(in oklab, var(--card-bg) 94%, transparent);
+    padding: 0.3rem;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-xl);
+    background: var(--glass-bg);
     box-shadow:
       var(--shadow-glass-inset),
-      0 18px 45px -20px rgb(0 0 0 / 0.45);
-    color: var(--deep-text);
-    font-size: 0.875rem;
-    line-height: 1.4;
+      0 18px 48px -12px rgb(0 0 0 / 0.35);
+    color: var(--btn-content);
+    font-size: 0.8125rem;
     -webkit-backdrop-filter: blur(var(--glass-panel-blur)) saturate(var(--glass-saturate));
     backdrop-filter: blur(var(--glass-panel-blur)) saturate(var(--glass-saturate));
     pointer-events: auto;
@@ -169,52 +145,48 @@ import idleArt from './source/idle.png';
     display: none;
   }
 
-  .naiwa-menu-title {
-    padding: 0.35rem 0.65rem 0.25rem;
+  .naiwa-menu-label {
+    padding: 0.2rem 0.625rem 0.15rem;
     color: var(--content-meta);
-    font-size: 0.75rem;
+    font-size: 0.6875rem;
     letter-spacing: 0.02em;
   }
 
   .naiwa-menu-sep {
     height: 1px;
-    margin: 0.2rem 0.35rem;
+    margin: 0.25rem 0.4rem;
     background: var(--line-divider);
+    opacity: 0.5;
   }
 
   .naiwa-menu-item {
     display: flex;
+    width: 100%;
     align-items: center;
     justify-content: space-between;
     gap: 2rem;
-    width: 100%;
-    padding: 0.42rem 0.65rem;
-    border-radius: var(--radius-md);
-    color: var(--deep-text);
+    padding: 0.45rem 0.625rem;
+    border-radius: var(--radius-lg);
+    color: inherit;
     text-align: left;
     cursor: pointer;
     transition:
-      background-color 0.16s var(--ease-standard),
-      color 0.16s var(--ease-standard);
+      background-color 0.15s ease,
+      color 0.15s ease;
   }
 
-  .naiwa-menu-item:hover:not(:disabled),
+  .naiwa-menu-item:hover,
   .naiwa-menu-item:focus-visible {
-    background: var(--btn-plain-bg-hover);
     color: var(--primary);
-  }
-
-  .naiwa-menu-item:disabled {
-    color: var(--content-meta);
-    cursor: default;
-    opacity: 0.45;
+    background: color-mix(in oklab, var(--primary) 12%, transparent);
   }
 
   .naiwa-menu-check {
     flex: none;
-    width: 1rem;
+    width: 0.875rem;
     color: var(--primary);
-    font-size: 0.8rem;
+    font-size: 0.75rem;
+    line-height: 1;
     text-align: center;
   }
 </style>

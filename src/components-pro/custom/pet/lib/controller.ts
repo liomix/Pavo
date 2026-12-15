@@ -19,6 +19,12 @@ const BLINK_FPS = PET_META.blinkFps;
 
 const STORAGE_KEY = 'pavo:naiwa-pet';
 const SCALE_OPTIONS = [65, 85, 110] as const;
+/**
+ * 三档基准沿用参考项目的 65 / 85 / 110；
+ * 按目标截图实测（左 99×195 / 右 147×293，宽高比平均 ≈ 0.67）整体等比缩小。
+ */
+const SIZE_FACTOR = 0.67;
+const effectiveScale = (scale: number) => scale * SIZE_FACTOR;
 const HOME_RIGHT = 72;
 const ALPHA_HIT = 24;
 const DRAG_THRESHOLD = 5;
@@ -27,14 +33,11 @@ const DOUBLE_CLICK_SLOP = 6;
 
 interface Settings {
   scale: number;
-  sound: boolean;
-  /** 用户是否亲手切过笑声开关；旧版本没这个标记，迁移时按新默认（开）处理 */
-  soundSet: boolean;
   x: number | null;
   y: number | null;
 }
 
-const DEFAULT_SETTINGS: Settings = { scale: 85, sound: true, soundSet: false, x: null, y: null };
+const DEFAULT_SETTINGS: Settings = { scale: 85, x: null, y: null };
 const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, value));
 const isLoaded = (image: HTMLImageElement | null | undefined): image is HTMLImageElement =>
@@ -45,13 +48,10 @@ function readSettings(): Settings {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<Settings> | null;
     if (!raw || typeof raw !== 'object') return { ...DEFAULT_SETTINGS };
     const scale = Number(raw.scale);
-    const soundSet = raw.soundSet === true;
     return {
       scale: SCALE_OPTIONS.includes(scale as (typeof SCALE_OPTIONS)[number])
         ? scale
         : DEFAULT_SETTINGS.scale,
-      sound: soundSet && typeof raw.sound === 'boolean' ? raw.sound : DEFAULT_SETTINGS.sound,
-      soundSet,
       x: typeof raw.x === 'number' && Number.isFinite(raw.x) ? raw.x : null,
       y: typeof raw.y === 'number' && Number.isFinite(raw.y) ? raw.y : null,
     };
@@ -95,7 +95,6 @@ export function initNaiwaPet(): void {
   let assets: PetAssets | null = null;
   let sound: LaughSound | null = null;
   let idleMask: Uint8ClampedArray | null = null;
-  let restMask: Uint8ClampedArray | null = null;
 
   /* 离屏画布：命中测试、取像素、鼓肚子变形的源都共用这一张 */
   const scratch = document.createElement('canvas');
@@ -109,7 +108,14 @@ export function initNaiwaPet(): void {
   const nowSeconds = () => (performance.now() - timeOrigin) / 1000;
 
   // ── 位置与大小 ──────────────────────────────────────────
-  const sizeOf = (scale: number) => ({ w: (W * scale) / 100, h: (H * scale) / 100 });
+  /* 与参考项目 SizeFor 一致：宽高取整数（288×scale/100、368×scale/100 截断小数） */
+  const sizeOf = (scale: number) => {
+    const percent = effectiveScale(scale);
+    return {
+      w: Math.floor((W * percent) / 100),
+      h: Math.floor((H * percent) / 100),
+    };
+  };
 
   let pos = { x: 0, y: 0 };
   const paintPosition = (x: number, y: number) => {
@@ -122,8 +128,8 @@ export function initNaiwaPet(): void {
 
   const clampPosition = (x: number, y: number) => {
     const { w, h } = sizeOf(settings.scale);
-    /* 和桌宠一样允许底部探出一点点（12 × 缩放比例的透明留白） */
-    const allowance = (12 * settings.scale) / 100;
+    /* 和桌宠一样允许底部探出一点点（12 × 实际缩放比例的透明留白） */
+    const allowance = (12 * effectiveScale(settings.scale)) / 100;
     return {
       x: clamp(x, 0, Math.max(0, window.innerWidth - w)),
       y: clamp(y, 0, Math.max(0, window.innerHeight - h + allowance)),
@@ -137,12 +143,15 @@ export function initNaiwaPet(): void {
 
   const resetHome = () => {
     const { w, h } = sizeOf(settings.scale);
-    const allowance = (12 * settings.scale) / 100;
+    const allowance = (12 * effectiveScale(settings.scale)) / 100;
     place(window.innerWidth - w - HOME_RIGHT, window.innerHeight - h + allowance);
   };
 
   const applyScale = () => {
-    root.style.setProperty('--naiwa-scale', String(settings.scale / 100));
+    const { w, h } = sizeOf(settings.scale);
+    root.style.setProperty('--naiwa-scale', String(effectiveScale(settings.scale) / 100));
+    root.style.width = `${w}px`;
+    root.style.height = `${h}px`;
   };
 
   const setScale = (scale: number) => {
@@ -232,7 +241,7 @@ export function initNaiwaPet(): void {
     const squash = motion.squash;
     const scaleX = motion.holding ? 1.008 : 1 + squash;
     const scaleY = motion.holding ? 1.018 : 1 - squash;
-    const lift = motion.holding ? -(2 * settings.scale) / 100 : 0;
+    const lift = motion.holding ? -(2 * effectiveScale(settings.scale)) / 100 : 0;
 
     stage.style.transformOrigin = `50% ${motion.holding ? 56 : 95.65}%`;
     stage.style.transform = `translateY(${lift}px) rotate(${motion.dragAngle}deg) scale(${scaleX}, ${scaleY})`;
@@ -240,13 +249,11 @@ export function initNaiwaPet(): void {
 
   const visualKey = () => {
     const m = motion;
-    let key = m.resting
-      ? 'R'
-      : m.playing
-        ? `L${Math.floor(m.elapsed * FPS)}`
-        : m.blinking
-          ? `B${m.look > 0.5 ? 1 : 0}/${Math.floor((m.clock - m.blinkStart) * BLINK_FPS)}`
-          : `E${Math.round(m.look * (PET_META.eyeFrames - 1))}`;
+    let key = m.playing
+      ? `L${Math.floor(m.elapsed * FPS)}`
+      : m.blinking
+        ? `B${m.look > 0.5 ? 1 : 0}/${Math.floor((m.clock - m.blinkStart) * BLINK_FPS)}`
+        : `E${Math.round(m.look * (PET_META.eyeFrames - 1))}`;
     if (m.poking || m.moving || m.waking) key += `/M${Math.floor(m.clock * 60)}`;
     return key;
   };
@@ -261,9 +268,7 @@ export function initNaiwaPet(): void {
 
     ctx.clearRect(0, 0, W, H);
 
-    if (m.resting) {
-      drawImageAlpha(laughFrame(LAUGH_COUNT - 1), 1);
-    } else if (m.waking) {
+    if (m.waking) {
       const t = clamp((m.clock - m.wakeStart) / WAKE_DURATION, 0, 1);
       drawImageAlpha(laughFrame(LAUGH_COUNT - 1), 1 - t);
       drawImageAlpha(eyeFrame(m.look), t);
@@ -297,16 +302,8 @@ export function initNaiwaPet(): void {
     const y = ((clientY - rect.top) / rect.height) * H;
     if (x < 0 || x >= W || y < 0 || y >= H) return false;
 
-    let mask = idleMask;
-    if (motion.resting) {
-      if (!restMask) {
-        const last = assets?.laugh[LAUGH_COUNT - 1];
-        if (isLoaded(last)) restMask = alphaOf(last);
-      }
-      if (restMask) mask = restMask;
-    }
-    if (!mask) return false;
-    return mask[(Math.floor(y) * W + Math.floor(x)) * 4 + 3]! > ALPHA_HIT;
+    if (!idleMask) return false;
+    return idleMask[(Math.floor(y) * W + Math.floor(x)) * 4 + 3]! > ALPHA_HIT;
   };
 
   // ── 声音：Web Audio，一次大笑一个 BufferSource ───────────
@@ -322,7 +319,8 @@ export function initNaiwaPet(): void {
   const laugh = (now: number) => {
     warmLaugh();
     if (!motion.laugh(now)) return;
-    if (settings.sound) playSound();
+    /* 原版笑声固定跟随大笑播放，不提供开关 */
+    playSound();
     render(true);
   };
 
@@ -346,20 +344,12 @@ export function initNaiwaPet(): void {
   };
 
   const updateMenu = () => {
-    const stopItem = menu.querySelector<HTMLButtonElement>('[data-naiwa-action="stop"]');
-    if (stopItem) stopItem.disabled = !(motion.playing || motion.resting);
-
     menu.querySelectorAll<HTMLElement>('[data-naiwa-check]').forEach((mark) => {
-      const kind = mark.dataset.naiwaCheck;
-      const item = mark.closest<HTMLElement>('[data-naiwa-action]');
-      if (kind === 'sound') {
-        mark.textContent = settings.sound ? '✓' : ' ';
-        item?.setAttribute('aria-checked', String(settings.sound));
-      } else {
-        const selected = Number(kind) === settings.scale;
-        mark.textContent = selected ? '✓' : ' ';
-        item?.setAttribute('aria-checked', String(selected));
-      }
+      const selected = Number(mark.dataset.naiwaCheck) === settings.scale;
+      mark.textContent = selected ? '✓' : ' ';
+      mark
+        .closest<HTMLElement>('[data-naiwa-action]')
+        ?.setAttribute('aria-checked', String(selected));
     });
   };
 
@@ -383,20 +373,6 @@ export function initNaiwaPet(): void {
     if (action === 'laugh') {
       hideMenu();
       laugh(nowSeconds());
-    } else if (action === 'stop') {
-      hideMenu();
-      if (motion.resting) motion.stand(nowSeconds());
-      else stopLaugh();
-      updateMenu();
-      render(true);
-    } else if (action === 'sound') {
-      /* 播放中关闭立即静音；播放中开启下次大笑才生效，避免声画错位 */
-      settings.sound = !settings.sound;
-      settings.soundSet = true;
-      if (!settings.sound) stopSound();
-      else sound?.unlock();
-      writeSettings(settings);
-      updateMenu();
     } else if (action === 'size') {
       const scale = Number(target.dataset.size);
       if (SCALE_OPTIONS.includes(scale as (typeof SCALE_OPTIONS)[number])) {
@@ -526,12 +502,6 @@ export function initNaiwaPet(): void {
         return;
       }
 
-      if (motion.resting) {
-        motion.stand(now);
-        render(true);
-        return;
-      }
-
       const rect = root.getBoundingClientRect();
       const x = ((event.clientX - rect.left) / rect.width) * W;
       const y = ((event.clientY - rect.top) / rect.height) * H;
@@ -589,16 +559,28 @@ export function initNaiwaPet(): void {
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && motion.playing) stopLaugh();
+    if (!document.hidden) return;
+    setCursorOver(false);
+    if (motion.playing) stopLaugh();
   });
 
   // ── 主循环与启动 ────────────────────────────────────────
+  const html = document.documentElement;
+  let cursorOver = false;
+  const setCursorOver = (over: boolean) => {
+    if (over === cursorOver) return;
+    cursorOver = over;
+    if (over) html.dataset.cursorOverride = 'drag';
+    else if (html.dataset.cursorOverride === 'drag') delete html.dataset.cursorOverride;
+  };
+
   const tick = () => {
     requestAnimationFrame(tick);
     if (!assets) return;
 
     const now = nowSeconds();
     const over = menu.hidden && hitTest(pointer.x, pointer.y);
+    setCursorOver(over);
     if (over) warmLaugh();
     const wasPlaying = motion.playing;
 
