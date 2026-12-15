@@ -1,0 +1,13 @@
+---
+/**
+ * 站点访问上报：每个页面挂一次，页面加载时上报一次访问；
+ * 不渲染可见内容，只是把核心行为接到页面上。
+ */
+---
+<span hidden data-site-stats-tracker></span>
+
+<script>
+  import { recordSiteVisit } from './lib/stats';
+
+  void recordSiteVisit();
+</script>

@@ -13,6 +13,7 @@
 import Icon from '@/components/Icon/Icon.astro';
 import NumberAnimated from '@/components/NumberAnimated.astro';
 import Tag from '@/components/Tag.astro';
+import PostViews from '@/components-pro/site-stats/PostViews.astro';
 import { relativeDateParts } from '@/lib/format/date';
 
 interface Props {
@@ -23,11 +24,11 @@ interface Props {
   tags: string[];
   words: number;
   minutes: number;
-  /** 阅读量；没有就显示占位符 */
-  views?: number;
+  /** 文章 slug：用于记录 / 读取阅读量 */
+  slug: string;
 }
 
-const { title, published, updated, category, tags, words, minutes, views } = Astro.props;
+const { slug, title, published, updated, category, tags, words, minutes } = Astro.props;
 
 /* 时间只显示一条：有更新时间就用它，走相对时间（今天 / 28天前 / 2个月前）。
    数字与单位分开取，「今天」这种没有数字的场合直接出文案 */
@@ -87,7 +88,7 @@ const archiveUrl = (key: 'category' | 'tag', value: string) =>
 
     <span class="post-meta-item">
       <Icon name="eye" size={16} class="post-meta-icon" />
-      <NumberAnimated value={views ?? null} suffix="次阅读" />
+      <PostViews slug={slug} track suffix="次阅读" />
     </span>
   </div>
 

@@ -1,16 +1,17 @@
 ---
 import Font from '@/components/Font.astro';
 import ScrollBar from '@/components/ScrollBar.astro';
-import CommentExhaledButton from '@/components-pro/floating-button/CommentExhaledButton.astro';
+import CommentExhaledButton from '@/components-pro/floating-bar/CommentExhaledButton.astro';
 import Tooltip from '@/components/Tooltip.astro';
 import NaiwaCursor from '@/components-pro/custom/cursor/NaiwaCursor.astro';
-import BackToTopButton from '@/components-pro/floating-button/BackToTopButton.astro';
-import FloatingButtonBar from '@/components-pro/floating-button/FloatingButtonBar.astro';
-import ImmersiveButton from '@/components-pro/floating-button/ImmersiveButton.astro';
-import ImmersiveTocButton from '@/components-pro/floating-button/ImmersiveTocButton.astro';
+import BackToTopButton from '@/components-pro/floating-bar/BackToTopButton.astro';
+import FloatingButtonBar from '@/components-pro/floating-bar/FloatingButtonBar.astro';
+import ImmersiveButton from '@/components-pro/floating-bar/ImmersiveButton.astro';
+import ImmersiveTocButton from '@/components-pro/floating-bar/ImmersiveTocButton.astro';
 import MiniPlayer from '@/components-pro/music/MiniPlayer.astro';
 import RightClickMenu from '@/components-pro/RightClickMenu.astro';
 import SearchPop from '@/components-pro/search/SearchPop.astro';
+import SiteStatsTracker from '@/components-pro/site-stats/SiteStatsTracker.astro';
 import SettingsPop from '@/components-pro/settings/SettingsPop.astro';
 import ThemePop from '@/components-pro/settings/theme/ThemePop.astro';
 import '@/design-system/app.css';
@@ -105,6 +106,9 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
   </head>
   <body class="flex min-h-screen flex-col bg-background text-foreground">
     <slot />
+
+    {/* 站点访问统计：全站每页加载上报一次访问，统计卡与文章浏览量共用同一套核心逻辑 */}
+    <SiteStatsTracker />
 
     {/* 左下角迷你播放条：全站只挂一份，音频与状态都在 lib/music */}
     <MiniPlayer />

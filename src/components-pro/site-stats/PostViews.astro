@@ -1,0 +1,70 @@
+---
+/**
+ * 文章浏览量：列表页批量读取，文章页顺带记一次阅读并显示最新值。
+ *
+ * 后端接口回来前显示占位符「—」；同一页上的所有实例共用一次批量读取。
+ */
+interface Props {
+  /** 文章 slug */
+  slug: string;
+  /** 是否把这次打开记一次阅读量（文章页用） */
+  track?: boolean;
+  /** 数字后的后缀，例如「次阅读」 */
+  suffix?: string;
+  class?: string;
+}
+
+const { slug, track = false, suffix = '', class: className } = Astro.props;
+---
+
+<span
+  class:list={['post-views', className]}
+  data-post-views
+  data-post-views-slug={slug}
+  data-post-views-suffix={suffix || undefined}
+  data-post-views-track={track ? 'true' : undefined}
+>—</span>
+
+<script>
+  import { loadPostViews, recordPostView } from './lib/stats';
+  import { formatCount } from '@/lib/format/number';
+
+  const nodes = [...document.querySelectorAll<HTMLElement>('[data-post-views]')];
+
+  if (nodes.length > 0) {
+    const paint = (slug: string, views: number) => {
+      for (const node of nodes) {
+        if (node.dataset.postViewsSlug !== slug) continue;
+        node.textContent = `${formatCount(views)}${node.dataset.postViewsSuffix ?? ''}`;
+      }
+    };
+
+    const tracked = new Set<string>();
+    const listed = new Set<string>();
+
+    for (const node of nodes) {
+      const slug = node.dataset.postViewsSlug;
+      if (!slug) continue;
+      if (node.dataset.postViewsTrack === 'true') tracked.add(slug);
+      else listed.add(slug);
+    }
+
+    for (const slug of tracked) {
+      void recordPostView(slug).then((views) => {
+        if (typeof views === 'number') paint(slug, views);
+      });
+    }
+
+    if (listed.size > 0) {
+      void loadPostViews([...listed]).then((counts) => {
+        for (const [slug, views] of Object.entries(counts)) paint(slug, views);
+      });
+    }
+  }
+</script>
+
+<style>
+  .post-views {
+    font-variant-numeric: tabular-nums;
+  }
+</style>

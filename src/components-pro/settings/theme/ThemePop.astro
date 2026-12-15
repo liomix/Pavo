@@ -2,7 +2,7 @@
 import Icon from '@/components/Icon/Icon.astro';
 import Popup from '@/components/Popup.astro';
 import AppearanceSetting from './AppearanceSetting.astro';
-import CursorSetting from './CursorSetting.astro';
+import OtherSettings from './OtherSettings.astro';
 
 /**
  * 主题设置弹窗。
@@ -51,7 +51,7 @@ const tabs = [
       <p class="pane-hint">布局设置还没做。</p>
     </div>
     <div data-pane="other" hidden>
-      <CursorSetting />
+      <OtherSettings />
     </div>
   </div>
 </Popup>

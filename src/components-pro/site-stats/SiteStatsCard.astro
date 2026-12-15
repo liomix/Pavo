@@ -1,0 +1,160 @@
+---
+/**
+ * 站点统计卡（右列）：总字数 / 访问量 / 访客数 / 已运行 + 发布热力图 + 最近文章。
+ *
+ * 「总字数 / 已运行 / 热力图 / 最近文章」来自内容集合；「访问量 / 访客数」走后端统计：
+ * 页面加载后（和全局 SiteStatsTracker 共用同一次访问上报）回填，接口没回来时显示占位符。
+ */
+import { siteConfig } from '@/config/site';
+import { getSortedPosts } from '@/lib/posts';
+import { readingStats } from '@/lib/reading-time';
+import CardHeader from '@/components-pro/CardHeader.astro';
+import StatTile from '@/components-pro/side-card/shared/StatTile.astro';
+
+const posts = await getSortedPosts();
+const publishedDates = posts.map((post) => post.data.published);
+
+const totalWords = posts.reduce((sum, post) => sum + readingStats(post.body).words, 0);
+const days = Math.max(
+  1,
+  Math.floor((Date.now() - new Date(siteConfig.startDate).getTime()) / 86_400_000),
+);
+
+/** 上万折成 1.6w，一眼能读完；不到一万直接给数字。折算在这里做完，组件只认「小数位 + 后缀」 */
+const words =
+  totalWords >= 10_000
+    ? { value: totalWords / 10_000, decimals: 1, suffix: 'w' }
+    : { value: totalWords, decimals: 0, suffix: '' };
+
+/* 发布热力图：横向 12 列是月份，纵向 4 行是当月第几周；格子颜色深浅表示该周发文量 */
+const HEAT_MONTHS = 12;
+const HEAT_WEEKS = 4;
+const thisYear = new Date().getFullYear();
+
+/** 1-7 号算第 1 周，29 号之后并进第 4 周，保证只有 4 行 */
+const weekOf = (date: Date) => Math.min(HEAT_WEEKS - 1, Math.floor((date.getDate() - 1) / 7));
+
+/* counts[week][month] */
+const heatCounts = Array.from({ length: HEAT_WEEKS }, () => Array<number>(HEAT_MONTHS).fill(0));
+for (const date of publishedDates) {
+  if (date.getFullYear() !== thisYear) continue;
+  heatCounts[weekOf(date)][date.getMonth()] += 1;
+}
+
+/* 按「行优先」展开：第一行是 12 个月的第 1 周，与参考站的 DOM 顺序一致 */
+const heatCells = heatCounts.flatMap((row, week) =>
+  row.map((count, month) => ({
+    month,
+    week,
+    count,
+    level: Math.min(3, count),
+  })),
+);
+
+const twoDigits = (value: number) => `${value}`.padStart(2, '0');
+
+const recent = posts.slice(0, 3).map((post) => ({
+  href: `/posts/${post.id}`,
+  title: post.data.title,
+  date: `${twoDigits(post.data.published.getMonth() + 1)}-${twoDigits(post.data.published.getDate())}`,
+}));
+---
+
+<CardHeader title="站点统计" icon="chart-column">
+  <div class="grid grid-cols-2 gap-2">
+    <StatTile value={words.value} decimals={words.decimals} suffix={words.suffix} label="总字数" />
+    <div class="contents" data-site-stat="views">
+      <StatTile value={null} label="访问量" />
+    </div>
+    <div class="contents" data-site-stat="visitors">
+      <StatTile value={null} label="访客数" />
+    </div>
+    <StatTile value={days} label="已运行" />
+  </div>
+
+  <div class="pt-3 text-[0.6875rem] leading-none text-muted-foreground">
+    <div class="mb-1 grid grid-cols-12 gap-[3px]" aria-hidden="true">
+      {
+        Array.from({ length: HEAT_MONTHS }, (_, index) => (
+          <span class="text-center text-[9px]">{index + 1}</span>
+        ))
+      }
+    </div>
+
+    <div class="grid grid-cols-12 gap-[3px]">
+      {
+        heatCells.map((cell) => (
+          <span
+            class="heat-cell aspect-square rounded-[2px] bg-primary-soft"
+            data-level={cell.level}
+            data-tip={`${cell.month + 1}月第${cell.week + 1}周，${cell.count}篇文章`}
+          />
+        ))
+      }
+    </div>
+  </div>
+
+  {
+    recent.length > 0 && (
+      <ul class="mt-1.5 flex flex-col gap-px border-t border-border pt-1.5">
+        {recent.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              class="flex items-center gap-2 rounded px-1.5 py-1 transition-colors hover:bg-primary-soft"
+            >
+              <span class="truncate text-[0.8125rem] leading-5 text-muted-foreground">{item.title}</span>
+              <span class="ml-auto shrink-0 text-[0.6875rem] leading-5 tabular-nums">{item.date}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</CardHeader>
+
+<style>
+  /* 参考站的色阶：空 = 主题色浅底，1 篇起叠加主题色，越深越多 */
+  .heat-cell[data-level='1'] {
+    background: var(--primary);
+    opacity: 0.45;
+  }
+
+  .heat-cell[data-level='2'] {
+    background: var(--primary);
+    opacity: 0.7;
+  }
+
+  .heat-cell[data-level='3'] {
+    background: var(--primary);
+  }
+</style>
+
+<script>
+  import { formatCount } from '@/lib/format/number';
+  import type { SiteStats } from './lib/api';
+  import { recordSiteVisit, SITE_STATS_EVENT } from './lib/stats';
+
+  const paint = (stats: SiteStats) => {
+    for (const [key, value] of [
+      ['views', stats.views],
+      ['visitors', stats.visitors],
+    ] as const) {
+      for (const host of document.querySelectorAll<HTMLElement>(
+        `[data-site-stat="${key}"] [data-number]`,
+      )) {
+        host.textContent = formatCount(value);
+        host.dataset.value = String(value);
+      }
+    }
+  };
+
+  document.addEventListener(SITE_STATS_EVENT, (event) => {
+    paint((event as CustomEvent<SiteStats>).detail);
+  });
+
+  /* 与全局 tracker 共享同一个访问上报 Promise：这里只是要结果，不会多记一次 */
+  void recordSiteVisit().then((stats) => {
+    if (stats) paint(stats);
+  });
+</script>
