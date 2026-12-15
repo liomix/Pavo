@@ -12,9 +12,11 @@ interface Props {
   overlay?: boolean;
   /** 下滑是否收起导航栏。内容页（关于我、图书）传 false，导航常驻 */
   hideOnScroll?: boolean;
+  /** 有 hero 时整个 hero 范围内保持全透明（文章页用；首页保持滚过 50px 玻璃化） */
+  overlayHold?: boolean;
 }
 
-const { overlay = false, hideOnScroll = true } = Astro.props;
+const { overlay = false, hideOnScroll = true, overlayHold = false } = Astro.props;
 ---
 
 <NavBar
@@ -22,4 +24,5 @@ const { overlay = false, hideOnScroll = true } = Astro.props;
   links={navLinks}
   overlay={overlay}
   hideOnScroll={hideOnScroll}
+  overlayHold={overlayHold}
 />

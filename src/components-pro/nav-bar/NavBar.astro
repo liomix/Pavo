@@ -24,9 +24,11 @@ interface Props {
   overlay?: boolean;
   /** 下滑是否收起导航栏。内容页（关于我、图书）传 false，导航常驻 */
   hideOnScroll?: boolean;
+  /** 有 hero 时，是否在整个 hero 范围内保持全透明（默认滚过 50px 就玻璃化，首页保持这个节奏） */
+  overlayHold?: boolean;
 }
 
-const { siteName, links, overlay = false, hideOnScroll = true } = Astro.props;
+const { siteName, links, overlay = false, hideOnScroll = true, overlayHold = false } = Astro.props;
 ---
 
 <header
@@ -34,6 +36,7 @@ const { siteName, links, overlay = false, hideOnScroll = true } = Astro.props;
   data-navbar-root
   data-immersive="hide"
   data-overlay={overlay ? '' : undefined}
+  data-overlay-hold={overlayHold ? '' : undefined}
   data-hide-on-scroll={hideOnScroll ? undefined : 'false'}
 >
   <div class="nav-motion">
@@ -339,14 +342,23 @@ const { siteName, links, overlay = false, hideOnScroll = true } = Astro.props;
       const delta = scrollY - lastScrollY;
       lastScrollY = scrollY;
 
-      /* 压在 hero 上时：整段 hero 都保持完全透明，直到内容卡片顶到导航下沿才玻璃化 */
       const overlay = root.hasAttribute('data-overlay');
+      const holdOverlay = root.hasAttribute('data-overlay-hold');
+      const navHeight = root.offsetHeight || 72;
+
+      /* 玻璃化时机：
+         - 默认（首页）：滚过 50px 就变玻璃，hero 边界按整屏算；
+         - overlayHold（文章页）：整段 hero 保持全透明，内容顶到导航下沿才玻璃化 */
       const contentTop = overlay
         ? (document.getElementById('content')?.offsetTop ?? window.innerHeight)
         : 0;
-      const navHeight = root.offsetHeight || 72;
-      const heroBoundary = overlay ? Math.max(0, contentTop - navHeight) : 0;
-      root.toggleAttribute('data-scrolled', overlay ? scrollY > Math.max(50, heroBoundary) : scrollY > 50);
+      const heroBoundary = overlay
+        ? holdOverlay
+          ? Math.max(0, contentTop - navHeight)
+          : window.innerHeight
+        : 0;
+      const glassAt = overlay && holdOverlay ? Math.max(50, heroBoundary) : 50;
+      root.toggleAttribute('data-scrolled', scrollY > glassAt);
 
       // 压在 hero 上时永不收起，否则下滑刚进内容区导航就没了，观感很怪
       const overHero = overlay && scrollY < heroBoundary;

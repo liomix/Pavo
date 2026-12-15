@@ -51,7 +51,7 @@ const seriesPosts = series
   : [];
 ---
 
-<ThreeColLayout title={title} description={description || title} cards={[]} scrollbars page="post">
+<ThreeColLayout title={title} description={description || title} cards={[]} scrollbars page="post" overlayHold>
   {/* 导航栏压在 hero 上完全透明（overlay），滚过 50px 后才玻璃化；
       文章头浮在 hero 上，正文卡与两侧栏从 hero 底边开始同一水平 */}
   <PostHeader

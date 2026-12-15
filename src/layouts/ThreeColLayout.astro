@@ -29,6 +29,8 @@ interface Props {
   cards?: SideCardType[];
   /** 下滑收起导航栏。默认不收起 —— 内容页一直看得到导航 */
   hideNavbar?: boolean;
+  /** 有 hero 时整个 hero 内导航保持全透明（文章页用；默认首页是滚过 50px 玻璃化） */
+  overlayHold?: boolean;
   /** 显示页面滚动条；只有文章页开（最高指示：其余页面与组件默认隐藏） */
   scrollbars?: boolean;
   /** 页面身份（目前只有 post），落到 <html data-page> 供首帧脚本与文章页专属功能认 */
@@ -40,6 +42,7 @@ const {
   description,
   cards: picked,
   hideNavbar = false,
+  overlayHold = false,
   scrollbars = false,
   page,
 } = Astro.props;
@@ -84,7 +87,7 @@ const columns = [
 <BaseLayout title={title} description={description} scrollbars={scrollbars} page={page}>
   <Wallpaper />
 
-  <SiteHeader overlay={hasHero} hideOnScroll={hideNavbar} />
+  <SiteHeader overlay={hasHero} hideOnScroll={hideNavbar} overlayHold={overlayHold} />
 
   <slot name="hero" />
 
