@@ -88,6 +88,7 @@ export const customIcons = [
   'site-deepseek',
   'site-calendar-edit',
   'site-comment',
+  'site-scroll-down',
   'post-immersive-enter',
   'post-immersive-exit',
 ] as const;

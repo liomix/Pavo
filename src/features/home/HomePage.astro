@@ -2,7 +2,7 @@
 import TabNavBar from '@/components-pro/tab-nav-bar/TabNavBar.astro';
 import ThreeColLayout from '@/layouts/ThreeColLayout.astro';
 import type { Post } from '@/lib/posts';
-import HomeBanner from './shared/HomeBanner.astro';
+import HomeHeader from './shared/HomeHeader.astro';
 import PostGrid from './shared/PostGrid.astro';
 
 interface Props {
@@ -13,7 +13,7 @@ const { posts } = Astro.props;
 ---
 
 <ThreeColLayout hideNavbar>
-  <HomeBanner slot="hero" />
+  <HomeHeader slot="hero" />
   <TabNavBar slot="above" />
   <PostGrid posts={posts} />
 </ThreeColLayout>

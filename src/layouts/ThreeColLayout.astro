@@ -134,4 +134,9 @@ const columns = [
       grid-template-columns: var(--grid-columns);
     }
   }
+
+  /* 首页页面指示器跳到 #content 时，给固定在顶部的导航栏让出高度 */
+  #content {
+    scroll-margin-top: calc(var(--navbar-height) + 1rem);
+  }
 </style>

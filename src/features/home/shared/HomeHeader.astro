@@ -1,4 +1,5 @@
 ---
+import Icon from '@/components/Icon/Icon.astro';
 import { bannerConfig } from '@/config/banner';
 
 const { enable, title, subtitle, typewriter } = bannerConfig;
@@ -27,6 +28,10 @@ const typing = typewriter.enable && words.length > 1;
           </p>
         )}
       </div>
+
+      <a href="#content" class="scroll-down" data-scroll-indicator aria-label="向下滚动">
+        <Icon name="site-scroll-down" size={30} />
+      </a>
     </section>
   )
 }
@@ -90,6 +95,64 @@ const typing = typewriter.enable && words.length > 1;
       animation: none;
     }
   }
+
+  /* 页面指示器：压在首屏底部的白色细勾，下滑过 100px 后 JS 挂 data-hidden 淡出；
+     链接本身走 #content（全局平滑滚动），不另写点击脚本 */
+  .scroll-down {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    translate: -50% 0;
+    z-index: 10;
+    display: flex;
+    color: rgb(255 255 255 / 0.8);
+    transition:
+      opacity 0.4s ease,
+      color 0.2s var(--ease-standard);
+  }
+
+  .scroll-down:hover {
+    color: #fff;
+  }
+
+  .scroll-down[data-hidden] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .scroll-down :global(svg) {
+    display: block;
+    width: 30px;
+    height: 18px;
+    animation: scroll-down-bounce 2s ease-in-out infinite;
+  }
+
+  @keyframes scroll-down-bounce {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(8px);
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .scroll-down {
+      bottom: 3rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scroll-down {
+      transition: none;
+    }
+
+    .scroll-down :global(svg) {
+      animation: none;
+    }
+  }
 </style>
 
 <script>
@@ -125,5 +188,30 @@ const typing = typewriter.enable && words.length > 1;
 
       void run();
     }
+  }
+</script>
+
+<script>
+  const indicator = document.querySelector<HTMLElement>('[data-scroll-indicator]');
+
+  if (indicator) {
+    let ticking = false;
+
+    const sync = () => {
+      ticking = false;
+      indicator.toggleAttribute('data-hidden', window.scrollY > 100);
+    };
+
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(sync);
+      },
+      { passive: true },
+    );
+
+    sync();
   }
 </script>
