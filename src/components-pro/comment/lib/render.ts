@@ -147,7 +147,10 @@ export function setViewState(root: HTMLElement, state: ViewState, message?: stri
   const scroller = scrollerOf(root);
   scroller.dataset.state = state;
 
-  const slot = scroller.querySelector<HTMLElement>('[data-comment-message]');
+  /* 错误态也用 EmptyState 渲染文案，消息落在它的说明里 */
+  const slot = scroller.querySelector<HTMLElement>(
+    '[data-state-block="error"] .empty-state-desc',
+  );
   if (slot && message) slot.textContent = message;
 }
 

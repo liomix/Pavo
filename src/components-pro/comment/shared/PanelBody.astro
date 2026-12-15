@@ -48,17 +48,18 @@ const {
   }
 
   <div class="panel-scroll" data-comment-list data-state="idle" {...rest}>
-    <div class="panel-status" data-state-block="loading" role="status">
-      <Loading />
-      <span>正在加载评论…</span>
+    {/* 加载 / 错误 / 空态三块统一借 EmptyState 的版式；加载态把插画槽换成 Loading */}
+    <div class="panel-state" data-state-block="loading" role="status">
+      <EmptyState description="正在加载评论…">
+        <Loading slot="art" />
+      </EmptyState>
     </div>
 
-    <div class="panel-status panel-status--error" data-state-block="error" role="alert">
-      <span data-comment-message>评论没加载出来</span>
+    <div class="panel-state panel-state--error" data-state-block="error" role="alert">
+      <EmptyState description="评论没加载出来" />
     </div>
 
-    <div class="panel-empty" data-state-block="empty">
-      {/* 空态只借 EmptyState：插画、文案、容器查询尺寸都归它，不在评论面板里再钉尺寸 */}
+    <div class="panel-state" data-state-block="empty">
       <EmptyState description={emptyText} />
     </div>
 
@@ -127,10 +128,14 @@ const {
     overscroll-behavior: contain;
   }
 
-  /* 三块占位默认都不在：轨道上的 data-state 说显示谁才显示谁 */
-  .panel-status,
-  .panel-empty {
+  /* 三块状态默认都不在：轨道上的 data-state 说显示谁才显示谁 */
+  .panel-state {
     display: none;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
   }
 
   .panel-scroll[data-state='loading'] [data-state-block='loading'],
@@ -139,26 +144,9 @@ const {
     display: flex;
   }
 
-  /* 加载与错误都在滚动区里占满、居中；空态交给 EmptyState 自己排 */
-  .panel-status {
-    flex-direction: column;
-    flex: 1;
-    align-items: center;
-    justify-content: center;
-    gap: 0.6rem;
-    color: var(--content-meta);
-    font-size: 0.8125rem;
-    text-align: center;
-  }
-
-  .panel-status--error {
+  /* 错误只染文案，不把插画一起压成红色 */
+  :global(.panel-state--error .empty-state-desc) {
     color: color-mix(in oklab, #d9534f 82%, var(--deep-text));
-  }
-
-  .panel-empty {
-    flex: 1;
-    align-items: center;
-    justify-content: center;
   }
 
   @media (prefers-reduced-motion: reduce) {

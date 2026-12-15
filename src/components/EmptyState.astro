@@ -2,8 +2,9 @@
 /**
  * 空状态：一张插画 + 一句标题 / 说明，全站唯一出处。
  *
- * 插画是 Lottie：进视口才开始播，滚出视口暂停（长列表末尾的空态不该一直空转）；
+ * 插画默认是 Lottie：进视口才开始播，滚出视口暂停（长列表末尾的空态不该一直空转）；
  * 系统要求减少动画时只画中间那一帧，不循环。
+ * 想换别的图形（比如加载态的 Loading）走 `art` 具名插槽即可，没有 data-lottie 就不挂观察器。
  *
  * 尺寸自己跟着容器走（容器查询）：同一个组件丢进 280px 的侧栏卡和 800px 的正文列，
  * 插画、文字、留白三档一起缩，不用调用方记着传 size。真要钉死再传 `size`。
@@ -27,7 +28,9 @@ const { animation = 'site_empty', size, title, description, class: className, ..
 
 <div class:list={['empty-state', className]} style={size ? `--empty-size: ${size}` : undefined} {...rest}>
   {/* autoplay=false：什么时候播由下面的观察器决定，标记里先别自己跑起来 */}
-  <LottieIcon name={animation} autoplay={false} rest="first" class="empty-state-art" />
+  <slot name="art">
+    <LottieIcon name={animation} autoplay={false} rest="first" class="empty-state-art" />
+  </slot>
 
   {title && <p class="empty-state-title">{title}</p>}
   {description && <p class="empty-state-desc">{description}</p>}
