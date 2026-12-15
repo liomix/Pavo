@@ -38,7 +38,7 @@ const archiveUrl = (key: 'category' | 'tag', value: string) =>
 
 <header class="post-hero" data-immersive="hide">
   <div class="post-hero-inner">
-    <h1 class="post-title" title={title}>
+    <h1 class="post-title" title={title} data-nav-overlay-boundary>
       <span>{title}</span>
     </h1>
 
@@ -89,14 +89,14 @@ const archiveUrl = (key: 'category' | 'tag', value: string) =>
 
       <span class="post-meta-item">
         <Icon name="clock" size={16} class="post-meta-icon" />
-        阅读时长：<NumberAnimated value={minutes} suffix=" 分钟" />
+        阅读时长:<NumberAnimated value={minutes} suffix=" 分钟" />
       </span>
 
       <span class="post-meta-sep" aria-hidden="true" />
 
       <span class="post-meta-item">
         <Icon name="eye" size={16} class="post-meta-icon" />
-        阅读量：<PostViews slug={slug} track />
+        阅读量:<PostViews slug={slug} track />
       </span>
     </div>
 

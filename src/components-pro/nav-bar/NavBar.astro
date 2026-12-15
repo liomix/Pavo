@@ -332,6 +332,9 @@ const { siteName, links, overlay = false, hideOnScroll = true, overlayHold = fal
   function initNav(root: HTMLElement): void {
     /* 内容页不收起：属性从头到尾不挂，锚点也就一直按「导航还在」算偏移 */
     const canHide = root.dataset.hideOnScroll !== 'false';
+    const overlayBoundary = root.hasAttribute('data-overlay-hold')
+      ? document.querySelector<HTMLElement>('[data-nav-overlay-boundary]')
+      : null;
     let lastScrollY = window.scrollY;
 
     function syncNavState(): void {
@@ -345,16 +348,20 @@ const { siteName, links, overlay = false, hideOnScroll = true, overlayHold = fal
 
       /* 玻璃化时机：
          - 默认（首页）：滚过 50px 就变玻璃，hero 边界按整屏算；
-         - overlayHold（文章页）：整段 hero 保持全透明，内容顶到导航下沿才玻璃化 */
-      const contentTop = overlay
-        ? (document.getElementById('content')?.offsetTop ?? window.innerHeight)
-        : 0;
+         - overlayHold（文章页）：以标题为界，标题快贴到导航下沿时变玻璃
+           （页面用 [data-nav-overlay-boundary] 标出标题，没标就退回正文卡顶部） */
+      const boundaryTop = overlayBoundary
+        ? overlayBoundary.getBoundingClientRect().top + window.scrollY
+        : overlay
+          ? (document.getElementById('content')?.offsetTop ?? window.innerHeight)
+          : 0;
+      const CONTACT_GAP = 16;
       const heroBoundary = overlay
         ? holdOverlay
-          ? Math.max(0, contentTop - navHeight)
+          ? Math.max(0, boundaryTop - navHeight - CONTACT_GAP)
           : window.innerHeight
         : 0;
-      const glassAt = overlay && holdOverlay ? Math.max(50, heroBoundary) : 50;
+      const glassAt = overlay && holdOverlay ? heroBoundary : 50;
       root.toggleAttribute('data-scrolled', scrollY > glassAt);
 
       // 压在 hero 上时永不收起，否则下滑刚进内容区导航就没了，观感很怪
