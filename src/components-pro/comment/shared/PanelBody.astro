@@ -3,8 +3,8 @@
  * 评论面板的内容区：壁纸 + 一条能滚的轨道 + 四种状态（加载 / 空 / 错误 / 有内容）。
  *
  * 壁纸铺在这一层（不占布局、不跟着滚），内容在上面滚 —— 所以结构是
- * 「固定层 + 滚动层」两片，而不是让壁纸当背景图（它是一段要播的动效）。
- *
+ * 「固定层 + 滚动层」两片，而不是让壁纸当背景图（静图也要能慢慢漂移）。
+ * 壁纸是 public 下的一张静图，直接铺满裁切；加载时先露垫底色。
  * 行结构来自 `TgStyleList` 的 `<template>`，节点由 `lib/render.ts` 克隆后填进来；
  * 这里只给三块占位（加载 / 错误 / 空态），显示哪一块由轨道上的 data-state 决定。
  */
@@ -13,9 +13,9 @@ import Loading from '@/components/Loading.astro';
 import TgStyleList from './TgStyleList.astro';
 
 interface Props {
-  /** 壁纸 Lottie 地址；传空串就整层不渲染 */
+  /** 壁纸地址；传空串就整层不渲染 */
   wallpaper?: string;
-  /** 壁纸还没画出来时垫在下面的颜色，取素材里最接近成品明度的那个 */
+  /** 壁纸加载时垫在下面的颜色，取图片的平均色 */
   tint?: string;
   /** 没有内容时的文案 */
   emptyText?: string;
@@ -25,8 +25,8 @@ interface Props {
 }
 
 const {
-  wallpaper = '/lottie/comment-wallpaper-1.json',
-  tint = '#c0d588',
+  wallpaper = '/images/comment/panel-wallpaper-1.png',
+  tint = '#a0c5e7',
   emptyText = '还没有评论',
   class: className,
   ...rest
@@ -39,10 +39,11 @@ const {
       <div
         class="panel-wallpaper"
         data-panel-wallpaper
-        data-wallpaper-src={wallpaper}
         style={`--wallpaper-tint:${tint}`}
         aria-hidden="true"
-      />
+      >
+        <img src={wallpaper} alt="" loading="lazy" decoding="async" />
+      </div>
     )
   }
 
@@ -57,7 +58,8 @@ const {
     </div>
 
     <div class="panel-empty" data-state-block="empty">
-      <EmptyState size="5rem" description={emptyText} />
+      {/* 空态只借 EmptyState：插画、文案、容器查询尺寸都归它，不在评论面板里再钉尺寸 */}
+      <EmptyState description={emptyText} />
     </div>
 
     {/* 渲染目标：JS 只往这里塞节点，别的容器它一律不碰 */}
@@ -66,13 +68,6 @@ const {
     <TgStyleList />
   </div>
 </div>
-
-<script>
-  import { mountCanvasWallpaper } from '@/lib/comment-panel-wallpaper';
-
-  const layer = document.querySelector<HTMLElement>('[data-panel-wallpaper]');
-  if (layer) void mountCanvasWallpaper(layer);
-</script>
 
 <style>
   /* 壁纸铺的是「整块面板」而不是这一格：头部与底部要拿它做毛玻璃，
@@ -95,22 +90,17 @@ const {
     pointer-events: none;
   }
 
-  .panel-wallpaper :global(canvas) {
+  /* 壁纸铺满裁切；再用一层极缓的缩放 + 位移维持「活着」，26 秒一个来回，
+     幅度压在 6% 内 —— 有呼吸感又不会让人盯着看。
+     夜间不叠黑纱：压暗只降壁纸的不透明度，色相才不会被洗成一块脏灰 */
+  .panel-wallpaper img {
     display: block;
     width: 100%;
     height: 100%;
+    object-fit: cover;
     transform-origin: 50% 50%;
-  }
-
-  /* 素材播完停在末帧；再用一层极缓的缩放 + 位移维持「活着」，26 秒一个来回，
-     幅度压在 6% 内 —— 有呼吸感又不会让人盯着看 */
-  .panel-wallpaper[data-bloom='done'] :global(canvas) {
-    animation: wallpaper-drift 26s ease-in-out infinite alternate;
-  }
-
-  /* 夜间不叠黑纱：压暗只降画布的不透明度，色相才不会被洗成一块脏灰 */
-  .panel-wallpaper :global(canvas) {
     opacity: light-dark(1, 0.5);
+    animation: wallpaper-drift 26s ease-in-out infinite alternate;
   }
 
   @keyframes wallpaper-drift {
@@ -172,7 +162,7 @@ const {
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .panel-wallpaper[data-bloom='done'] :global(canvas) {
+    .panel-wallpaper img {
       animation: none;
     }
   }

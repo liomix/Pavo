@@ -48,7 +48,7 @@ import Icon from '@/components/Icon/Icon.astro';
   /* 本页的几何参数交给侧栏壳消费：只在 [data-ready] 之后有意义。
      比壳里的 .side-drawer[data-ready] 选择器多带一层属性，保证覆盖它的默认值 */
   :global(.side-drawer.comment-drawer[data-ready][data-side-drawer]) {
-    --side-drawer-top: calc(var(--navbar-height) + 1.5rem);
+    --side-drawer-top: calc(var(--navbar-offset, 0px) + 1.5rem);
     --side-drawer-width: calc(
       (100vw - min(92vw, var(--page-width))) / 2 + 1rem + var(--sidebar-width-md)
     );
