@@ -36,7 +36,6 @@ import { faFileLines } from '@fortawesome/free-solid-svg-icons/faFileLines';
 import { faFill } from '@fortawesome/free-solid-svg-icons/faFill';
 import { faFolderOpen } from '@fortawesome/free-solid-svg-icons/faFolderOpen';
 import { faGear } from '@fortawesome/free-solid-svg-icons/faGear';
-import { faImage } from '@fortawesome/free-solid-svg-icons/faImage';
 import { faLayerGroup } from '@fortawesome/free-solid-svg-icons/faLayerGroup';
 import { faLink } from '@fortawesome/free-solid-svg-icons/faLink';
 import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons/faMagnifyingGlass';
@@ -114,7 +113,6 @@ export const faIcons = {
   'folder-open': faFolderOpen,
   gear: faGear,
   github: faGithub,
-  image: faImage,
   instagram: faInstagram,
   'layer-group': faLayerGroup,
   link: faLink,
