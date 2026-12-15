@@ -3,7 +3,7 @@ import Container from '@/components/Container.astro';
 import EmptyState from '@/components/EmptyState.astro';
 import ECharts from '@/components-pro/ECharts.astro';
 import ThreeColLayout from '@/layouts/ThreeColLayout.astro';
-import TagCloud from '../shared/TagCloud.astro';
+import TagBar from '../shared/TagBar.astro';
 import { getTags } from '../shared/lib/taxonomy';
 
 /**
@@ -64,7 +64,7 @@ const items = tags.map((item) => ({
           />
         </Container>
 
-        <TagCloud items={items} />
+        <TagBar items={items} />
       </div>
     ) : (
       <Container>

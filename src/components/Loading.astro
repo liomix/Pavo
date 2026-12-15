@@ -1,0 +1,69 @@
+---
+/**
+ * 加载指示：一圈缺口在转。
+ *
+ * 只负责「正在加载」这一件事，不占位、不拉数据、不决定什么时候消失 ——
+ * 骨架占位另走 Skeleton；需要整块状态区（加载 / 空 / 错误 / 有内容）的
+ * 由业务组件自己排版，这里只管那枚转圈。
+ *
+ * 纯装饰时默认 aria-hidden，父级用 role="status" 播报即可；
+ * 单独用时传 label，自己就是可读屏的状态块。
+ * 颜色只吃主题主色；prefers-reduced-motion 下放慢转速，不消失。
+ */
+interface Props {
+  /** 任意 CSS 长度，转圈直径 */
+  size?: string;
+  /** 读屏文案；不传就是纯装饰 */
+  label?: string;
+  class?: string;
+  /** 其余属性（data-*、aria-*）原样落到根节点 */
+  [key: string]: unknown;
+}
+
+const { size = '1.25rem', label, class: className, ...rest } = Astro.props;
+---
+
+<span
+  class:list={['loading', className]}
+  style={`--loading-size:${size}`}
+  role={label ? 'status' : undefined}
+  aria-hidden={label ? undefined : 'true'}
+  {...rest}
+>
+  <span class="loading-ring"></span>
+  {label && <span class="loading-label">{label}</span>}
+</span>
+
+<style>
+  .loading {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    color: var(--content-meta);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+
+  .loading-ring {
+    flex: none;
+    width: var(--loading-size);
+    height: var(--loading-size);
+    border: 2px solid color-mix(in oklab, var(--primary) 22%, transparent);
+    border-top-color: var(--primary);
+    border-radius: 9999px;
+    animation: loading-spin 0.9s linear infinite;
+  }
+
+  @keyframes loading-spin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .loading-ring {
+      animation-duration: 2.4s;
+    }
+  }
+</style>

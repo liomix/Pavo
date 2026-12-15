@@ -67,7 +67,7 @@ export const siteConfig = {
       {
         icon: 'envelope',
         label: 'Email',
-        href: 'mailto:xiaye@msn.com',
+        href: 'mailto:liomix2077@qq.com',
         brand: '#ea4335',
       },
     ] satisfies SocialLink[],

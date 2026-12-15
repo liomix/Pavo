@@ -5,10 +5,11 @@
  * 三种尺寸：xs 是行内方角小标（归档行的分类，11px、贴紧文字）；
  * sm 贴在卡片底部（12px，只有字）；md 用在标签 / 分类的列表页（14px，可带计数徽标）。
  * 三种色调：
- *   soft（默认）—— 主题色 8% 淡底，给列表、卡片这种「一片里有好几个」的场合；
+ *   soft（默认）—— 主题色 12% 淡底（比 category 小标浅一档），给列表、卡片这种「一片里有好几个」的场合；
  *   solid       —— --btn-regular-bg 实底，字用 --btn-content，给文章头这种「只有几个、要立起来」的场合；
  *   category    —— 归档分类小标的实色淡底，配 xs 使用。
- * 给 href 才渲染成链接 —— 卡片上的 +N、归档行里的分类是纯文字，不该有 hover 和指针。
+ * 给 href 渲染成链接，给 as="button" 渲染成原生按钮（文案可被脚本改写），
+ * 都不给就是纯文字 —— 卡片上的 +N、归档行里的分类不该有 hover 和指针。
  */
 interface Props {
   label: string;
@@ -16,15 +17,33 @@ interface Props {
   count?: number;
   /** 给了就渲染成链接 */
   href?: string;
+  /** 不给 href 时的根元素；默认 span，要做控件就传 button */
+  as?: 'span' | 'button';
+  /** 仅 button 生效 */
+  type?: 'button' | 'submit' | 'reset';
   size?: 'xs' | 'sm' | 'md';
   /** 底色深浅：soft = 淡主题底，solid = 按钮实底（悬停会微微抬起），category = 归档分类小标 */
   tone?: 'soft' | 'solid' | 'category';
   class?: string;
+  /** 其余属性（data-*、aria-*、hidden）原样落到根节点上 */
+  [key: string]: unknown;
 }
 
-const { label, count, href, size = 'sm', tone = 'soft', class: className } = Astro.props;
+const {
+  label,
+  count,
+  href,
+  as: Root = 'span',
+  type = 'button',
+  size = 'sm',
+  tone = 'soft',
+  class: className,
+  ...rest
+} = Astro.props;
 
-const Tag = href ? 'a' : 'span';
+const Tag = href ? 'a' : Root;
+/** 链接和按钮才需要悬停、按压与焦点环 */
+const interactive = Tag === 'a' || Tag === 'button';
 
 const shape =
   size === 'md'
@@ -39,24 +58,26 @@ const toneClass =
     : tone === 'solid'
       ? [
           'bg-(--btn-regular-bg) text-(--btn-content)',
-          href && 'hover:bg-(--btn-regular-bg-hover) hover:-translate-y-px active:bg-(--btn-regular-bg-active) active:translate-y-0',
+          interactive && 'hover:bg-(--btn-regular-bg-hover) hover:-translate-y-px active:bg-(--btn-regular-bg-active) active:translate-y-0',
         ]
       : [
-          'bg-primary/8 text-primary-ink',
-          href && 'hover:bg-primary/18 hover:text-primary active:bg-primary/24',
+          'bg-primary/12 text-primary-ink',
+          interactive && 'hover:bg-primary/18 hover:text-primary active:bg-primary/24',
         ];
 ---
 
 <Tag
   href={href}
+  type={Tag === 'button' ? type : undefined}
   class:list={[
     'inline-flex items-center font-medium no-underline transition-[color,background-color,transform] duration-200',
     toneClass,
-    href && 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+    interactive && 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
     shape,
     className,
   ]}
   title={count != null ? `${label} · ${count} 篇文章` : undefined}
+  {...rest}
 >
   {label}
   {
