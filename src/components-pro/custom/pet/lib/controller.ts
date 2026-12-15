@@ -32,12 +32,21 @@ const DOUBLE_CLICK_MS = 500;
 const DOUBLE_CLICK_SLOP = 6;
 
 interface Settings {
+  version: number;
   scale: number;
   x: number | null;
   y: number | null;
 }
 
-const DEFAULT_SETTINGS: Settings = { scale: 85, x: null, y: null };
+/** v2：默认大小统一切到标准档；旧版本存过的档位忽略一次，位置保留 */
+const SETTINGS_VERSION = 2;
+const DEFAULT_SCALE = 85;
+const DEFAULT_SETTINGS: Settings = {
+  version: SETTINGS_VERSION,
+  scale: DEFAULT_SCALE,
+  x: null,
+  y: null,
+};
 const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, value));
 const isLoaded = (image: HTMLImageElement | null | undefined): image is HTMLImageElement =>
@@ -48,10 +57,12 @@ function readSettings(): Settings {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<Settings> | null;
     if (!raw || typeof raw !== 'object') return { ...DEFAULT_SETTINGS };
     const scale = Number(raw.scale);
+    const keepScale =
+      raw.version === SETTINGS_VERSION &&
+      SCALE_OPTIONS.includes(scale as (typeof SCALE_OPTIONS)[number]);
     return {
-      scale: SCALE_OPTIONS.includes(scale as (typeof SCALE_OPTIONS)[number])
-        ? scale
-        : DEFAULT_SETTINGS.scale,
+      version: SETTINGS_VERSION,
+      scale: keepScale ? scale : DEFAULT_SCALE,
       x: typeof raw.x === 'number' && Number.isFinite(raw.x) ? raw.x : null,
       y: typeof raw.y === 'number' && Number.isFinite(raw.y) ? raw.y : null,
     };
