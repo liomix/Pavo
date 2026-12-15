@@ -5,13 +5,15 @@
  *  1. 自动播放策略：AudioContext 在首次用户手势里 resume 后一直可用；
  *  2. 播放 / 暂停 / 重新开始的时序竞态：一次笑声就是一个 BufferSource，停声直接 stop()，
  *     不会出现 play() Promise 晚到把第二次大笑的音频暂停掉。
- * 素材只有 600KB，进页面就开始拉取并 decode，真正双击时直接 start()。
+ * 素材只有几百 KB，进页面就开始拉取并 decode，真正双击时直接 start()。
  */
 export class LaughSound {
   private context: AudioContext | null = null;
   private buffer: AudioBuffer | null = null;
   private source: AudioBufferSourceNode | null = null;
   private loading: Promise<void> | null = null;
+  /** 每次 play/stop 递增；解码晚到的 start 发现 token 过期就直接作废 */
+  private playToken = 0;
 
   constructor(private readonly url: string) {}
 
@@ -55,9 +57,12 @@ export class LaughSound {
     if (!this.loading) this.prepare();
     this.unlock();
 
+    const token = ++this.playToken;
     const start = () => {
+      /* 解码期间被 stop() / 新的 play() 取代：这次启动作废，避免动画停了还在响 */
+      if (token !== this.playToken) return;
       if (!this.context || !this.buffer) return;
-      this.stop();
+      this.stopSource();
       const source = this.context.createBufferSource();
       source.buffer = this.buffer;
       source.connect(this.context.destination);
@@ -70,6 +75,11 @@ export class LaughSound {
   }
 
   stop(): void {
+    this.playToken += 1;
+    this.stopSource();
+  }
+
+  private stopSource(): void {
     if (!this.source) return;
     try {
       this.source.stop();

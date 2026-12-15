@@ -111,7 +111,7 @@ export function initNaiwaPet(): void {
   scratch.height = H;
   const scratchContext = scratch.getContext('2d', { willReadFrequently: true });
   const pixelCache = new WeakMap<HTMLImageElement, ImageData>();
-  const strokeCache = new WeakMap<HTMLImageElement, Uint8ClampedArray>();
+  const alphaCache = new WeakMap<HTMLImageElement, Uint8ClampedArray>();
 
   let timeOrigin = performance.now();
   const nowSeconds = () => (performance.now() - timeOrigin) / 1000;
@@ -209,12 +209,12 @@ export function initNaiwaPet(): void {
 
   const alphaOf = (image: HTMLImageElement): Uint8ClampedArray | null => {
     if (!scratchContext) return null;
-    const cached = strokeCache.get(image);
+    const cached = alphaCache.get(image);
     if (cached) return cached;
     scratchContext.clearRect(0, 0, W, H);
     scratchContext.drawImage(image, 0, 0, W, H);
     const data = scratchContext.getImageData(0, 0, W, H).data;
-    strokeCache.set(image, data);
+    alphaCache.set(image, data);
     return data;
   };
 
@@ -389,7 +389,7 @@ export function initNaiwaPet(): void {
     if (!menu.hidden) menu.hidden = true;
   };
 
-  /* 大笑 422 帧体积大：首屏只预取前 3 帧，悬停 / 点击后再在后台补齐，别让每个页面都吞 20MB */
+  /* 大笑 88 帧约 4.4MB：首屏只预取前 3 帧，悬停 / 点击后再补齐，别让每个页面都吞完 */
   let laughWarm = false;
   const warmLaugh = () => {
     if (laughWarm || !assets) return;

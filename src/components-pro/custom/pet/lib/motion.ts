@@ -8,21 +8,21 @@
  *   任意  → 拖动（holding，1:1 跟手，不旋转不摇晃）→ 落地轻弹（0.9s）
  */
 
-export const POKE_DURATION = 0.95;
 export const WAKE_DURATION = 0.24;
-export const LANDING_DURATION = 0.9;
+const LANDING_DURATION = 0.9;
 /**
  * 人静息状态的自发眨眼约 15–20 次/分（平均 3–4 秒一次，单次 0.1–0.4 秒）。
  * 取均值 3.5s（≈17 次/分），±1.4s 的三角分布抖动，落在 2.0–5.2s 之间，
  * 避免机械等间隔，又保持和真人的眨眼密度一致。
  */
-export const BLINK_MEAN = 3.5;
+const BLINK_MEAN = 3.5;
 const BLINK_JITTER = 1.4;
 const BLINK_MIN = 2.0;
 const BLINK_MAX = 5.2;
 
 /** 肚子判定椭圆（素材逻辑坐标）：只有戳中这里才有凹陷反馈 */
-export const BELLY = { x: 144, y: 211, rx: 69, ry: 68 } as const;
+const BELLY = { x: 144, y: 211, rx: 69, ry: 68 } as const;
+const POKE_DURATION = 0.95;
 
 const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, value));
@@ -183,12 +183,5 @@ export class NaiwaMotion {
     this.clock = now;
     this.landingStart = now;
     this.scheduleBlink(now);
-  }
-
-  suspend(now: number): void {
-    this.start = -1;
-    this.elapsed = 0;
-    this.look = 0;
-    this.clearEffects(now);
   }
 }
