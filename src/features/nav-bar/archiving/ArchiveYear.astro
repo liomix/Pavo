@@ -1,6 +1,7 @@
 ---
 import CoverImage from '@/components-pro/CoverImage.astro';
 import Icon from '@/components/Icon/Icon.astro';
+import Tag from '@/components/Tag.astro';
 
 /**
  * 归档的一个年份：年头 + 双列封面条目。
@@ -71,14 +72,18 @@ const bodyId = `archive-year-${year}`;
                   <time class="entry-date" datetime={entry.iso}>
                     {entry.label}
                   </time>
-                  {entry.category && <em class="entry-cat">{entry.category}</em>}
+                  {entry.category && <Tag label={entry.category} size="xs" tone="category" class="flex-none" />}
                 </span>
 
                 <span class="entry-title">{entry.title}</span>
 
                 <span class="entry-foot">
                   {entry.tags.length > 0 && (
-                    <span class="entry-tags">{entry.tags.map((tag) => `#${tag}`).join(' ')}</span>
+                    <span class="entry-tags">
+                      {entry.tags.map((tag) => (
+                        <Tag label={tag} />
+                      ))}
+                    </span>
                   )}
                   <span class="entry-min">{entry.minutes} 分钟</span>
                 </span>
@@ -223,18 +228,6 @@ const bodyId = `archive-year-${year}`;
     color: var(--primary);
   }
 
-  .entry-cat {
-    flex: none;
-    padding: 0 0.375rem;
-    border-radius: var(--radius-sm);
-    background: light-dark(oklch(0.95 0.025 var(--hue)), oklch(0.3 0.025 var(--hue)));
-    color: var(--primary);
-    font-size: 0.6875rem;
-    font-style: normal;
-    font-weight: 500;
-    line-height: 1.125rem;
-  }
-
   /* 标题最多两行：标题长一点没关系，但不能把行高撑乱 */
   .entry-title {
     display: -webkit-box;
@@ -263,10 +256,10 @@ const bodyId = `archive-year-${year}`;
   }
 
   .entry-tags {
-    overflow: hidden;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
     min-width: 0;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .entry-tags + .entry-min::before {

@@ -2,10 +2,12 @@
 /**
  * 标签胶囊：全站唯一出处。
  *
- * 两种尺寸：sm 贴在卡片底部（12px，只有字），md 用在标签 / 分类的列表页（14px，可带计数徽标）。
- * 两种色调：
+ * 三种尺寸：xs 是行内方角小标（归档行的分类，11px、贴紧文字）；
+ * sm 贴在卡片底部（12px，只有字）；md 用在标签 / 分类的列表页（14px，可带计数徽标）。
+ * 三种色调：
  *   soft（默认）—— 主题色 8% 淡底，给列表、卡片这种「一片里有好几个」的场合；
- *   solid       —— --btn-regular-bg 实底，字用 --btn-content，给文章头这种「只有几个、要立起来」的场合。
+ *   solid       —— --btn-regular-bg 实底，字用 --btn-content，给文章头这种「只有几个、要立起来」的场合；
+ *   category    —— 归档分类小标的实色淡底，配 xs 使用。
  * 给 href 才渲染成链接 —— 卡片上的 +N、归档行里的分类是纯文字，不该有 hover 和指针。
  */
 interface Props {
@@ -14,9 +16,9 @@ interface Props {
   count?: number;
   /** 给了就渲染成链接 */
   href?: string;
-  size?: 'sm' | 'md';
-  /** 底色深浅：soft = 淡主题底，solid = 按钮实底（悬停会微微抬起） */
-  tone?: 'soft' | 'solid';
+  size?: 'xs' | 'sm' | 'md';
+  /** 底色深浅：soft = 淡主题底，solid = 按钮实底（悬停会微微抬起），category = 归档分类小标 */
+  tone?: 'soft' | 'solid' | 'category';
   class?: string;
 }
 
@@ -24,26 +26,32 @@ const { label, count, href, size = 'sm', tone = 'soft', class: className } = Ast
 
 const Tag = href ? 'a' : 'span';
 
-const shape = size === 'md' ? 'gap-1.5 px-3 py-1.5 text-sm leading-5' : 'px-2.5 py-1 text-xs leading-4';
+const shape =
+  size === 'md'
+    ? 'gap-1.5 rounded-full px-3 py-1.5 text-sm leading-5'
+    : size === 'xs'
+      ? 'rounded-[var(--radius-sm)] px-1.5 text-[0.6875rem] leading-[1.125rem]'
+      : 'rounded-full px-2.5 py-1 text-xs leading-4';
 
-/* 两种色调各给一份配色；只有链接才需要悬停与焦点环 */
-const palette =
-  tone === 'solid'
-    ? [
-        'bg-(--btn-regular-bg) text-(--btn-content)',
-        href && 'hover:bg-(--btn-regular-bg-hover) hover:-translate-y-px active:bg-(--btn-regular-bg-active) active:translate-y-0',
-      ]
-    : [
-        'bg-primary/8 text-primary-ink',
-        href && 'hover:bg-primary/18 hover:text-primary active:bg-primary/24',
-      ];
+const toneClass =
+  tone === 'category'
+    ? 'bg-(--tag-category-bg) text-primary'
+    : tone === 'solid'
+      ? [
+          'bg-(--btn-regular-bg) text-(--btn-content)',
+          href && 'hover:bg-(--btn-regular-bg-hover) hover:-translate-y-px active:bg-(--btn-regular-bg-active) active:translate-y-0',
+        ]
+      : [
+          'bg-primary/8 text-primary-ink',
+          href && 'hover:bg-primary/18 hover:text-primary active:bg-primary/24',
+        ];
 ---
 
 <Tag
   href={href}
   class:list={[
-    'inline-flex items-center rounded-full font-medium no-underline transition-[color,background-color,transform] duration-200',
-    palette,
+    'inline-flex items-center font-medium no-underline transition-[color,background-color,transform] duration-200',
+    toneClass,
     href && 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
     shape,
     className,
