@@ -1,0 +1,263 @@
+---
+/**
+ * SideDrawer：通用侧栏抽屉壳（右侧或左侧滑入的非模态侧栏）。
+ *
+ * 不是弹窗：没有遮罩、没有 role="dialog"、不锁页面；页面其余地方照常能操作。
+ * 平时用 translate 推到屏幕外并挂 inert（Tab 不到、读屏读不到）；打开时去掉 inert、
+ * translate 过渡回 0，焦点移进侧栏，关上时还给触发按钮；Esc 也能关。
+ * 只过渡 translate 一个属性；prefers-reduced-motion 下直接到位。
+ *
+ * 位置与进出的样式只在脚本装好（[data-ready]）后生效 —— 没有脚本时它就是页面里
+ * 一块普通内容。尺寸、离顶距离、圆角通过 CSS 变量由使用方微调：
+ *   --side-drawer-top / --side-drawer-width / --side-drawer-radius
+ *
+ * 用法：
+ *   <SideDrawer id="comment-drawer" label="评论">内容</SideDrawer>
+ *   触发器写 data-side-drawer-open="comment-drawer"，关闭钮写 data-side-drawer-close。
+ *   开合后会在侧栏上冒泡派发 sidedrawer:change（detail: { id, open }），供使用方同步自己的按钮。
+ */
+interface Props {
+  /** 唯一标识；触发器写 data-side-drawer-open="<id>" */
+  id: string;
+  /** 可读名称（没有内部标题时用） */
+  label?: string;
+  /** 内部标题元素的 id；给了就优先用它命名 */
+  labelledby?: string;
+  /** 从哪一边滑出，默认右侧 */
+  side?: 'left' | 'right';
+  /** 其余属性（data-*、style）原样落到侧栏根节点；类名用于使用方微调尺寸 */
+  class?: string;
+  [key: string]: unknown;
+}
+
+const {
+  id,
+  label,
+  labelledby,
+  side = 'right',
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+<aside
+  id={id}
+  class:list={['side-drawer', className]}
+  data-side-drawer={id}
+  data-side={side}
+  aria-label={labelledby ? undefined : label}
+  aria-labelledby={labelledby}
+  {...rest}
+>
+  <slot />
+</aside>
+
+<script>
+  /** 第一个能聚焦的地方；都不可聚焦就落到侧栏本身 */
+  const FOCUSABLE =
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+  interface DrawerControl {
+    open: (trigger?: HTMLElement | null) => void;
+    close: () => void;
+  }
+
+  const controls = new Map<string, DrawerControl>();
+  const drawers = document.querySelectorAll<HTMLElement>('[data-side-drawer]');
+
+  for (const panel of drawers) {
+    const id = panel.dataset.sideDrawer ?? '';
+    if (!id) continue;
+    controls.set(id, initSideDrawer(id, panel));
+  }
+
+  if (controls.size > 0) {
+    document.addEventListener('click', (event) => {
+      const target = event.target as Element | null;
+      if (!target) return;
+
+      const closer = target.closest<HTMLElement>('[data-side-drawer-close]');
+      if (closer) {
+        const panel = closer.closest<HTMLElement>('[data-side-drawer]');
+        const control = panel ? controls.get(panel.dataset.sideDrawer ?? '') : undefined;
+        if (control) {
+          control.close();
+          return;
+        }
+      }
+
+      const opener = target.closest<HTMLElement>('[data-side-drawer-open]');
+      if (opener) {
+        const control = controls.get(opener.dataset.sideDrawerOpen ?? '');
+        if (control) control.open(opener);
+      }
+    });
+  }
+
+  function initSideDrawer(id: string, panel: HTMLElement): DrawerControl {
+    let open = false;
+    let returnTo: HTMLElement | null = null;
+
+    /** 绑定到这一只侧栏的触发器，开合时顺手维护 aria-expanded / aria-controls */
+    const triggers = () =>
+      Array.from(document.querySelectorAll<HTMLElement>('[data-side-drawer-open]')).filter(
+        (trigger) => trigger.dataset.sideDrawerOpen === id,
+      );
+
+    const setTriggers = (active: HTMLElement | null = null) => {
+      for (const trigger of triggers()) {
+        trigger.setAttribute('aria-controls', id);
+        trigger.setAttribute('aria-expanded', String(trigger === active));
+      }
+    };
+
+    const announce = () => {
+      panel.dispatchEvent(
+        new CustomEvent('sidedrawer:change', { detail: { id, open }, bubbles: true }),
+      );
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      /* 侧栏里开着弹窗（身份确认之类）时，Esc 先让给弹窗 */
+      if (event.key !== 'Escape' || !open) return;
+      if (document.querySelector('dialog[open]')) return;
+      close();
+    };
+
+    const openDrawer = (trigger: HTMLElement | null = null) => {
+      if (open) {
+        if (trigger) {
+          returnTo = trigger;
+          setTriggers(trigger);
+        }
+        return;
+      }
+
+      open = true;
+      returnTo =
+        trigger ??
+        (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+
+      panel.removeAttribute('inert');
+      panel.dataset.open = 'true';
+      setTriggers(trigger);
+      document.addEventListener('keydown', onKeyDown);
+
+      const first = panel.querySelector<HTMLElement>(FOCUSABLE);
+      if (first) {
+        first.focus({ preventScroll: true });
+      } else {
+        if (!panel.hasAttribute('tabindex')) panel.setAttribute('tabindex', '-1');
+        panel.focus({ preventScroll: true });
+      }
+
+      announce();
+    };
+
+    const close = () => {
+      if (!open) return;
+      open = false;
+      document.removeEventListener('keydown', onKeyDown);
+
+      /* 加 inert 会让侧栏里的焦点掉到 body，先记下焦点是不是还在侧栏这边 */
+      const active = document.activeElement;
+      const inside = active === document.body || (active instanceof Node && panel.contains(active));
+
+      panel.dataset.open = 'false';
+      panel.setAttribute('inert', '');
+      setTriggers();
+
+      if (inside && returnTo?.isConnected) returnTo.focus({ preventScroll: true });
+      returnTo = null;
+      announce();
+    };
+
+    /* 装好之前按普通内容排版；装好时一次性落成「固定 + 推到屏外 + inert」。
+       临时关掉过渡再强制回流，避免首屏把侧栏从页面里滑出去演一遍 */
+    panel.style.transition = 'none';
+    panel.dataset.open = 'false';
+    panel.setAttribute('inert', '');
+    panel.dataset.ready = '';
+    void panel.offsetWidth;
+    panel.style.removeProperty('transition');
+
+    setTriggers();
+
+    return { open: openDrawer, close };
+  }
+</script>
+
+<style>
+  /* 没装脚本时：普通块级内容，什么都不藏、不固定 */
+  .side-drawer {
+    display: block;
+  }
+
+  /* ── 脚本装好后才变成屏幕侧边的抽屉 ── */
+  .side-drawer[data-ready] {
+    --side-drawer-slide: 320ms;
+    --side-drawer-slide-ease: cubic-bezier(0.32, 0.72, 0, 1);
+
+    position: fixed;
+    top: var(--side-drawer-top, 0px);
+    bottom: 0;
+    z-index: var(--z-modal);
+    display: flex;
+    flex-direction: column;
+    width: var(--side-drawer-width, min(320px, 85vw));
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-card-bg);
+    background-clip: padding-box;
+    backdrop-filter: blur(var(--glass-panel-blur)) saturate(var(--glass-saturate));
+    box-shadow:
+      var(--shadow-glass-inset),
+      -16px 0 40px -28px light-dark(rgb(0 0 0 / 0.32), rgb(0 0 0 / 0.6)),
+      0 -16px 40px -28px light-dark(rgb(0 0 0 / 0.32), rgb(0 0 0 / 0.6));
+    color: var(--deep-text);
+    translate: 0 0;
+    /* 只过渡 translate：开出 / 收回同一个属性，中途掉头也自然 */
+    transition: translate var(--side-drawer-slide) var(--side-drawer-slide-ease);
+    will-change: translate;
+  }
+
+  .side-drawer[data-ready][data-side='right'] {
+    right: 0;
+    border-right-width: 0;
+    border-bottom-width: 0;
+    border-radius: var(--side-drawer-radius, var(--radius-2xl) 0 0 0);
+  }
+
+  .side-drawer[data-ready][data-side='left'] {
+    left: 0;
+    border-left-width: 0;
+    border-bottom-width: 0;
+    border-radius: var(--side-drawer-radius, 0 var(--radius-2xl) var(--radius-2xl) 0);
+  }
+
+  /* 关着：推到屏幕外（右侧往右推一个自身宽度，左侧往左推） */
+  .side-drawer[data-ready][data-open='false'][data-side='right'] {
+    translate: 100% 0;
+  }
+
+  .side-drawer[data-ready][data-open='false'][data-side='left'] {
+    translate: -100% 0;
+  }
+
+  /* 内容填满侧栏，内部自己决定谁滚动 */
+  .side-drawer[data-ready] > :global(*) {
+    min-height: 0;
+    flex: 1;
+  }
+
+  /* 减少动态：不播滑动，直接出现 / 直接收起；焦点与 Esc 照常 */
+  @media (prefers-reduced-motion: reduce) {
+    .side-drawer[data-ready] {
+      transition: none;
+    }
+  }
+</style>

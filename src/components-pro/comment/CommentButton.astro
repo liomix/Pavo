@@ -30,13 +30,12 @@ const { thread, count = 0, variant = 'ghost', class: className } = Astro.props;
   variant={variant}
   class:list={['comment-button', className]}
   data-comment-open
-  data-popup-open="post-comment"
+  data-side-drawer-open="comment-drawer"
   data-comment-thread={thread}
   data-comment-base={count}
   aria-expanded="false"
-  aria-haspopup="dialog"
+  aria-controls="comment-drawer"
   aria-label="评论"
-  data-tip="评论"
 >
   <!-- 双气泡图标取自 site_comment 动图 0.07s 那一帧（60fps 第 4.2 帧），定成静态 SVG -->
   <Icon name="site-comment" size={24} class="comment-icon" />
@@ -47,8 +46,6 @@ const { thread, count = 0, variant = 'ghost', class: className } = Astro.props;
   import { commentService } from './lib/api';
   import { formatCount } from '@/lib/format/number';
 
-  const drawer = document.querySelector<HTMLDialogElement>('[data-comment-drawer]');
-
   const setCount = (button: HTMLElement, value: number) => {
     button.dataset.commentBase = String(value);
     const slot = button.querySelector<HTMLElement>('[data-comment-count]');
@@ -57,12 +54,12 @@ const { thread, count = 0, variant = 'ghost', class: className } = Astro.props;
 
   document.addEventListener('click', (event) => {
     const button = (event.target as Element | null)?.closest<HTMLElement>('[data-comment-open]');
-    if (!button || !drawer) return;
+    if (!button) return;
 
     const thread = button.dataset.commentThread ?? '';
     if (!thread) return;
 
-    /* 抽屉开着时按钮保持高亮：选中态统一交给 Button 的 is-active。
+    /* 侧栏开着时按钮保持高亮：选中态统一交给 Button 的 is-active。
        切到另一条时先清掉上一个按钮，否则会出现两个亮着的入口 */
     document.querySelectorAll<HTMLElement>('[data-comment-open]').forEach((other) => {
       other.setAttribute('aria-expanded', 'false');
@@ -71,7 +68,7 @@ const { thread, count = 0, variant = 'ghost', class: className } = Astro.props;
     button.classList.add('is-active');
     button.setAttribute('aria-expanded', 'true');
 
-    drawer.showModal();
+    /* 只管告知「要点哪条线程」；侧栏的开合、焦点与 Esc 都归 SideDrawer 壳 */
     document.dispatchEvent(new CustomEvent('comment:open', { detail: { slug: thread } }));
   });
 
