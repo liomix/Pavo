@@ -134,6 +134,68 @@ function initTabNavBar(bar: HTMLElement): void {
     }
   }
 
+  // ── 首页按钮：回首页落到内容区（约 56% 滚动进度）；图标动效由 LottieIcon 组件负责 ──
+  const HOME_SCROLL_KEY = 'pavo:home-scroll-ratio';
+  const HOME_SCROLL_RATIO = 0.56;
+
+  /** 目标滚动位置：可滚动高度 × 比例；短页面自然夹到 0 */
+  const homeScrollTop = (ratio: number): number => {
+    const scrollable = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    return Math.round(scrollable * ratio);
+  };
+
+  /** 首页首次落地后按比例滚到位；用户一动手就放弃后续补位（字体 / 图片晚加载同理） */
+  function restoreHomeScroll(ratio: number): void {
+    let cancelled = false;
+    const cancel = () => {
+      cancelled = true;
+    };
+    const inputs = ['wheel', 'touchstart', 'keydown'] as const;
+    for (const type of inputs) window.addEventListener(type, cancel, { passive: true, once: true });
+
+    const apply = () => {
+      if (!cancelled) window.scrollTo({ top: homeScrollTop(ratio), behavior: 'instant' });
+    };
+
+    apply();
+    requestAnimationFrame(apply);
+    void document.fonts?.ready.then(apply);
+    window.addEventListener(
+      'load',
+      () => {
+        apply();
+        for (const type of inputs) window.removeEventListener(type, cancel);
+      },
+      { once: true },
+    );
+  }
+
+  if (home) {
+    let navigating = false;
+    home.addEventListener('click', (event) => {
+      event.preventDefault();
+      if (navigating) return;
+      navigating = true;
+
+      /* 已经在首页：直接平滑滚到内容区，不再刷新页面 */
+      if (currentKey === HOME_KEY) {
+        window.scrollTo({ top: homeScrollTop(HOME_SCROLL_RATIO), behavior: 'smooth' });
+        window.setTimeout(() => {
+          navigating = false;
+        }, 400);
+        return;
+      }
+
+      /* 跨页场景：把比例记进 sessionStorage，首页启动时按它落位 */
+      try {
+        sessionStorage.setItem(HOME_SCROLL_KEY, String(HOME_SCROLL_RATIO));
+      } catch {
+        /* 忽略 */
+      }
+      location.href = HOME_KEY;
+    });
+  }
+
   /**
    * 落回标签上次的位置。字体与图片会晚一步撑开高度，首帧之后多补几枪。
    *
@@ -849,6 +911,13 @@ function initTabNavBar(bar: HTMLElement): void {
     if (pending) {
       sessionStorage.removeItem(RESTORE_KEY);
       if (pending === currentKey) restoreScroll(currentKey);
+    }
+
+    /* 从别的页面点首页按钮回来：落到首页约 63% 的内容区 */
+    const homeRatio = Number(sessionStorage.getItem(HOME_SCROLL_KEY));
+    if (Number.isFinite(homeRatio) && homeRatio > 0) {
+      sessionStorage.removeItem(HOME_SCROLL_KEY);
+      if (currentKey === HOME_KEY) restoreHomeScroll(homeRatio);
     }
   } catch {
     /* 忽略 */

@@ -48,6 +48,10 @@ interface Props {
    * 把起点挪到「已经画出来」的那一帧，画面才是连续的。
    */
   start?: number;
+  /** 悬停时从头播放一遍 */
+  playOnHover?: boolean;
+  /** 点击时从头播放一遍（不阻塞点击自身的行为） */
+  playOnClick?: boolean;
   class?: string;
 }
 
@@ -61,6 +65,8 @@ const {
   rest = 'first',
   speed,
   start,
+  playOnHover = false,
+  playOnClick = false,
   class: className,
 } = Astro.props;
 
@@ -91,6 +97,8 @@ if (!source) {
   data-rest={rest}
   data-speed={speed && speed !== 1 ? String(speed) : undefined}
   data-start={start && start > 0 ? String(start) : undefined}
+  data-play-on-hover={playOnHover ? '' : undefined}
+  data-play-on-click={playOnClick ? '' : undefined}
   data-monochrome={monochrome ? '' : undefined}
   role={label ? 'img' : undefined}
   aria-label={label || undefined}
@@ -113,9 +121,23 @@ if (!source) {
 </style>
 
 <script>
-  import { mountLottie } from '@/lib/lottie';
+  import { mountLottie, playOnce } from '@/lib/lottie';
 
   const hosts = document.querySelectorAll<HTMLElement>('[data-lottie]');
+
+  /* 交互触发收在组件里：调用方只写 playOnHover / playOnClick，不用自己去查 [data-lottie] */
+  for (const host of hosts) {
+    if (host.hasAttribute('data-play-on-hover')) {
+      host.addEventListener('pointerenter', () => {
+        void playOnce(host);
+      });
+    }
+    if (host.hasAttribute('data-play-on-click')) {
+      host.addEventListener('click', () => {
+        void playOnce(host);
+      });
+    }
+  }
 
   /* 首屏不抢带宽：等页面画完、浏览器空闲了再拉解析器 */
   const idle = (run: () => void) => {

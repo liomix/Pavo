@@ -1,5 +1,5 @@
 ---
-import Icon from '@/components/Icon/Icon.astro';
+import LottieIcon from '@/components/LottieIcon.astro';
 import TabNavMenu from './TabNavMenu.astro';
 
 /**
@@ -41,7 +41,16 @@ const vertical = orientation === 'vertical';
     aria-label="页面标签"
   >
     <a href="/" class="tab-home" data-tab-home aria-label="首页" data-tip="首页">
-      <Icon name="house" size={18} />
+      {/* 停在一遍播完的完整房子帧；悬停 / 点击播放由 LottieIcon 自己的属性接管 */}
+      <LottieIcon
+        name="tab_nav_house"
+        size={24}
+        playback="once"
+        autoplay={false}
+        rest="last"
+        playOnHover
+        playOnClick
+      />
     </a>
 
     <span class="tab-divider" aria-hidden="true"></span>
