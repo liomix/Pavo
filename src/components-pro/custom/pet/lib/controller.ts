@@ -74,8 +74,6 @@ interface GestureState {
   pointerId: number;
   originX: number;
   originY: number;
-  lastX: number;
-  lastY: number;
   windowX: number;
   windowY: number;
 }
@@ -120,8 +118,9 @@ export function initNaiwaPet(): void {
   let pos = { x: 0, y: 0 };
   const paintPosition = (x: number, y: number) => {
     pos = { x, y };
-    root.style.left = `${Math.round(x)}px`;
-    root.style.top = `${Math.round(y)}px`;
+    /* 保留小数像素：拖动跟手更平滑，不会每 0.5px 跳一格产生细微抖动 */
+    root.style.left = `${x.toFixed(2)}px`;
+    root.style.top = `${y.toFixed(2)}px`;
     root.style.right = 'auto';
     root.style.bottom = 'auto';
   };
@@ -239,12 +238,13 @@ export function initNaiwaPet(): void {
     }
 
     const squash = motion.squash;
-    const scaleX = motion.holding ? 1.008 : 1 + squash;
-    const scaleY = motion.holding ? 1.018 : 1 - squash;
-    const lift = motion.holding ? -(2 * effectiveScale(settings.scale)) / 100 : 0;
+    const scaleX = motion.landing ? 1 + squash : 1.008;
+    const scaleY = motion.landing ? 1 - squash : 1.018;
+    const lift = motion.landing ? 0 : -(2 * effectiveScale(settings.scale)) / 100;
 
-    stage.style.transformOrigin = `50% ${motion.holding ? 56 : 95.65}%`;
-    stage.style.transform = `translateY(${lift}px) rotate(${motion.dragAngle}deg) scale(${scaleX}, ${scaleY})`;
+    /* 拖动期间只做轻微的抬起放大，不再做任何旋转 / 摆头，位置严格 1:1 跟手 */
+    stage.style.transformOrigin = `50% ${motion.landing ? 95.65 : 56}%`;
+    stage.style.transform = `translateY(${lift}px) scale(${scaleX}, ${scaleY})`;
   };
 
   const visualKey = () => {
@@ -394,8 +394,6 @@ export function initNaiwaPet(): void {
     pointerId: -1,
     originX: 0,
     originY: 0,
-    lastX: 0,
-    lastY: 0,
     windowX: 0,
     windowY: 0,
   };
@@ -428,8 +426,6 @@ export function initNaiwaPet(): void {
         pointerId: event.pointerId,
         originX: event.clientX,
         originY: event.clientY,
-        lastX: event.clientX,
-        lastY: event.clientY,
         windowX: pos.x,
         windowY: pos.y,
       };
@@ -451,14 +447,10 @@ export function initNaiwaPet(): void {
       }
       if (!gesture.dragged) return;
 
-      const now = nowSeconds();
       if (!motion.holding) {
-        motion.beginDrag(now);
+        motion.beginDrag(nowSeconds());
         stopSound();
       }
-      motion.drag(now, event.clientX - gesture.lastX);
-      gesture.lastX = event.clientX;
-      gesture.lastY = event.clientY;
 
       paintPosition(
         gesture.windowX + (event.clientX - gesture.originX),
@@ -582,6 +574,7 @@ export function initNaiwaPet(): void {
     const over = menu.hidden && hitTest(pointer.x, pointer.y);
     setCursorOver(over);
     if (over) warmLaugh();
+
     const wasPlaying = motion.playing;
 
     motion.update(now, over, LAUGH_DURATION, BLINK_DURATION);

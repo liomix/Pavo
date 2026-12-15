@@ -5,7 +5,7 @@
  * 状态很多但关系简单：
  *   待机  ⇄ 转眼（look 向 0/1 缓动）· 眨眼（4–8s 随机）· 戳肚子（0.95s 弹性回弹）
  *   待机  → 捧腹大笑 → 自动站起（0.24s 从末尾帧交叉淡回待机）→ 待机
- *   任意  → 拖动（holding，水平位移换成倾角）→ 落地回弹（0.9s）
+ *   任意  → 拖动（holding，1:1 跟手，不旋转不摇晃）→ 落地轻弹（0.9s）
  */
 
 export const POKE_DURATION = 0.95;
@@ -32,13 +32,9 @@ export class NaiwaMotion {
   pokeX: number = BELLY.x;
   pokeY: number = BELLY.y;
   landingStart = -1;
-  dragAngle = 0;
   holding = false;
 
   private previous = -1;
-  private dragTarget = 0;
-  private dragVelocity = 0;
-  private lastDragTime = 0;
 
   get playing(): boolean {
     return this.start >= 0;
@@ -61,7 +57,7 @@ export class NaiwaMotion {
   }
 
   get moving(): boolean {
-    return this.holding || this.landing || Math.abs(this.dragAngle) > 0.02;
+    return this.holding || this.landing;
   }
 
   /** 肚子凹陷量：先快速压下去（0.12s），再阻尼振荡回弹 */
@@ -120,22 +116,6 @@ export class NaiwaMotion {
     ) {
       this.blinkStart = now;
     }
-
-    if (!this.holding || now - this.lastDragTime > 0.1) this.dragTarget = 0;
-
-    /* 临界阻尼弹簧：拖歪后松手能稳稳回正；分子步保证长间隔也稳定 */
-    const steps = Math.max(1, Math.ceil(dt / 0.008));
-    const stepTime = dt / steps;
-    for (let i = 0; i < steps; i += 1) {
-      this.dragVelocity += (160 * (this.dragTarget - this.dragAngle) - 25 * this.dragVelocity) * stepTime;
-      this.dragAngle += this.dragVelocity * stepTime;
-    }
-    this.dragAngle = clamp(this.dragAngle, -7, 7);
-
-    if (!this.holding && Math.abs(this.dragAngle) < 0.02 && Math.abs(this.dragVelocity) < 0.05) {
-      this.dragAngle = 0;
-      this.dragVelocity = 0;
-    }
   }
 
   private scheduleBlink(now: number): void {
@@ -149,9 +129,6 @@ export class NaiwaMotion {
     this.wakeStart = -1;
     this.landingStart = -1;
     this.holding = false;
-    this.dragAngle = 0;
-    this.dragTarget = 0;
-    this.dragVelocity = 0;
     this.scheduleBlink(now);
   }
 
@@ -189,22 +166,11 @@ export class NaiwaMotion {
     this.elapsed = 0;
     this.clearEffects(now);
     this.holding = true;
-    this.lastDragTime = now;
-  }
-
-  drag(now: number, dx: number): void {
-    if (!this.holding) this.beginDrag(now);
-    const dt = Math.max(1 / 120, now - this.lastDragTime);
-    this.lastDragTime = now;
-    /* px/s → 角度：横向滑动越快，倾向越大，最多 7° */
-    this.dragTarget = clamp((dx / dt) * 0.013, -7, 7);
-    this.clock = now;
   }
 
   endDrag(now: number): void {
     if (!this.holding) return;
     this.holding = false;
-    this.dragTarget = 0;
     this.clock = now;
     this.landingStart = now;
     this.scheduleBlink(now);
