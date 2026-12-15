@@ -10,8 +10,9 @@ interface Props {
 const { posts } = Astro.props;
 ---
 
-<!-- 文章卡片列表：按 DOM 顺序从左到右、从上到下铺，列宽不足 260px 自动换行，不写死列数 -->
-<div class="post-grid">
+<!-- 文章卡片瀑布流：卡片按 DOM 顺序从左到右、从上到下分列，每列内部纵向堆叠；
+     无脚本时退回等高网格兜底 -->
+<div class="post-grid" data-post-grid>
   {posts.map((post) => <PostCard post={post} />)}
 </div>
 
@@ -20,13 +21,66 @@ const { posts } = Astro.props;
 }
 
 <style>
-  /* Pavo 的卡片只有简介行数会差一两行，高度基本齐平：原生网格流排就够。
-     不靠脚本量高度——按列补最短会跳列，按取模分列又会让各行顶边错开，
-     还会在字体加载 / 热更新后留下旧的内联位置 */
   .post-grid {
+    /* 用 px：getComputedStyle 读自定义属性拿到的是字面量，rem 不会被换算 */
+    --post-grid-gap: 16px;
+    --post-grid-min: 260px;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(16.25rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(var(--post-grid-min), 1fr));
     align-items: start;
-    gap: 1rem;
+    gap: var(--post-grid-gap);
+  }
+
+  /* 脚本接管后：改成「列数固定、每列一个纵向栈」。
+     列是网格项且 align-items:start，所以每列第一张卡片的顶部天然在同一水平；
+     列内用 flex 排，矮卡片下面紧接下一张，不留行高造成的空洞 */
+  .post-grid[data-masonry] {
+    grid-template-columns: repeat(var(--post-grid-columns, 1), minmax(0, 1fr));
+  }
+
+  .post-grid :global(.post-col) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--post-grid-gap);
+    min-width: 0;
   }
 </style>
+
+<script>
+  const grid = document.querySelector<HTMLElement>('[data-post-grid]');
+
+  if (grid) {
+    const cards = Array.from(grid.children) as HTMLElement[];
+    let columnCount = 0;
+
+    /** 按容器宽度算列数，再把卡片按「从左到右、从上到下」分进每列 */
+    const arrange = () => {
+      if (cards.length === 0) return;
+
+      const style = getComputedStyle(grid);
+      const gap = Number.parseFloat(style.columnGap) || 16;
+      const minWidth = Number.parseFloat(style.getPropertyValue('--post-grid-min')) || 260;
+      const width = grid.clientWidth;
+      if (width <= 0) return;
+
+      const count = Math.max(1, Math.floor((width + gap) / (minWidth + gap)));
+      if (count === columnCount) return;
+      columnCount = count;
+
+      const columns = Array.from({ length: count }, () => {
+        const column = document.createElement('div');
+        column.className = 'post-col';
+        return column;
+      });
+
+      cards.forEach((card, index) => columns[index % count]!.append(card));
+
+      grid.replaceChildren(...columns);
+      grid.style.setProperty('--post-grid-columns', String(count));
+      grid.setAttribute('data-masonry', '');
+    };
+
+    new ResizeObserver(arrange).observe(grid);
+    arrange();
+  }
+</script>

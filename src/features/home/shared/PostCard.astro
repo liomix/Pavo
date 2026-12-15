@@ -25,9 +25,9 @@ const restTagCount = tags.length - visibleTags.length;
   class="group border border-transparent transition-colors duration-200 hover:border-primary/50"
 >
   <a href={postUrl(post.id)} class="flex h-full flex-col p-4">
-    <CoverImage src={image} title={title} class="aspect-[2/1] rounded-xl" />
+    {image && <CoverImage src={image} title={title} class="aspect-[2/1] rounded-xl" />}
 
-    <div class="flex flex-1 flex-col pt-4">
+    <div class:list={['flex flex-1 flex-col', image && 'pt-4']}>
       <h2 class="mb-2 truncate text-center text-[1.35rem] font-bold leading-7">{title}</h2>
 
       <div class="mb-4 flex flex-nowrap items-center justify-center gap-x-4 text-muted-foreground">
