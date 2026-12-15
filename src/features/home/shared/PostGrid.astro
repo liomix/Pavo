@@ -44,6 +44,11 @@ const { posts } = Astro.props;
     gap: var(--post-grid-gap);
     min-width: 0;
   }
+
+  /* 无封面卡片：默认高度补到有封面卡片高度的 3/4（脚本按当前列宽实测写入 --no-cover-min-height） */
+  .post-grid :global([data-cover='none']) {
+    min-height: var(--no-cover-min-height, 0px);
+  }
 </style>
 
 <script>
@@ -52,6 +57,7 @@ const { posts } = Astro.props;
   if (grid) {
     const cards = Array.from(grid.children) as HTMLElement[];
     let columnCount = 0;
+    let lastWidth = -1;
 
     /** 按容器宽度算列数，再把卡片按「从左到右、从上到下」分进每列 */
     const arrange = () => {
@@ -80,7 +86,29 @@ const { posts } = Astro.props;
       grid.setAttribute('data-masonry', '');
     };
 
-    new ResizeObserver(arrange).observe(grid);
-    arrange();
+    /** 无封面卡片的最小高度 = 当前有封面卡片高度中位数的 3/4（宽度变了要重算） */
+    const syncNoCoverHeight = () => {
+      const heights = Array.from(grid.querySelectorAll<HTMLElement>('[data-cover="has"]'))
+        .map((card) => card.offsetHeight)
+        .filter((height) => height > 0)
+        .sort((a, b) => a - b);
+
+      if (heights.length === 0) return;
+
+      const median = heights[Math.floor(heights.length / 2)]!;
+      grid.style.setProperty('--no-cover-min-height', `${Math.round(median * 0.75)}px`);
+    };
+
+    const update = () => {
+      const width = grid.clientWidth;
+      if (width <= 0 || width === lastWidth) return;
+      lastWidth = width;
+      arrange();
+      syncNoCoverHeight();
+    };
+
+    new ResizeObserver(update).observe(grid);
+    document.fonts?.ready.then(syncNoCoverHeight);
+    update();
   }
 </script>

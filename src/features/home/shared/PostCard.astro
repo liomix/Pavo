@@ -34,9 +34,14 @@ const restTagCount = tags.length - visibleTags.length;
 
 <Container
   as="article"
-  class="group border border-transparent transition-colors duration-200 hover:border-primary/50"
+  data-cover={image ? 'has' : 'none'}
+  class:list={[
+    'group border border-transparent transition-colors duration-200 hover:border-primary/50',
+    /* 无封面卡片要纵向撑满 min-height，链接才能占满整卡把标签压到底 */
+    !image && 'flex flex-col',
+  ]}
 >
-  <a href={postUrl(post.id)} class="flex h-full flex-col p-4">
+  <a href={postUrl(post.id)} class:list={['flex h-full flex-col p-4', !image && 'flex-1']}>
     {image && <CoverImage src={image} title={title} class="aspect-[2/1] rounded-xl" imgAttrs={remoteAttrs} />}
 
     <div class:list={['flex flex-1 flex-col', image && 'pt-4']}>
@@ -53,7 +58,8 @@ const restTagCount = tags.length - visibleTags.length;
         </span>
       </div>
 
-      {description && <p class="line-clamp-2 text-base leading-6 text-muted-foreground">{description}</p>}
+      {/* 简介固定占两行高度：哪怕没有简介，标签也始终贴在同一张卡片的底部 */}
+      <p class="line-clamp-2 min-h-12 text-base leading-6 text-muted-foreground">{description}</p>
 
       <div class="mt-auto flex flex-nowrap items-center gap-1.5 pt-3">
         {visibleTags.map((tag) => <Tag label={tag} />)}

@@ -11,7 +11,6 @@ import { render } from 'astro:content';
 import Anchor from '@/components/Anchor.astro';
 import Container from '@/components/Container.astro';
 import Icon from '@/components/Icon/Icon.astro';
-import CoverImage from '@/components-pro/CoverImage.astro';
 import ThreeColLayout from '@/layouts/ThreeColLayout.astro';
 import { getSortedPosts, type Post } from '@/lib/posts';
 import { readingStats } from '@/lib/reading-time';
@@ -35,16 +34,8 @@ const { entry } = Astro.props;
 const { Content, headings } = await render(entry);
 
 const { title, description, published, updated, category, tags, series } = entry.data;
-const cover = resolvePostCover(entry);
-const image = cover.src;
-const remoteAttrs = cover.remote
-  ? {
-      'data-remote-cover': '',
-      'data-cover-slug': cover.remote.slug,
-      'data-cover-queries': JSON.stringify(cover.remote.queries),
-      referrerpolicy: 'no-referrer',
-    }
-  : undefined;
+/* 文章页不展示封面，但仍解析一份给分享海报兜底 */
+const { src: image } = resolvePostCover(entry);
 const { words, minutes } = readingStats(entry.body);
 
 /* 相邻两篇按发布时间算：置顶只改列表顺序，不该把阅读顺序也带偏 */
@@ -105,8 +96,6 @@ const seriesPosts = series
       )}
 
       <div class="my-7 border-t border-dashed border-border" />
-
-      {image && <CoverImage src={image} title={title} class="mb-8 aspect-[2/1] rounded-xl" imgAttrs={remoteAttrs} />}
 
       <PostBody>
         <Content />
