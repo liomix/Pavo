@@ -8,6 +8,7 @@
  * 评论壳还没上，按钮先落位（点开的目标以后接）。
  */
 import LikeButton from '@/components-pro/like/LikeButton.astro';
+import { postSubject } from '@/lib/subject';
 import DonateButton from './DonateButton.astro';
 import ShareButton from './ShareButton.astro';
 
@@ -30,7 +31,7 @@ const { id, title, url, description, image, published } = Astro.props;
   <div class="post-actions">
     <ShareButton title={title} url={url} description={description} image={image} published={published} />
     <DonateButton />
-    <LikeButton id={id} variant="soft" countMode="active" />
+    <LikeButton subject={postSubject(id)} variant="soft" countMode="active" />
   </div>
 </footer>
 

@@ -5,11 +5,9 @@
  * 列表、渲染、状态三层都只认这些类型。
  */
 
-/** 评论 / 点赞共同挂靠的对象类型 */
-export type SubjectKind = 'post' | 'dynamic' | 'guestbook' | 'comment';
+import type { Subject } from '@/lib/subject';
 
-/** 后端统一的锚点：`kind:id`，动态是 `dynamic:<id>`，文章是 `post:<slug>` */
-export type Subject = `${SubjectKind}:${string}`;
+export type { Subject, SubjectKind } from '@/lib/subject';
 
 /** 一条评论，服务端返回的样子（字段与 openapi 的 Comment 对齐） */
 export interface Comment {

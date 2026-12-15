@@ -10,7 +10,7 @@ import Avatar from '@/components/Avatar.astro';
 import Icon from '@/components/Icon/Icon.astro';
 import LikeButton from '@/components-pro/like/LikeButton.astro';
 import CommentButton from '@/components-pro/comment/CommentButton.astro';
-import { dynamicSubject } from '@/components-pro/comment/lib/subject';
+import { dynamicSubject } from '@/lib/subject';
 import { siteConfig } from '@/config/site';
 import { formatDateTime } from '@/lib/format/date';
 
@@ -21,8 +21,6 @@ interface Props {
   /** 正文已经由页面渲染成组件传进来 —— 卡片只负责摆位置 */
   Content: any;
   images?: string[];
-  likes?: number;
-  comments?: number;
   pinned?: boolean;
 }
 
@@ -31,8 +29,6 @@ const {
   published,
   Content,
   images = [],
-  likes = 0,
-  comments = 0,
   pinned = false,
 } = Astro.props;
 
@@ -91,8 +87,8 @@ const stamp = formatDateTime(published);
     </span>
 
     <div class="dynamic-actions">
-      <LikeButton id={id} count={likes} />
-      <CommentButton subject={dynamicSubject(id)} count={comments} />
+      <LikeButton subject={dynamicSubject(id)} />
+      <CommentButton subject={dynamicSubject(id)} />
     </div>
   </footer>
 </Container>

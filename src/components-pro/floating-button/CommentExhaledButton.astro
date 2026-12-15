@@ -30,7 +30,7 @@ import LottieIcon from '@/components/LottieIcon.astro';
 
 <script>
   import { commentService } from '@/components-pro/comment/lib/api';
-  import { subjectOf } from '@/components-pro/comment/lib/subject';
+  import { subjectOf } from '@/lib/subject';
 
   const button = document.querySelector<HTMLElement>('[data-comment-exhaled]');
   const badge = button?.querySelector<HTMLElement>('[data-comment-badge]');

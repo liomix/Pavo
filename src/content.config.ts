@@ -31,10 +31,6 @@ const dynamic = defineCollection({
   schema: z.object({
     published: z.coerce.date(),
     images: z.array(z.string()).default([]),
-    /** 点赞基数：没有后端时就是一条写死的初始值 */
-    likes: z.number().int().nonnegative().default(0),
-    /** 评论基数；没有评论服务时留 0 */
-    comments: z.number().int().nonnegative().default(0),
     pinned: z.boolean().default(false),
   }),
 });

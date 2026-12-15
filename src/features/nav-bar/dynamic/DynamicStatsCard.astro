@@ -2,17 +2,17 @@
 /**
  * 动态统计：右列那张小卡。
  *
- * 数字全部来自内容集合，构建期算完 —— 动态页的点赞按钮会加「自己这一票」，
- * 那张卡属于本地状态，不进这里；两者差一票是正常的，不会互相同步。
+ * 「动态篇数 / 记录天数」来自内容集合，构建期算完；
+ * 「获赞 / 评论」不再写死基数，页面加载后向真实接口批量读取全部动态的汇总，
+ * 拉不到就显示占位符 —— 不再用假数字充数。
  */
 import { getCollection } from 'astro:content';
 import CardHeader from '@/components-pro/CardHeader.astro';
 import StatTile from '@/components-pro/side-card/shared/StatTile.astro';
+import { dynamicSubject } from '@/lib/subject';
 
 const entries = await getCollection('dynamic');
-
-const likes = entries.reduce((sum, entry) => sum + entry.data.likes, 0);
-const comments = entries.reduce((sum, entry) => sum + entry.data.comments, 0);
+const subjects = entries.map((entry) => dynamicSubject(entry.id));
 
 /* 记录天数：从最早一条算到今天，至少 1 天 —— 当天的第一条不该显示「0 天」 */
 const earliest = entries.reduce(
@@ -25,10 +25,65 @@ const days = Number.isFinite(earliest)
 ---
 
 <CardHeader title="动态统计" icon="comments">
-  <div class="grid grid-cols-2 gap-2">
+  <div
+    class="grid grid-cols-2 gap-2"
+    data-dynamic-stats
+    data-subjects={subjects.join(',')}
+  >
     <StatTile value={entries.length} label="动态" />
-    <StatTile value={likes} label="获赞" />
-    <StatTile value={comments} label="评论" />
+    <div class="contents" data-stat-likes>
+      <StatTile value={null} label="获赞" />
+    </div>
+    <div class="contents" data-stat-comments>
+      <StatTile value={null} label="评论" />
+    </div>
     <StatTile value={Number.isFinite(earliest) ? days : null} label="记录天数" />
   </div>
 </CardHeader>
+
+<script>
+  import { commentService } from '@/components-pro/comment/lib/api';
+  import { likeService } from '@/components-pro/like/lib/api';
+  import { subjectOf } from '@/lib/subject';
+  import { getVisitorId } from '@/lib/visitor';
+
+  const root = document.querySelector<HTMLElement>('[data-dynamic-stats]');
+
+  if (root) {
+    const subjects = (root.dataset.subjects ?? '')
+      .split(',')
+      .filter(Boolean)
+      .map((subject) => subjectOf(subject));
+
+    const paint = (key: 'likes' | 'comments', total: number) => {
+      const host = root.querySelector<HTMLElement>(`[data-stat-${key}] [data-number]`);
+      if (!host) return;
+      host.textContent = String(total);
+      host.dataset.value = String(total);
+    };
+
+    if (subjects.length === 0) {
+      paint('likes', 0);
+      paint('comments', 0);
+    } else {
+      void Promise.allSettled([
+        likeService
+          .tallies(subjects, getVisitorId())
+          .then((tallies) =>
+            paint(
+              'likes',
+              subjects.reduce((sum, subject) => sum + (tallies[subject]?.count ?? 0), 0),
+            ),
+          ),
+        commentService
+          .counts(subjects)
+          .then((counts) =>
+            paint(
+              'comments',
+              subjects.reduce((sum, subject) => sum + (counts[subject] ?? 0), 0),
+            ),
+          ),
+      ]);
+    }
+  }
+</script>

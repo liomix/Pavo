@@ -44,7 +44,7 @@ const { subject } = Astro.props;
 </Popup>
 
 <script>
-  import { subjectOf } from '@/components-pro/comment/lib/subject';
+  import { subjectOf } from '@/lib/subject';
 
   /* 弹窗原生管开合；评论面板靠 comment:open 知道该加载哪个 subject */
   const pop = document.querySelector<HTMLElement>('[data-comment-pop]');
