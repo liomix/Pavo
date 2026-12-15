@@ -30,8 +30,6 @@ const dynamic = defineCollection({
   loader: glob({ base: './src/content/dynamic', pattern: '**/*.md' }),
   schema: z.object({
     published: z.coerce.date(),
-    /** 发布地点，显示在时间后面；留空不显示 */
-    location: z.string().optional(),
     images: z.array(z.string()).default([]),
     /** 点赞基数：没有后端时就是一条写死的初始值 */
     likes: z.number().int().nonnegative().default(0),

@@ -6,6 +6,14 @@ export function formatDate(date: Date): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+/** 动态卡片底部那行完整时间：2026-07-16 00:15（24 小时制，补零） */
+export function formatDateTime(date: Date): string {
+  const hour = `${date.getHours()}`.padStart(2, '0');
+  const minute = `${date.getMinutes()}`.padStart(2, '0');
+
+  return `${formatDate(date)} ${hour}:${minute}`;
+}
+
 /** 相对时间的两截：数字与单位分开，数字才好交给 NumberAnimated 去滚 */
 export interface RelativeDateParts {
   /** 要滚动的数值；今天这种没有数字的场合是 null */

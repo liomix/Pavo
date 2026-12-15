@@ -39,7 +39,6 @@ import { faGear } from '@fortawesome/free-solid-svg-icons/faGear';
 import { faImage } from '@fortawesome/free-solid-svg-icons/faImage';
 import { faLayerGroup } from '@fortawesome/free-solid-svg-icons/faLayerGroup';
 import { faLink } from '@fortawesome/free-solid-svg-icons/faLink';
-import { faLocationDot } from '@fortawesome/free-solid-svg-icons/faLocationDot';
 import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons/faMagnifyingGlass';
 import { faMusic } from '@fortawesome/free-solid-svg-icons/faMusic';
 import { faPalette } from '@fortawesome/free-solid-svg-icons/faPalette';
@@ -89,6 +88,7 @@ export const iconNames = [
 export const customIcons = [
   'site-deepseek',
   'site-calendar-edit',
+  'site-comment',
   'post-immersive-enter',
   'post-immersive-exit',
 ] as const;
@@ -118,7 +118,6 @@ export const faIcons = {
   instagram: faInstagram,
   'layer-group': faLayerGroup,
   link: faLink,
-  'location-dot': faLocationDot,
   'magnifying-glass': faMagnifyingGlass,
   music: faMusic,
   palette: faPalette,

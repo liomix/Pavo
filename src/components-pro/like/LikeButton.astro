@@ -151,8 +151,8 @@ const { id, count = 0, variant = 'ghost', countMode = 'always', class: className
 
   /* 图标是子组件渲染的，拿不到本组件的 scope 属性；类名带 like- 前缀，不会误伤别处 */
   :global(.like-button .like-icon) {
-    width: 1.125rem;
-    height: 1.125rem;
+    width: 1.5rem;
+    height: 1.5rem;
     /* 未点赞：压成灰。素材本身是红心，grayscale 会得到浅灰，和旁边的气泡对不上，
        所以用 brightness(0) 压到底，暗色再反转成白 */
     filter: brightness(0);

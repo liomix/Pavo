@@ -1,6 +1,6 @@
 ---
 /**
- * 一条动态：头像 + 名字 + 时间地点 + 正文 + 图集 + 操作条。
+ * 一条动态：头像 + 名字 + 正文 + 图集 + 操作条。
  *
  * 像时间线却不画时间轴：左列已经是资料卡，再拉一条竖线只会和它抢注意力。
  * 卡片的区分全交给「谁、什么时候、说了什么」这一套自然顺序。
@@ -11,7 +11,7 @@ import Icon from '@/components/Icon/Icon.astro';
 import LikeButton from '@/components-pro/like/LikeButton.astro';
 import CommentButton from '@/components-pro/comment/CommentButton.astro';
 import { siteConfig } from '@/config/site';
-import { formatRelativeDate } from '@/lib/format/date';
+import { formatDateTime } from '@/lib/format/date';
 
 interface Props {
   /** 内容集合里的 id，点赞与评论都拿它当键 */
@@ -19,7 +19,6 @@ interface Props {
   published: Date;
   /** 正文已经由页面渲染成组件传进来 —— 卡片只负责摆位置 */
   Content: any;
-  location?: string;
   images?: string[];
   likes?: number;
   comments?: number;
@@ -30,7 +29,6 @@ const {
   id,
   published,
   Content,
-  location,
   images = [],
   likes = 0,
   comments = 0,
@@ -40,15 +38,8 @@ const {
 const { name, avatar, avatarPoster } = siteConfig.author;
 
 const iso = published.toISOString();
-/** 悬停看到的完整时间：相对时间负责「多近」，它负责「哪一天」 */
-const exact = new Intl.DateTimeFormat('zh-CN', {
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-}).format(published);
+/** 直接摆完整时刻：动态是时间流里的碎片，哪一天几点比「几天前」更合用 */
+const stamp = formatDateTime(published);
 ---
 
 <Container as="article" class="dynamic-card" data-dynamic-id={id}>
@@ -76,15 +67,6 @@ const exact = new Intl.DateTimeFormat('zh-CN', {
           )
         }
       </p>
-
-      {
-        location && (
-          <p class="dynamic-place">
-            <Icon name="location-dot" size={11} />
-            {location}
-          </p>
-        )
-      }
     </div>
   </header>
 
@@ -104,9 +86,7 @@ const exact = new Intl.DateTimeFormat('zh-CN', {
 
   <footer class="dynamic-foot">
     <span class="dynamic-time">
-      <time datetime={iso} title={exact}>
-        {formatRelativeDate(published)}
-      </time>
+      <time datetime={iso}>{stamp}</time>
     </span>
 
     <div class="dynamic-actions">
@@ -118,7 +98,7 @@ const exact = new Intl.DateTimeFormat('zh-CN', {
 
 <style>
   .dynamic-card {
-    padding: 1.125rem 1.25rem 1rem;
+    padding: 1.125rem 1.25rem 0.75rem;
     transition:
       box-shadow var(--duration-medium) var(--ease-standard),
       background-color var(--duration-medium) var(--ease-standard);
@@ -134,9 +114,11 @@ const exact = new Intl.DateTimeFormat('zh-CN', {
       inset 0 0 0 1px color-mix(in oklab, var(--primary) 22%, transparent);
   }
 
+  /* 顶部对齐：有地点时身份区（名字 + 地点）总高约等于头像，居中后名字正好贴在头像上沿；
+     地点删掉后若继续居中，名字会掉到头像半腰。顶对齐把名字钉回原来的位置。 */
   .dynamic-head {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.75rem;
   }
 
@@ -162,7 +144,6 @@ const exact = new Intl.DateTimeFormat('zh-CN', {
     display: flex;
     min-width: 0;
     flex-direction: column;
-    gap: 0.125rem;
   }
 
   .dynamic-name {
@@ -194,15 +175,6 @@ const exact = new Intl.DateTimeFormat('zh-CN', {
     color: var(--primary);
     font-size: 0.625rem;
     font-weight: 600;
-    line-height: 1.4;
-  }
-
-  .dynamic-place {
-    display: flex;
-    align-items: center;
-    gap: 0.2rem;
-    color: var(--content-meta);
-    font-size: 0.75rem;
     line-height: 1.4;
   }
 
@@ -332,8 +304,8 @@ const exact = new Intl.DateTimeFormat('zh-CN', {
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    margin-top: 0.875rem;
-    padding-top: 0.75rem;
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
     border-top: 1px solid var(--line-divider);
   }
 

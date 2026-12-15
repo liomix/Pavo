@@ -10,7 +10,7 @@
  * 拉到之前先显示静态值，拉不到就安静地留着，不打扰阅读。
  */
 import Button from '@/components/Button.astro';
-import LottieIcon from '@/components/LottieIcon.astro';
+import Icon from '@/components/Icon/Icon.astro';
 import { formatCount } from '@/lib/format/number';
 
 interface Props {
@@ -38,7 +38,8 @@ const { thread, count = 0, variant = 'ghost', class: className } = Astro.props;
   aria-label="评论"
   data-tip="评论"
 >
-  <LottieIcon name="site_comment" autoplay={false} rest="last" class="comment-icon" />
+  <!-- 双气泡图标取自 site_comment 动图 0.07s 那一帧（60fps 第 4.2 帧），定成静态 SVG -->
+  <Icon name="site-comment" size={24} class="comment-icon" />
   <span class="comment-count" data-comment-count>{formatCount(count)}</span>
 </Button>
 
@@ -100,26 +101,5 @@ const { thread, count = 0, variant = 'ghost', class: className } = Astro.props;
     font-weight: 600;
     line-height: 1;
     font-variant-numeric: tabular-nums;
-  }
-
-  /* 图标是子组件渲染的，拿不到本组件的 scope 属性；类名带 comment- 前缀，不会误伤别处 */
-  :global(.comment-button .comment-icon) {
-    width: 1.125rem;
-    height: 1.125rem;
-  }
-
-  /* 气泡素材是纯白填充：直接把填充换成 currentColor，颜色就完全交给按钮，
-     悬停 / 抽屉打开 / 日夜切换都自动跟随，不需要任何特判。
-     必须打到具体形状上 —— lottie 用 presentation attribute 写 fill，会赢过 <g> 继承。 */
-  :global(.comment-button .comment-icon svg),
-  :global(.comment-button .comment-icon svg :where(path, circle, ellipse, rect, polygon, polyline)) {
-    fill: currentColor !important;
-    transition: fill 180ms var(--ease-standard);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    :global(.comment-button .comment-icon svg) {
-      transition: none;
-    }
   }
 </style>
