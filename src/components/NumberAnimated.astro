@@ -1,6 +1,6 @@
 ---
 /**
- * NumberAnimated：进入页面时让数字从 0 递增到目标值。
+ * NumberAnimated：里程表式数字滚动 —— 每一位数字是一个小窗口，里面一列 0–9 竖着滚到目标位。
  *
  * 三件事在这里定死，调用方只负责给数：
  *  1. 目标值由 `value` 传入；null / undefined 表示还没数据，直接显示 `fallback`
@@ -8,7 +8,9 @@
  *     压缩规则属于业务，交给调用方算好再进来
  *  3. 滚进视口才启动（只播一次）；系统要求减少动画时直接显示目标值
  *
- * 服务端先输出目标值（没 JS 也是对的），脚本接管后归零再递增。
+ * 低位多转几圈、高位少转，所有位一起开始一起停下，像一路数上去。
+ * 服务端先输出目标值（没 JS 也是对的）；脚本只在滚动动画期间临时把数字拆成滚动窗口，
+ * 播完换回原来的文字。
  */
 interface Props {
   /** 目标数值；不传表示暂无数据 */
@@ -19,17 +21,23 @@ interface Props {
   suffix?: string;
   /** 没有数据时显示什么 */
   fallback?: string;
-  /** 递增时长，毫秒 */
+  /** 滚动时长，毫秒 */
   duration?: number;
+  /** 缓动曲线，默认 ease-out-expo 一类的长尾曲线 */
+  easing?: string;
   class?: string;
 }
+
+const DEFAULT_DURATION = 1800;
+const DEFAULT_EASING = 'cubic-bezier(0.16, 1, 0.3, 1)';
 
 const {
   value = null,
   decimals = 0,
   suffix = '',
   fallback = '—',
-  duration = 1200,
+  duration = DEFAULT_DURATION,
+  easing = DEFAULT_EASING,
   class: className,
 } = Astro.props;
 
@@ -40,62 +48,228 @@ const hasValue = typeof value === 'number' && Number.isFinite(value);
 ---
 
 <span
-  class:list={['tabular-nums', className]}
+  class:list={['number-animated tabular-nums', className]}
   data-number
   data-value={hasValue ? String(value) : undefined}
   data-decimals={decimals}
   data-suffix={suffix || undefined}
   data-duration={duration}
+  data-easing={easing}
 >
   {hasValue ? format(value) : fallback}
 </span>
 
+<style is:global>
+  /* 数字等宽：滚的时候和滚完以后一样宽，左右不晃 */
+  .number-animated {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 一串数字（连同中间的小数点、千分位）不折行；单位、空格留在外面照常折行 */
+  .number-animated .num-run {
+    white-space: nowrap;
+  }
+
+  /* 每一位是一个小窗口：看不见的同样数字撑开大小、对齐基线；一列数字贴着窗口底边竖排；
+     窗口用 clip-path 裁而不用 overflow: hidden —— 后者会让窗口基线掉到底边，数字比旁边字高一截 */
+  .number-animated .num-digit {
+    position: relative;
+    display: inline-block;
+    clip-path: inset(0);
+  }
+
+  .number-animated .num-ghost {
+    visibility: hidden;
+  }
+
+  .number-animated .num-strip {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+  }
+
+  .number-animated .num-strip > span {
+    display: block;
+    text-align: center;
+  }
+
+  /* 滚动的那层不让选中复制（里面都是过程数字）；复制 / 读屏拿到的是最终数字 */
+  .number-animated .num-roll {
+    user-select: none;
+  }
+
+  .number-animated .num-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>
+
 <script>
-  const format = (value: number, decimals: number, suffix: string) =>
-    `${Number(value.toFixed(decimals))}${suffix}`;
+  /** 低位最多比高位多转的整圈数 */
+  const MAX_EXTRA_LOOPS = 2;
 
-  /** 从一个数涨到另一个数，收尾精确落在目标值上 */
-  const countUp = (host: HTMLElement) => {
-    const target = Number(host.dataset.value);
-    const decimals = Number(host.dataset.decimals ?? 0);
-    const suffix = host.dataset.suffix ?? '';
-    const duration = Number(host.dataset.duration ?? 1200);
-    const start = performance.now();
+  /** 按原样把目标值留给读屏；滚动层整体 aria-hidden（见构建 DOM 处） */
+  const prefersReducedMotion = () =>
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const step = (now: number) => {
-      const progress = Math.min(1, (now - start) / duration);
-      /* easeOutExpo：开头冲得快、最后稳稳停住，这才是「丝滑」而不是匀速走表 */
-      const eased = 1 - 2 ** (-10 * progress);
-      host.textContent = format(target * eased, decimals, suffix);
+  /** 里程表滚动：拆位 → 每列从 0 滚到目标位 → 播完换回原文字 */
+  function rollDigits(host: HTMLElement, duration: number, easing: string): void {
+    const text = host.textContent ?? '';
+    const digits = [...text].filter((ch) => ch >= '0' && ch <= '9');
+    if (digits.length === 0) return;
 
-      if (progress < 1) requestAnimationFrame(step);
-      else host.textContent = format(target, decimals, suffix);
+    /* 每一位要滚几格：从 0 转到它自己，再按它左边那几位有多大多转几圈（左边是 0 就不多转） */
+    let seen = 0;
+    const stepsForDigit = (): number => {
+      const higher = Number(digits.slice(0, seen).join('') || 0);
+      const own = Number(digits[seen]);
+      seen += 1;
+      return own + 10 * Math.min(higher, MAX_EXTRA_LOOPS);
     };
 
-    requestAnimationFrame(step);
-  };
+    /* 读屏只读最终数字；滚动层作为替身临时出现，播完把原始文本节点换回来 */
+    const sr = document.createElement('span');
+    sr.className = 'num-sr';
+    sr.textContent = text.replace(/\s+/g, ' ').trim();
 
-  const hosts = [...document.querySelectorAll<HTMLElement>('[data-number][data-value]')];
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  if (hosts.length > 0 && !prefersReducedMotion) {
-    /* 一进来就归零，免得先看见目标值再被拽回 0 */
-    for (const host of hosts) {
-      host.textContent = format(0, Number(host.dataset.decimals ?? 0), host.dataset.suffix ?? '');
+    const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+    const textNodes: Text[] = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      textNodes.push(node as Text);
     }
 
-    /* 首页卡片大多在首屏以下：滚到眼前再涨，别在看不见的地方白播 */
+    const swaps: [Text, HTMLElement][] = [];
+    const strips: [HTMLElement, number][] = [];
+
+    for (const node of textNodes) {
+      if (!node.data) continue;
+
+      const roll = document.createElement('span');
+      roll.className = 'num-roll';
+      roll.setAttribute('aria-hidden', 'true');
+
+      /* 偶数段是普通文字，奇数段是连续数字（连同小数点 / 千分位） */
+      node.data.split(/(\d(?:[\d.,]*\d)?)/).forEach((part, index) => {
+        if (!part) return;
+        if (index % 2 === 0) {
+          roll.append(part);
+          return;
+        }
+
+        const run = document.createElement('span');
+        run.className = 'num-run';
+        roll.append(run);
+
+        for (const ch of part) {
+          if (ch < '0' || ch > '9') {
+            run.append(ch);
+            continue;
+          }
+
+          const steps = stepsForDigit();
+          const digit = document.createElement('span');
+          digit.className = 'num-digit';
+
+          /* 透明底字撑开宽度与行高；数字列贴着底边，静止时露出的最后一位就是目标数字 */
+          const ghost = document.createElement('span');
+          ghost.className = 'num-ghost';
+          ghost.textContent = ch;
+
+          const strip = document.createElement('span');
+          strip.className = 'num-strip';
+          for (let k = 0; k <= steps; k += 1) {
+            const item = document.createElement('span');
+            item.textContent = String(k % 10);
+            strip.append(item);
+          }
+
+          digit.append(ghost, strip);
+          run.append(digit);
+          strips.push([strip, steps]);
+        }
+      });
+
+      node.replaceWith(roll);
+      swaps.push([node, roll]);
+    }
+
+    host.prepend(sr);
+
+    const animations: Animation[] = [];
+    let restored = false;
+    const restore = () => {
+      if (restored) return;
+      restored = true;
+      animations.forEach((animation) => animation.cancel());
+      /* 原文字已经被别的东西换掉时不再回写，避免覆盖 */
+      if (sr.parentNode !== host) return;
+      swaps.forEach(([node, roll]) => roll.replaceWith(node));
+      sr.remove();
+    };
+
+    try {
+      for (const [strip, steps] of strips) {
+        /* 起始视觉：露出第 0 格；终点 translate 0：露出最后一格（目标位） */
+        animations.push(
+          strip.animate(
+            [
+              { transform: `translateY(${(100 * steps) / (steps + 1)}%)` },
+              { transform: 'translateY(0)' },
+            ],
+            { duration, easing, fill: 'both' },
+          ),
+        );
+      }
+    } catch {
+      restore();
+      return;
+    }
+
+    Promise.all(animations.map((animation) => animation.finished)).then(restore, restore);
+  }
+
+  /** 进入视口才开始：提前 40px 触发，已经在屏幕里的马上滚，越过屏幕上方的不再补播 */
+  function startOnEnter(hosts: HTMLElement[]): void {
+    /* 每个元素自己读一遍，避免同页不同配置串味 */
+    const roll = (host: HTMLElement) => {
+      rollDigits(
+        host,
+        Number(host.dataset.duration ?? 1800),
+        host.dataset.easing ?? 'cubic-bezier(0.16, 1, 0.3, 1)',
+      );
+    };
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
           observer.unobserve(entry.target);
-          countUp(entry.target as HTMLElement);
+          /* 已经从屏幕上方滚过去的不要补播（往回滚时不该再演一遍） */
+          if (entry.boundingClientRect.top >= (entry.rootBounds?.top ?? 0)) {
+            roll(entry.target as HTMLElement);
+          }
         }
       },
-      { threshold: 0 },
+      { root: document, threshold: 0, rootMargin: '0px 0px 40px 0px' },
     );
 
-    for (const host of hosts) observer.observe(host);
+    for (const host of hosts) {
+      const rect = host.getBoundingClientRect();
+      if (rect.bottom <= 0) continue;
+      if (rect.top < window.innerHeight) roll(host);
+      else observer.observe(host);
+    }
+  }
+
+  const hosts = [...document.querySelectorAll<HTMLElement>('[data-number][data-value]')];
+
+  if (hosts.length > 0 && !prefersReducedMotion()) {
+    startOnEnter(hosts);
   }
 </script>
