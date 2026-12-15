@@ -342,7 +342,50 @@ export function initNaiwaPet(): void {
   };
 
   // ── 右键菜单 ────────────────────────────────────────────
+  const submenu = menu.querySelector<HTMLElement>('[data-naiwa-submenu]');
+  const submenuTrigger = menu.querySelector<HTMLButtonElement>('[data-naiwa-submenu-trigger]');
+  const submenuPanel = menu.querySelector<HTMLElement>('[data-naiwa-submenu-panel]');
+
+  const closeSubmenu = () => {
+    if (!submenuPanel || submenuPanel.hidden) return;
+    submenuPanel.hidden = true;
+    submenuTrigger?.setAttribute('aria-expanded', 'false');
+  };
+
+  const positionSubmenu = () => {
+    if (!submenuPanel || !submenuTrigger || !submenu || submenuPanel.hidden) return;
+
+    /* 先把翻转 / 偏移复位再量：子菜单位置跟着父菜单的相对布局走，只处理视口边界 */
+    delete submenu.dataset.flip;
+    submenuPanel.style.removeProperty('--submenu-shift-x');
+    submenuPanel.style.removeProperty('--submenu-shift-y');
+
+    let rect = submenuPanel.getBoundingClientRect();
+    if (rect.right > window.innerWidth - 8) {
+      submenu.dataset.flip = 'left';
+      rect = submenuPanel.getBoundingClientRect();
+    }
+
+    let dx = 0;
+    let dy = 0;
+    if (rect.left < 8) dx = 8 - rect.left;
+    else if (rect.right > window.innerWidth - 8) dx = window.innerWidth - 8 - rect.right;
+    if (rect.top < 8) dy = 8 - rect.top;
+    else if (rect.bottom > window.innerHeight - 8) dy = window.innerHeight - 8 - rect.bottom;
+
+    if (dx) submenuPanel.style.setProperty('--submenu-shift-x', `${Math.round(dx)}px`);
+    if (dy) submenuPanel.style.setProperty('--submenu-shift-y', `${Math.round(dy)}px`);
+  };
+
+  const openSubmenu = () => {
+    if (!submenuPanel || !submenuTrigger || menu.hidden) return;
+    submenuPanel.hidden = false;
+    submenuTrigger.setAttribute('aria-expanded', 'true');
+    positionSubmenu();
+  };
+
   const hideMenu = () => {
+    closeSubmenu();
     if (!menu.hidden) menu.hidden = true;
   };
 
@@ -365,6 +408,7 @@ export function initNaiwaPet(): void {
   };
 
   const openMenu = (clientX: number, clientY: number) => {
+    closeSubmenu();
     updateMenu();
     menu.hidden = false;
     const rect = menu.getBoundingClientRect();
@@ -373,6 +417,23 @@ export function initNaiwaPet(): void {
     menu.style.left = `${Math.round(x)}px`;
     menu.style.top = `${Math.round(y)}px`;
   };
+
+  if (submenu && submenuTrigger && submenuPanel) {
+    /* 悬停 / 点击「大小」展开子菜单；指针移到父菜单其它项时收起 */
+    submenuTrigger.addEventListener('pointerenter', openSubmenu);
+    submenuTrigger.addEventListener('click', () => {
+      if (submenuPanel.hidden) openSubmenu();
+      else closeSubmenu();
+    });
+    submenu.addEventListener('pointerleave', (event) => {
+      const next = event.relatedTarget as Node | null;
+      if (!next || !submenu.contains(next)) closeSubmenu();
+    });
+    menu.addEventListener('pointerover', (event) => {
+      const target = event.target as Element | null;
+      if (!target?.closest('[data-naiwa-submenu]')) closeSubmenu();
+    });
+  }
 
   menu.addEventListener('click', (event) => {
     const target = (event.target as Element | null)?.closest<HTMLButtonElement>(
@@ -557,8 +618,8 @@ export function initNaiwaPet(): void {
   });
 
   window.addEventListener('resize', () => {
-    if (gesture.pressed) return;
-    place(pos.x, pos.y);
+    if (!gesture.pressed) place(pos.x, pos.y);
+    positionSubmenu();
   });
 
   document.addEventListener('visibilitychange', () => {
@@ -613,7 +674,6 @@ export function initNaiwaPet(): void {
 
     root.dataset.ready = '';
     timeOrigin = performance.now();
-    motion.nextBlink = 4;
     render(true);
     /* 只预热大笑开头的 3 帧；其余等用户把鼠标移到奶蛙身上再补齐 */
     preloadLaughFrames(core, 3);

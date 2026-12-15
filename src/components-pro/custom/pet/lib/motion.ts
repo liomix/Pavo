@@ -3,7 +3,7 @@
  * 不碰 DOM、不碰图片：时间单位是秒，坐标单位是素材逻辑空间（288 × 368）。
  *
  * 状态很多但关系简单：
- *   待机  ⇄ 转眼（look 向 0/1 缓动）· 眨眼（4–8s 随机）· 戳肚子（0.95s 弹性回弹）
+ *   待机  ⇄ 转眼（look 向 0/1 缓动）· 眨眼（≈17 次/分，平均 3.5s 自然抖动）· 戳肚子（0.95s 弹性回弹）
  *   待机  → 捧腹大笑 → 自动站起（0.24s 从末尾帧交叉淡回待机）→ 待机
  *   任意  → 拖动（holding，1:1 跟手，不旋转不摇晃）→ 落地轻弹（0.9s）
  */
@@ -11,8 +11,15 @@
 export const POKE_DURATION = 0.95;
 export const WAKE_DURATION = 0.24;
 export const LANDING_DURATION = 0.9;
-export const BLINK_MIN = 4;
-export const BLINK_RANGE = 4;
+/**
+ * 人静息状态的自发眨眼约 15–20 次/分（平均 3–4 秒一次，单次 0.1–0.4 秒）。
+ * 取均值 3.5s（≈17 次/分），±1.4s 的三角分布抖动，落在 2.0–5.2s 之间，
+ * 避免机械等间隔，又保持和真人的眨眼密度一致。
+ */
+export const BLINK_MEAN = 3.5;
+const BLINK_JITTER = 1.4;
+const BLINK_MIN = 2.0;
+const BLINK_MAX = 5.2;
 
 /** 肚子判定椭圆（素材逻辑坐标）：只有戳中这里才有凹陷反馈 */
 export const BELLY = { x: 144, y: 211, rx: 69, ry: 68 } as const;
@@ -26,7 +33,7 @@ export class NaiwaMotion {
   elapsed = 0;
   clock = 0;
   blinkStart = -1;
-  nextBlink = BLINK_MIN;
+  nextBlink = BLINK_MEAN;
   wakeStart = -1;
   pokeStart = -1;
   pokeX: number = BELLY.x;
@@ -119,7 +126,9 @@ export class NaiwaMotion {
   }
 
   private scheduleBlink(now: number): void {
-    this.nextBlink = now + BLINK_MIN + Math.random() * BLINK_RANGE;
+    /* 两次均匀随机相减 → 三角分布，中心多、两头少，比 uniform 更像真人的自然间隔 */
+    const jitter = Math.random() + Math.random() - 1;
+    this.nextBlink = now + clamp(BLINK_MEAN + jitter * BLINK_JITTER, BLINK_MIN, BLINK_MAX);
   }
 
   private clearEffects(now: number): void {

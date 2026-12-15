@@ -7,6 +7,7 @@
  * controller 管手势 / 右键菜单 / 持久化。首屏无 JS 时退回静态 <img>，内容照常可见。
  */
 import idleArt from './source/idle.png';
+import Icon from '@/components/Icon/Icon.astro';
 ---
 
 <div class="naiwa-pet" data-naiwa-pet data-immersive="hide">
@@ -32,41 +33,62 @@ import idleArt from './source/idle.png';
     </button>
 
     <div class="naiwa-menu-sep" role="separator"></div>
-    <div class="naiwa-menu-label" aria-hidden="true">大小</div>
 
-    <button
-      type="button"
-      class="naiwa-menu-item"
-      role="menuitemradio"
-      aria-checked="false"
-      data-naiwa-action="size"
-      data-size="65"
-    >
-      <span>小号</span>
-      <span class="naiwa-menu-check" data-naiwa-check="65" aria-hidden="true"> </span>
-    </button>
-    <button
-      type="button"
-      class="naiwa-menu-item"
-      role="menuitemradio"
-      aria-checked="false"
-      data-naiwa-action="size"
-      data-size="85"
-    >
-      <span>标准</span>
-      <span class="naiwa-menu-check" data-naiwa-check="85" aria-hidden="true"> </span>
-    </button>
-    <button
-      type="button"
-      class="naiwa-menu-item"
-      role="menuitemradio"
-      aria-checked="false"
-      data-naiwa-action="size"
-      data-size="110"
-    >
-      <span>大号</span>
-      <span class="naiwa-menu-check" data-naiwa-check="110" aria-hidden="true"> </span>
-    </button>
+    <div class="naiwa-submenu" data-naiwa-submenu>
+      <button
+        type="button"
+        class="naiwa-menu-item"
+        role="menuitem"
+        aria-haspopup="menu"
+        aria-expanded="false"
+        data-naiwa-submenu-trigger
+      >
+        <span>大小</span>
+        <Icon name="chevron-right" size={12} class="naiwa-menu-arrow" />
+      </button>
+
+      <div
+        class="naiwa-submenu-panel"
+        data-naiwa-submenu-panel
+        role="menu"
+        aria-label="大小"
+        hidden
+      >
+        <button
+          type="button"
+          class="naiwa-menu-item"
+          role="menuitemradio"
+          aria-checked="false"
+          data-naiwa-action="size"
+          data-size="65"
+        >
+          <span>小号</span>
+          <span class="naiwa-menu-check" data-naiwa-check="65" aria-hidden="true"> </span>
+        </button>
+        <button
+          type="button"
+          class="naiwa-menu-item"
+          role="menuitemradio"
+          aria-checked="false"
+          data-naiwa-action="size"
+          data-size="85"
+        >
+          <span>标准</span>
+          <span class="naiwa-menu-check" data-naiwa-check="85" aria-hidden="true"> </span>
+        </button>
+        <button
+          type="button"
+          class="naiwa-menu-item"
+          role="menuitemradio"
+          aria-checked="false"
+          data-naiwa-action="size"
+          data-size="110"
+        >
+          <span>大号</span>
+          <span class="naiwa-menu-check" data-naiwa-check="110" aria-hidden="true"> </span>
+        </button>
+      </div>
+    </div>
 
     <div class="naiwa-menu-sep" role="separator"></div>
 
@@ -141,15 +163,49 @@ import idleArt from './source/idle.png';
     user-select: none;
   }
 
-  .naiwa-menu[hidden] {
+  .naiwa-menu[hidden],
+  .naiwa-submenu-panel[hidden] {
     display: none;
   }
 
-  .naiwa-menu-label {
-    padding: 0.2rem 0.625rem 0.15rem;
-    color: var(--content-meta);
-    font-size: 0.6875rem;
-    letter-spacing: 0.02em;
+  /* 大小子菜单挂在「大小」这一项里：绝对定位随父菜单一起移动，
+     不再用 fixed 视口坐标，主菜单被挪动 / 重排时子菜单永远跟着走 */
+  .naiwa-submenu {
+    position: relative;
+  }
+
+  .naiwa-submenu-panel {
+    position: absolute;
+    z-index: 1;
+    top: calc(-0.3rem + var(--submenu-shift-y, 0px));
+    left: calc(100% - 3px);
+    display: flex;
+    min-width: 8.5rem;
+    flex-direction: column;
+    padding: 0.3rem;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-xl);
+    background: var(--glass-bg);
+    box-shadow:
+      var(--shadow-glass-inset),
+      0 18px 48px -12px rgb(0 0 0 / 0.35);
+    color: var(--btn-content);
+    font-size: 0.8125rem;
+    transform: translateX(var(--submenu-shift-x, 0px));
+    -webkit-backdrop-filter: blur(var(--glass-panel-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-panel-blur)) saturate(var(--glass-saturate));
+    pointer-events: auto;
+    user-select: none;
+  }
+
+  .naiwa-submenu[data-flip='left'] .naiwa-submenu-panel {
+    right: calc(100% - 3px);
+    left: auto;
+  }
+
+  .naiwa-menu-arrow {
+    flex: none;
+    opacity: 0.55;
   }
 
   .naiwa-menu-sep {
