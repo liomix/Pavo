@@ -5,12 +5,20 @@
  * 列表、渲染、状态三层都只认这些类型。
  */
 
+/** 评论 / 点赞共同挂靠的对象类型 */
+export type SubjectKind = 'post' | 'dynamic' | 'guestbook' | 'comment';
+
+/** 后端统一的锚点：`kind:id`，动态是 `dynamic:<id>`，文章是 `post:<slug>` */
+export type Subject = `${SubjectKind}:${string}`;
+
 /** 一条评论，服务端返回的样子（字段与 openapi 的 Comment 对齐） */
 export interface Comment {
   id: string;
-  postSlug: string;
+  subject: Subject;
   /** null 表示顶层评论 */
   parentId: string | null;
+  /** 所属楼（顶层评论）的 id；顶层为 null */
+  rootId?: string | null;
   author: {
     name: string;
     /** 没留就是空串 */
@@ -46,6 +54,8 @@ export interface CommentDraft {
   parentId?: string | null;
   /** 同一次提交的所有重试必须复用同一个键，服务端才认得出是重试而不是新评论 */
   idempotencyKey: string;
+  /** 仅当作者邮箱是站长地址时需要的站长密钥 */
+  ownerKey?: string;
 }
 
 /** 创建成功时后端额外给一张「删除凭据」，只出现这一次 */
@@ -59,13 +69,22 @@ export interface ListOptions {
 }
 
 /**
- * 评论服务：界面只调这三个方法。
+ * 评论服务：对外契约里的公开 / 作者接口都收口到这里。
  *
  * 换成 Waline / Twikoo / 自建 API，只换实现，不改调用方。
+ * 审核改状态 PATCH /comments/{id}/status 属于后台接口，不放进面向读者的服务。
  */
 export interface CommentService {
-  list(slug: string, options?: ListOptions): Promise<CommentPage>;
-  create(slug: string, draft: CommentDraft, identity: CommentIdentity): Promise<CreatedComment>;
-  /** 批量取每篇文章的已批准评论数，卡片显示用 */
-  counts(slugs: string[]): Promise<Record<string, number>>;
+  /** 列出一个 subject 的评论（最新在前，游标分页） */
+  list(subject: Subject, options?: ListOptions): Promise<CommentPage>;
+  /** 一条顶层评论下的回复（最早在前，游标分页） */
+  replies(commentId: string, options?: ListOptions): Promise<CommentPage>;
+  /** 单条评论（未审核的对外 404） */
+  get(commentId: string): Promise<Comment>;
+  /** 发表评论，返回评论与一次性 deleteToken */
+  create(subject: Subject, draft: CommentDraft, identity: CommentIdentity): Promise<CreatedComment>;
+  /** 用作者 deleteToken 删除自己那一条评论 */
+  remove(commentId: string, deleteToken: string): Promise<void>;
+  /** 批量取每个对象（文章 / 动态 / 留言 / 评论）的已批准评论数，卡片显示用 */
+  counts(subjects: Subject[]): Promise<Record<string, number>>;
 }

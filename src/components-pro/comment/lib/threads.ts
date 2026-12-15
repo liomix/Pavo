@@ -28,14 +28,14 @@ const threads = new Map<string, ThreadState>();
 
 const blank = (): ThreadState => ({ items: [], outgoing: [], cursor: null, status: 'idle' });
 
-export const readThread = (slug: string): ThreadState => threads.get(slug) ?? blank();
+export const readThread = (subject: string): ThreadState => threads.get(subject) ?? blank();
 
-export const patchThread = (slug: string, patch: Partial<ThreadState>): ThreadState => {
-  const next = { ...readThread(slug), ...patch };
-  threads.set(slug, next);
+export const patchThread = (subject: string, patch: Partial<ThreadState>): ThreadState => {
+  const next = { ...readThread(subject), ...patch };
+  threads.set(subject, next);
   return next;
 };
 
 /** 发送成功后：把乐观条目从 outgoing 里摘掉（正式的那条由下一次列表刷新带回来） */
-export const dropOutgoing = (slug: string, id: string) =>
-  patchThread(slug, { outgoing: readThread(slug).outgoing.filter((item) => item.id !== id) });
+export const dropOutgoing = (subject: string, id: string) =>
+  patchThread(subject, { outgoing: readThread(subject).outgoing.filter((item) => item.id !== id) });

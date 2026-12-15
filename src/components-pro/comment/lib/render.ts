@@ -124,13 +124,27 @@ export function createRow({ comment, head, tail, shade }: CommentRow): HTMLEleme
 
   const status = row.querySelector<HTMLElement>('.comment-status');
   if (status) {
-    status.hidden = !comment.delivery;
-    if (comment.delivery === 'pending') status.textContent = '待审核';
-    if (comment.delivery === 'failed') {
-      status.textContent = '发送失败，点一下重发';
-      status.classList.add('comment-status--failed');
-      row.classList.add('is-failed');
+    const failed = comment.delivery === 'failed';
+    const rejected = comment.status === 'rejected' || comment.status === 'spam';
+    const pending = comment.delivery === 'pending' || comment.status === 'pending';
+    const kind = failed || rejected ? 'error' : pending ? 'pending' : null;
+
+    status.hidden = !kind;
+    status.classList.toggle('comment-status--failed', kind === 'error');
+
+    if (kind) {
+      const icon = document.createElement('img');
+      icon.src =
+        kind === 'pending'
+          ? '/images/comment/panel-time.svg'
+          : '/images/comment/panel-comment-error.svg';
+      icon.alt = kind === 'pending' ? '待审核' : failed ? '发送失败，点一下重发' : '评论未通过';
+      icon.loading = 'lazy';
+      icon.decoding = 'async';
+      status.replaceChildren(icon);
     }
+
+    if (failed) row.classList.add('is-failed');
   }
 
   return row;

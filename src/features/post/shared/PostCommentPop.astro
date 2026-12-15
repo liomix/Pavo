@@ -11,13 +11,14 @@
 import Icon from '@/components/Icon/Icon.astro';
 import Popup from '@/components/Popup.astro';
 import CommentPanel from '@/components-pro/comment/CommentPanel.astro';
+import type { Subject } from '@/components-pro/comment/lib/types';
 
 interface Props {
-  /** 文章 slug，评论线程键 */
-  thread: string;
+  /** 评论挂靠的对象：文章是 `post:<slug>` */
+  subject: Subject;
 }
 
-const { thread } = Astro.props;
+const { subject } = Astro.props;
 ---
 
 <Popup
@@ -27,7 +28,7 @@ const { thread } = Astro.props;
   padding="0"
   class="post-comment-popup"
 >
-  <div class="post-comment" data-comment-pop data-thread={thread}>
+  <div class="post-comment" data-comment-pop data-comment-subject={subject}>
     <CommentPanel class="post-comment-panel">
       <button
         slot="action"
@@ -41,6 +42,21 @@ const { thread } = Astro.props;
     </CommentPanel>
   </div>
 </Popup>
+
+<script>
+  import { subjectOf } from '@/components-pro/comment/lib/subject';
+
+  /* 弹窗原生管开合；评论面板靠 comment:open 知道该加载哪个 subject */
+  const pop = document.querySelector<HTMLElement>('[data-comment-pop]');
+  const dialog = pop?.closest('dialog');
+
+  if (pop && dialog) {
+    const subject = subjectOf(pop.dataset.commentSubject);
+    dialog.addEventListener('popup:opened', () => {
+      if (subject) document.dispatchEvent(new CustomEvent('comment:open', { detail: { subject } }));
+    });
+  }
+</script>
 
 <style>
   /* 面板是子组件根节点，这一层拿不到它的 scope，只能 :global 指过去 */

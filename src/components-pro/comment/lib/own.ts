@@ -2,7 +2,7 @@
  * 「哪些评论是我发的」—— 后端不认匿名读者，所以这件事只能浏览器自己记。
  *
  * 两条用途：气泡靠右（own）、以及以后要删自己的评论时出示 deleteToken。
- * 按 slug 分组存放，键是评论 id；只留最近 50 条，免得太久以后 localStorage 涨满。
+ * 按 subject 分组存放，键是评论 id；只留最近 50 条，免得太久以后 localStorage 涨满。
  */
 const STORAGE_KEY = 'pavo:comment-mine';
 const PER_THREAD = 50;
@@ -26,9 +26,9 @@ const writeAll = (mine: Mine) => {
   }
 };
 
-export function rememberMine(slug: string, id: string, deleteToken: string): void {
+export function rememberMine(subject: string, id: string, deleteToken: string): void {
   const all = readAll();
-  const thread = all[slug] ?? {};
+  const thread = all[subject] ?? {};
 
   thread[id] = deleteToken;
 
@@ -37,18 +37,18 @@ export function rememberMine(slug: string, id: string, deleteToken: string): voi
     for (const stale of ids.slice(0, ids.length - PER_THREAD)) delete thread[stale];
   }
 
-  all[slug] = thread;
+  all[subject] = thread;
   writeAll(all);
 }
 
-export function forgetMine(slug: string, id: string): void {
+export function forgetMine(subject: string, id: string): void {
   const all = readAll();
-  if (all[slug]) {
-    delete all[slug][id];
+  if (all[subject]) {
+    delete all[subject][id];
     writeAll(all);
   }
 }
 
-export const isMine = (slug: string, id: string) => Boolean(readAll()[slug]?.[id]);
+export const isMine = (subject: string, id: string) => Boolean(readAll()[subject]?.[id]);
 
-export const deleteTokenOf = (slug: string, id: string) => readAll()[slug]?.[id] ?? null;
+export const deleteTokenOf = (subject: string, id: string) => readAll()[subject]?.[id] ?? null;

@@ -1,22 +1,27 @@
 /**
  * 评论 API 的 HTTP 适配器：唯一知道后端长什么样的地方。
  *
- * 契约来源 `D:/Code/Pavo-Server/api/openapi.yaml`：
- *   GET  /api/v1/posts/{slug}/comments?cursor=&limit=
- *   POST /api/v1/posts/{slug}/comments   （Idempotency-Key 让重试安全）
- *   GET  /api/v1/comments/counts?slugs=a,b
+ * 契约来源 `D:/Code/Pavo-Server/api/openapi.yaml`（subject 模型）：
+ *   GET    /api/v1/comments?subject=kind:id&cursor=&limit=
+ *   POST   /api/v1/comments                （subject 在 body；Idempotency-Key 让重试安全）
+ *   GET    /api/v1/comments/counts?targets=kind:id,kind:id
+ *   GET    /api/v1/comments/{id}
+ *   GET    /api/v1/comments/{id}/replies?cursor=&limit=
+ *   DELETE /api/v1/comments/{id}           （Bearer deleteToken）
  *
  * 错误体是 RFC 9457 problem+json，客户端只认 `code` —— 状态码可能被反向代理改写，
  * `title` 是给日志看的英文，两者都不该出现在界面上。
  */
 import { apiBase } from '@/config/api';
 import type {
+  Comment,
   CommentIdentity,
   CommentPage,
   CommentService,
   CommentDraft,
   CreatedComment,
   ListOptions,
+  Subject,
 } from './types';
 
 /** 带机器可读 code 的失败；`fields` 用来把错误定位到具体输入框 */
@@ -87,30 +92,45 @@ const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
   });
 
   if (!response.ok) throw await failure(response);
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 };
 
-/** slug 只允许这些字符（与后端 pattern 一致），顺手挡掉路径穿越 */
-const safeSlug = (slug: string) => encodeURIComponent(slug);
+/** 拼分页查询串：必须带的参数放 extra，cursor / limit 按需补 */
+const pageQuery = (options: ListOptions, extra?: Record<string, string>) => {
+  const query = new URLSearchParams(extra);
+  if (options.cursor) query.set('cursor', options.cursor);
+  if (options.limit) query.set('limit', String(options.limit));
+  return query.size > 0 ? `?${query.toString()}` : '';
+};
+
+/** id 放进路径段前做一次转义，挡掉路径分隔符 */
+const pathId = (id: string) => encodeURIComponent(id);
 
 export const commentService: CommentService = {
-  async list(slug: string, options: ListOptions = {}): Promise<CommentPage> {
-    const query = new URLSearchParams();
-    if (options.cursor) query.set('cursor', options.cursor);
-    if (options.limit) query.set('limit', String(options.limit));
-
-    const suffix = query.size > 0 ? `?${query.toString()}` : '';
-    return request<CommentPage>(`/api/v1/posts/${safeSlug(slug)}/comments${suffix}`);
+  async list(subject: Subject, options: ListOptions = {}): Promise<CommentPage> {
+    return request<CommentPage>(`/api/v1/comments${pageQuery(options, { subject })}`);
   },
 
-  async create(slug: string, draft: CommentDraft, identity: CommentIdentity): Promise<CreatedComment> {
-    return request<CreatedComment>(`/api/v1/posts/${safeSlug(slug)}/comments`, {
+  async replies(commentId: string, options: ListOptions = {}): Promise<CommentPage> {
+    return request<CommentPage>(
+      `/api/v1/comments/${pathId(commentId)}/replies${pageQuery(options)}`,
+    );
+  },
+
+  async get(commentId: string): Promise<Comment> {
+    return request<Comment>(`/api/v1/comments/${pathId(commentId)}`);
+  },
+
+  async create(subject: Subject, draft: CommentDraft, identity: CommentIdentity): Promise<CreatedComment> {
+    return request<CreatedComment>('/api/v1/comments', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Idempotency-Key': draft.idempotencyKey,
       },
       body: JSON.stringify({
+        subject,
         author: {
           name: identity.name,
           email: identity.email,
@@ -118,28 +138,38 @@ export const commentService: CommentService = {
         },
         body: draft.body,
         ...(draft.parentId ? { parentId: draft.parentId } : {}),
+        ...(draft.ownerKey ? { ownerKey: draft.ownerKey } : {}),
       }),
     });
   },
 
-  async counts(slugs: string[]): Promise<Record<string, number>> {
-    if (slugs.length === 0) return {};
+  async remove(commentId: string, deleteToken: string): Promise<void> {
+    await request<void>(`/api/v1/comments/${pathId(commentId)}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${deleteToken}` },
+    });
+  },
+
+  async counts(subjects: Subject[]): Promise<Record<string, number>> {
+    if (subjects.length === 0) return {};
 
     /* 一批最多 100 个（后端限制），超了按批切 */
-    const batches: string[][] = [];
-    for (let index = 0; index < slugs.length; index += 100) {
-      batches.push(slugs.slice(index, index + 100));
+    const batches: Subject[][] = [];
+    for (let index = 0; index < subjects.length; index += 100) {
+      batches.push(subjects.slice(index, index + 100));
     }
 
     const pages = await Promise.all(
       batches.map((batch) => {
-        const query = new URLSearchParams({ slugs: batch.join(',') });
-        return request<{ items: { slug: string; count: number }[] }>(
+        const query = new URLSearchParams({ targets: batch.join(',') });
+        return request<{ items: { target: string; count: number }[] }>(
           `/api/v1/comments/counts?${query.toString()}`,
         );
       }),
     );
 
-    return Object.fromEntries(pages.flatMap((page) => page.items.map((item) => [item.slug, item.count])));
+    return Object.fromEntries(
+      pages.flatMap((page) => page.items.map((item) => [item.target, item.count])),
+    );
   },
 };

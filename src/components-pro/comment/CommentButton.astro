@@ -2,9 +2,9 @@
 /**
  * 评论按钮：Lottie 气泡 + 计数。
  *
- * 壳走通用 Button；点开的是页面里那一个共用的评论抽屉（原生 <dialog>）。
- * 动态流有几十条，每条都塞一个抽屉既费 DOM 也没必要，所以按钮只交一件事：
- * 「哪条线程」—— data-comment-thread 就是后端的 slug（动态是 `dynamic-<id>`）。
+ * 壳走通用 Button；点开的是页面里那一个共用的评论侧栏。
+ * 动态流有几十条，每条都塞一个侧栏既费 DOM 也没必要，所以按钮只交一件事：
+ * 「评论挂在哪个对象上」—— data-comment-subject 是后端的 subject（动态是 `dynamic:<id>`）。
  *
  * 计数不在服务端渲染：页面上的 N 个按钮共用一次批量请求（`/comments/counts`），
  * 拉到之前先显示静态值，拉不到就安静地留着，不打扰阅读。
@@ -12,17 +12,18 @@
 import Button from '@/components/Button.astro';
 import Icon from '@/components/Icon/Icon.astro';
 import { formatCount } from '@/lib/format/number';
+import type { Subject } from './lib/types';
 
 interface Props {
-  /** 后端线程键，即文章 slug；动态用 `dynamic-<id>` */
-  thread: string;
+  /** 后端 subject：动态 `dynamic:<id>`、文章 `post:<slug>` */
+  subject: Subject;
   count?: number;
   /** ghost 常态透明（列表里用）；soft 常驻淡底（文章底部动作条用） */
   variant?: 'ghost' | 'soft';
   class?: string;
 }
 
-const { thread, count = 0, variant = 'ghost', class: className } = Astro.props;
+const { subject, count = 0, variant = 'ghost', class: className } = Astro.props;
 ---
 
 <Button
@@ -31,7 +32,7 @@ const { thread, count = 0, variant = 'ghost', class: className } = Astro.props;
   class:list={['comment-button', className]}
   data-comment-open
   data-side-drawer-open="comment-drawer"
-  data-comment-thread={thread}
+  data-comment-subject={subject}
   data-comment-base={count}
   aria-expanded="false"
   aria-controls="comment-drawer"
@@ -44,6 +45,8 @@ const { thread, count = 0, variant = 'ghost', class: className } = Astro.props;
 
 <script>
   import { commentService } from './lib/api';
+  import { subjectOf } from './lib/subject';
+  import type { Subject } from './lib/types';
   import { formatCount } from '@/lib/format/number';
 
   const setCount = (button: HTMLElement, value: number) => {
@@ -56,8 +59,8 @@ const { thread, count = 0, variant = 'ghost', class: className } = Astro.props;
     const button = (event.target as Element | null)?.closest<HTMLElement>('[data-comment-open]');
     if (!button) return;
 
-    const thread = button.dataset.commentThread ?? '';
-    if (!thread) return;
+    const subject = subjectOf(button.dataset.commentSubject);
+    if (!subject) return;
 
     /* 侧栏开着时按钮保持高亮：选中态统一交给 Button 的 is-active。
        切到另一条时先清掉上一个按钮，否则会出现两个亮着的入口 */
@@ -68,20 +71,22 @@ const { thread, count = 0, variant = 'ghost', class: className } = Astro.props;
     button.classList.add('is-active');
     button.setAttribute('aria-expanded', 'true');
 
-    /* 只管告知「要点哪条线程」；侧栏的开合、焦点与 Esc 都归 SideDrawer 壳 */
-    document.dispatchEvent(new CustomEvent('comment:open', { detail: { slug: thread } }));
+    /* 只管告知「要点哪个对象」；侧栏的开合、焦点与 Esc 都归 SideDrawer 壳 */
+    document.dispatchEvent(new CustomEvent('comment:open', { detail: { subject } }));
   });
 
   /* 一页上所有按钮的计数：一次批量请求，别按按钮发 N 个 */
   const syncCounts = async () => {
     const buttons = Array.from(document.querySelectorAll<HTMLElement>('[data-comment-open]'));
-    const threads = [...new Set(buttons.map((button) => button.dataset.commentThread ?? '').filter(Boolean))];
-    if (threads.length === 0) return;
+    const subjects = Array.from(
+      new Set(buttons.map((button) => button.dataset.commentSubject ?? '').filter(Boolean)),
+    ) as Subject[];
+    if (subjects.length === 0) return;
 
     try {
-      const counts = await commentService.counts(threads);
+      const counts = await commentService.counts(subjects);
       for (const button of buttons) {
-        const value = counts[button.dataset.commentThread ?? ''];
+        const value = counts[button.dataset.commentSubject ?? ''];
         if (typeof value === 'number') setCount(button, value);
       }
     } catch {

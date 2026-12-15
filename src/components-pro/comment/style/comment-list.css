@@ -272,6 +272,28 @@
   white-space: nowrap;
 }
 
+/* 评论状态：待审核是转动的小钟，发送失败 / 未通过是红色 X；只放图标，文字留给读屏 */
+.comment-status {
+  display: inline-flex;
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+
+.comment-status[hidden] {
+  display: none;
+}
+
+.comment-status img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .comment-status--failed {
   color: #d9534f;
 }

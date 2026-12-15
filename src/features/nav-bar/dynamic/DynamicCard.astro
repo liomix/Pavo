@@ -10,6 +10,7 @@ import Avatar from '@/components/Avatar.astro';
 import Icon from '@/components/Icon/Icon.astro';
 import LikeButton from '@/components-pro/like/LikeButton.astro';
 import CommentButton from '@/components-pro/comment/CommentButton.astro';
+import { dynamicSubject } from '@/components-pro/comment/lib/subject';
 import { siteConfig } from '@/config/site';
 import { formatDateTime } from '@/lib/format/date';
 
@@ -91,7 +92,7 @@ const stamp = formatDateTime(published);
 
     <div class="dynamic-actions">
       <LikeButton id={id} count={likes} />
-      <CommentButton thread={`dynamic-${id}`} count={comments} />
+      <CommentButton subject={dynamicSubject(id)} count={comments} />
     </div>
   </footer>
 </Container>

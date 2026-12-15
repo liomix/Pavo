@@ -24,6 +24,8 @@ export interface CommentView {
   replyTo?: { author: string; text: string };
   /** 服务端还没确认 / 确认失败，只有自己看得到 */
   delivery?: 'pending' | 'failed';
+  /** 服务端审核状态；只有要显示非通过状态时才需要 */
+  status?: string;
 }
 
 export interface CommentRow {

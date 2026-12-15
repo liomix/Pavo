@@ -5,7 +5,7 @@
  * 文案在 `body.ts`/`time.ts`、身份在 `identity.ts`、缓存在 `threads.ts`。
  *
  * 组件之间不互相 import，只派事件：
- *   收：comment:open（slug）、comment:submit、comment:identity-change、comment:identity-cancelled
+ *   收：comment:open（subject）、comment:submit、comment:identity-change、comment:identity-cancelled
  *   发：comment:need-identity、comment:created、comment:failed
  */
 import { commentService, messageOf } from './api';
@@ -16,7 +16,7 @@ import { isMine, rememberMine } from './own';
 import { paint, scrollToLatest, scrollerOf, setViewState } from './render';
 import { dropOutgoing, patchThread, readThread } from './threads';
 import { formatCommentTime } from './time';
-import type { Comment, CommentDraft } from './types';
+import type { Comment, CommentDraft, Subject } from './types';
 
 /** 首屏一页；后端上限 100，这里按「一屏够看」取 */
 const PAGE_SIZE = 30;
@@ -25,7 +25,7 @@ const LOAD_MORE_THRESHOLD = 48;
 
 interface PendingSubmit {
   /** 抓在手里：发送是异步的，中途可能切了线程 */
-  slug: string;
+  subject: Subject;
   body: string;
   parentId: string | null;
   idempotencyKey: string;
@@ -42,8 +42,9 @@ const toView = (comment: Comment, thread: Comment[]): CommentView => {
     parts,
     images,
     time: formatCommentTime(comment.createdAt),
-    own: isMine(comment.postSlug, comment.id),
+    own: isMine(comment.subject, comment.id),
     parentId: comment.parentId,
+    status: comment.status,
     ...(parent
       ? {
           replyTo: {
@@ -59,7 +60,7 @@ const toView = (comment: Comment, thread: Comment[]): CommentView => {
 };
 
 export function mountCommentPanel(root: HTMLElement): () => void {
-  let currentSlug = '';
+  let currentSubject: Subject | null = null;
 
   /* 面板根节点不滚：真正滚动、真正挂状态的是里面那条轨道 */
   const scroller = scrollerOf(root);
@@ -69,10 +70,10 @@ export function mountCommentPanel(root: HTMLElement): () => void {
   /* 失败重试要复用同一个幂等键，否则会变成两条 */
   const pending = new Map<string, PendingSubmit>();
 
-  const isCurrent = (slug: string) => slug === currentSlug;
+  const isCurrent = (subject: Subject) => subject === currentSubject;
 
   const render = () => {
-    const state = readThread(currentSlug);
+    const state = readThread(currentSubject ?? '');
     const views = [
       ...state.items.map((comment) => toView(comment, state.items)),
       ...state.outgoing,
@@ -92,52 +93,53 @@ export function mountCommentPanel(root: HTMLElement): () => void {
 
   /* ---------------- 读 ---------------- */
 
-  const load = async (slug: string) => {
-    patchThread(slug, { status: 'loading', message: undefined });
-    if (isCurrent(slug)) render();
+  const load = async (subject: Subject) => {
+    patchThread(subject, { status: 'loading', message: undefined });
+    if (isCurrent(subject)) render();
 
     try {
-      const page = await commentService.list(slug, { limit: PAGE_SIZE });
+      const page = await commentService.list(subject, { limit: PAGE_SIZE });
       /* 服务端是「新的在前」，聊天要「旧的在上」，翻过来一次存好 */
-      patchThread(slug, { items: [...page.items].reverse(), cursor: page.nextCursor, status: 'ready' });
+      patchThread(subject, { items: [...page.items].reverse(), cursor: page.nextCursor, status: 'ready' });
     } catch (error) {
-      patchThread(slug, { status: 'error', message: messageOf(error, '评论没加载出来') });
+      patchThread(subject, { status: 'error', message: messageOf(error, '评论没加载出来') });
     }
 
-    if (isCurrent(slug)) {
+    if (isCurrent(subject)) {
       render();
       scrollToLatest(root);
     }
   };
 
   const loadMore = async () => {
-    const slug = currentSlug;
-    const state = readThread(slug);
+    const subject = currentSubject;
+    if (!subject) return;
+    const state = readThread(subject);
     if (!state.cursor || state.status === 'loading') return;
 
-    patchThread(slug, { status: 'loading' });
+    patchThread(subject, { status: 'loading' });
 
     try {
-      const page = await commentService.list(slug, { cursor: state.cursor, limit: PAGE_SIZE });
+      const page = await commentService.list(subject, { cursor: state.cursor, limit: PAGE_SIZE });
       const earlier = [...page.items].reverse();
 
       /* 插到顶部会把内容往下推；先把高度差补进 scrollTop，视线才不会跳 */
       const before = scroller.scrollHeight;
-      patchThread(slug, { items: [...earlier, ...readThread(slug).items], cursor: page.nextCursor, status: 'ready' });
+      patchThread(subject, { items: [...earlier, ...readThread(subject).items], cursor: page.nextCursor, status: 'ready' });
 
-      if (!isCurrent(slug)) return;
+      if (!isCurrent(subject)) return;
       render();
       scroller.scrollTop += scroller.scrollHeight - before;
     } catch (error) {
-      patchThread(slug, { status: 'error', message: messageOf(error, '更早的评论没加载出来') });
-      if (isCurrent(slug)) render();
+      patchThread(subject, { status: 'error', message: messageOf(error, '更早的评论没加载出来') });
+      if (isCurrent(subject)) render();
     }
   };
 
   /* ---------------- 写 ---------------- */
 
   const send = async (task: PendingSubmit) => {
-    const { slug, localId } = task;
+    const { subject, localId } = task;
 
     const identity = readIdentity();
     if (!identity) {
@@ -147,12 +149,12 @@ export function mountCommentPanel(root: HTMLElement): () => void {
     }
 
     /* 重试：把状态打回待确认，让人看得出「又在发了」 */
-    patchThread(slug, {
-      outgoing: readThread(slug).outgoing.map((item) =>
+    patchThread(subject, {
+      outgoing: readThread(subject).outgoing.map((item) =>
         item.id === localId ? { ...item, delivery: 'pending' } : item,
       ),
     });
-    if (isCurrent(slug)) render();
+    if (isCurrent(subject)) render();
 
     const draft: CommentDraft = {
       body: task.body,
@@ -161,18 +163,18 @@ export function mountCommentPanel(root: HTMLElement): () => void {
     };
 
     try {
-      const created = await commentService.create(slug, draft, identity);
-      rememberMine(slug, created.id, created.deleteToken);
+      const created = await commentService.create(subject, draft, identity);
+      rememberMine(subject, created.id, created.deleteToken);
       pending.delete(localId);
 
       if (created.status === 'approved') {
         /* 自动审核开着：直接并进正式列表，badge 都不用挂 */
-        dropOutgoing(slug, localId);
-        patchThread(slug, { items: [...readThread(slug).items, created] });
+        dropOutgoing(subject, localId);
+        patchThread(subject, { items: [...readThread(subject).items, created] });
       } else {
         /* 默认路径：后端待审核，公开列表不会返回它 —— 只能留在本地并标明 */
-        patchThread(slug, {
-          outgoing: readThread(slug).outgoing.map((item) =>
+        patchThread(subject, {
+          outgoing: readThread(subject).outgoing.map((item) =>
             item.id === localId
               ? { ...item, id: created.id, delivery: 'pending', time: formatCommentTime(created.createdAt) }
               : item,
@@ -180,24 +182,24 @@ export function mountCommentPanel(root: HTMLElement): () => void {
         });
       }
 
-      if (isCurrent(slug)) {
+      if (isCurrent(subject)) {
         render();
         scrollToLatest(root, true);
       }
 
       document.dispatchEvent(
-        new CustomEvent('comment:created', { detail: { slug, id: created.id } }),
+        new CustomEvent('comment:created', { detail: { subject, id: created.id } }),
       );
     } catch (error) {
-      patchThread(slug, {
-        outgoing: readThread(slug).outgoing.map((item) =>
+      patchThread(subject, {
+        outgoing: readThread(subject).outgoing.map((item) =>
           item.id === localId ? { ...item, delivery: 'failed' } : item,
         ),
       });
 
-      if (isCurrent(slug)) render();
+      if (isCurrent(subject)) render();
       document.dispatchEvent(
-        new CustomEvent('comment:failed', { detail: { slug, message: messageOf(error) } }),
+        new CustomEvent('comment:failed', { detail: { subject, message: messageOf(error) } }),
       );
     }
   };
@@ -205,7 +207,7 @@ export function mountCommentPanel(root: HTMLElement): () => void {
   /** 底栏把输入框里的东西交过来；父级回复暂不暴露 */
   const submit = (body: string, parentId: string | null = null) => {
     const text = body.trim();
-    if (!text || !currentSlug) return;
+    if (!text || !currentSubject) return;
 
     const identity = readIdentity();
     const view: CommentView = {
@@ -219,7 +221,7 @@ export function mountCommentPanel(root: HTMLElement): () => void {
     };
 
     const task: PendingSubmit = {
-      slug: currentSlug,
+      subject: currentSubject,
       body: text,
       parentId,
       idempotencyKey: crypto.randomUUID(),
@@ -227,7 +229,7 @@ export function mountCommentPanel(root: HTMLElement): () => void {
     };
 
     pending.set(task.localId, task);
-    patchThread(task.slug, { outgoing: [...readThread(task.slug).outgoing, view] });
+    patchThread(task.subject, { outgoing: [...readThread(task.subject).outgoing, view] });
     render();
     scrollToLatest(root, true);
 
@@ -237,17 +239,17 @@ export function mountCommentPanel(root: HTMLElement): () => void {
   /* ---------------- 事件 ---------------- */
 
   const onOpen = (event: Event) => {
-    const slug = (event as CustomEvent<{ slug: string }>).detail?.slug;
-    if (!slug) return;
+    const subject = (event as CustomEvent<{ subject?: Subject }>).detail?.subject;
+    if (!subject) return;
 
-    currentSlug = slug;
-    root.dataset.threadSlug = slug;
+    currentSubject = subject;
+    root.dataset.subject = subject;
 
     /* 有缓存就先画出来，再后台刷新：切来切去不该看到空态闪一下 */
     render();
-    if (readThread(slug).items.length > 0) scrollToLatest(root);
+    if (readThread(subject).items.length > 0) scrollToLatest(root);
 
-    void load(slug);
+    void load(subject);
   };
 
   const onSubmit = (event: Event) => {
@@ -269,12 +271,12 @@ export function mountCommentPanel(root: HTMLElement): () => void {
     if (!task) return;
 
     /* 身份没填就没发出去：那条气泡留着但标成失败，点一下能捡回来 */
-    patchThread(task.slug, {
-      outgoing: readThread(task.slug).outgoing.map((item) =>
+    patchThread(task.subject, {
+      outgoing: readThread(task.subject).outgoing.map((item) =>
         item.id === task.localId ? { ...item, delivery: 'failed' } : item,
       ),
     });
-    if (isCurrent(task.slug)) render();
+    if (isCurrent(task.subject)) render();
   };
 
   /* 点失败的那条：原样重发（幂等键不变，服务端不会记成两条） */
