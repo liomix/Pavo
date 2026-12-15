@@ -22,7 +22,8 @@
 
   /* 导航栏占用的顶部高度。吸顶元素（锚点、标签栏）用它算 top：
      导航收起时 <html data-nav-hidden> 一挂，偏移自动变 0，谁都跟着上移 */
-  --navbar-height: 4.5rem;
+  /* 导航栏高度与参考站 #nav 一致：60px */
+  --navbar-height: 3.75rem;
   --navbar-offset: var(--navbar-height);
 
   /* 首屏 hero：占满一屏；内容从它底边开始，不再压上去 */

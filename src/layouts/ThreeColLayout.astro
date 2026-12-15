@@ -95,7 +95,7 @@ const columns = [
     id="content"
     class={clsx(
       'content-grid relative mx-auto grid w-[92vw] max-w-(--page-width) flex-1 gap-4 px-2 pb-12 md:px-4',
-      hasHero ? 'pt-0' : 'pt-24',
+      hasHero ? 'pt-0' : 'pt-[calc(var(--navbar-height)+1.5rem)]',
     )}
     style={`--grid-columns:${columns}`}
   >
