@@ -1,5 +1,7 @@
 ---
+import type { Page } from 'astro';
 import TabNavBar from '@/components-pro/tab-nav-bar/TabNavBar.astro';
+import Pagination from '@/components/Pagination.astro';
 import ThreeColLayout from '@/layouts/ThreeColLayout.astro';
 import type { Post } from '@/lib/posts';
 import HomeHeader from './shared/HomeHeader.astro';
@@ -7,13 +9,15 @@ import PostGrid from './shared/PostGrid.astro';
 
 interface Props {
   posts: Post[];
+  page: Page<Post>;
 }
 
-const { posts } = Astro.props;
+const { posts, page } = Astro.props;
 ---
 
 <ThreeColLayout hideNavbar>
   <HomeHeader slot="hero" />
   <TabNavBar slot="above" />
   <PostGrid posts={posts} />
+  <Pagination page={page} class="mt-8" />
 </ThreeColLayout>

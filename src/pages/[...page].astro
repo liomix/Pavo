@@ -1,0 +1,16 @@
+---
+import type { GetStaticPaths, GetStaticPathsOptions, Page } from 'astro';
+import HomePage from '@/features/home/HomePage.astro';
+import { siteConfig } from '@/config/site';
+import { getSortedPosts, type Post } from '@/lib/posts';
+
+/* 首页分页：第 1 页是 /，之后是 /2/、/3/……；每页篇数见 config/site.ts */
+export const getStaticPaths = (async ({ paginate }: GetStaticPathsOptions) => {
+  const posts = await getSortedPosts();
+  return paginate(posts, { pageSize: siteConfig.pagination.postsPerPage });
+}) satisfies GetStaticPaths;
+
+const { page } = Astro.props as { page: Page<Post> };
+---
+
+<HomePage posts={page.data} page={page} />

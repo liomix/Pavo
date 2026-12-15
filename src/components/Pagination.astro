@@ -1,1 +1,170 @@
-<!-- 分页：页码 + 上一页/下一页，吃 Astro paginate 的 page 对象；首页接分页时再实现 -->
+---
+import type { Page } from 'astro';
+import Icon from '@/components/Icon/Icon.astro';
+
+/**
+ * 分页：上一页 · 页码 · 下一页，吃 Astro paginate 的 page 对象。
+ *
+ * 页码过多时只保留首尾与当前页 ±1，中间折成省略号；
+ * 只有一页时整块不渲染。按钮是 44×44 的圆角方块，底色跟卡片一致（卡透设置会透上来），
+ * 当前页用主题色实底，左右箭头用主题色。
+ */
+interface Props {
+  page: Page;
+  class?: string;
+}
+
+const { page, class: className } = Astro.props;
+const { currentPage, lastPage } = page;
+
+/** null 代表省略号 */
+const buildPages = (): (number | null)[] => {
+  if (lastPage <= 7) return Array.from({ length: lastPage }, (_, index) => index + 1);
+
+  const picked = new Set([1, lastPage, currentPage - 1, currentPage, currentPage + 1]);
+  const sorted = [...picked].filter((n) => n >= 1 && n <= lastPage).sort((a, b) => a - b);
+
+  const result: (number | null)[] = [];
+  let previous = 0;
+  for (const n of sorted) {
+    if (n - previous > 1) result.push(null);
+    result.push(n);
+    previous = n;
+  }
+  return result;
+};
+
+const pages = buildPages();
+
+/* 翻页落点：带着 #content 一起跳，新页面直接停在文章列表顶部（ThreeColLayout 给它留了导航高度），
+   不重新滚一遍整屏 hero，也不至于停在页面最顶上 */
+const pageUrl = (n: number) => `${n === 1 ? '/' : `/${n}/`}#content`;
+---
+
+{
+  lastPage > 1 && (
+    <nav class:list={['pagination', className]} aria-label="文章分页">
+      {currentPage > 1 ? (
+        <a href={pageUrl(currentPage - 1)} rel="prev" class="page-btn page-btn--arrow" aria-label="上一页">
+          <Icon name="chevron-left" size={20} />
+        </a>
+      ) : (
+        <span class="page-btn page-btn--arrow is-disabled" aria-disabled="true">
+          <Icon name="chevron-left" size={20} />
+        </span>
+      )}
+
+      {pages.map((n) =>
+        n === null ? (
+          <span class="page-gap" aria-hidden="true">
+            …
+          </span>
+        ) : n === currentPage ? (
+          <span class="page-btn is-current" aria-current="page">
+            {n}
+          </span>
+        ) : (
+          <a href={pageUrl(n)} class="page-btn" aria-label={`第 ${n} 页`}>
+            {n}
+          </a>
+        ),
+      )}
+
+      {currentPage < lastPage ? (
+        <a href={pageUrl(currentPage + 1)} rel="next" class="page-btn page-btn--arrow" aria-label="下一页">
+          <Icon name="chevron-right" size={20} />
+        </a>
+      ) : (
+        <span class="page-btn page-btn--arrow is-disabled" aria-disabled="true">
+          <Icon name="chevron-right" size={20} />
+        </span>
+      )}
+    </nav>
+  )
+}
+
+<style>
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+
+  .page-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--radius-large);
+    background: var(--card-bg-transparent);
+    color: var(--deep-text);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+    transition:
+      background-color 0.18s var(--ease-standard),
+      color 0.18s var(--ease-standard),
+      transform 0.18s var(--ease-standard);
+  }
+
+  a.page-btn:hover {
+    background: var(--btn-card-bg-hover);
+  }
+
+  a.page-btn:active {
+    background: var(--btn-card-bg-active);
+    transform: scale(0.92);
+  }
+
+  .page-btn--arrow {
+    color: var(--primary);
+  }
+
+  /* 箭头线比 lucide 默认的 2 粗一档，和实心页码的字重平衡 */
+  .page-btn--arrow :global(svg) {
+    stroke-width: 2.5;
+  }
+
+  .page-btn.is-current {
+    background: var(--primary);
+    color: var(--primary-contrast);
+  }
+
+  .page-btn.is-disabled {
+    opacity: 0.5;
+  }
+
+  .page-gap {
+    width: 2.75rem;
+    color: var(--content-meta);
+    font-size: 1rem;
+    line-height: 1;
+    text-align: center;
+    user-select: none;
+  }
+
+  @media (max-width: 480px) {
+    .pagination {
+      gap: 0.5rem;
+    }
+
+    .page-btn {
+      width: 2.5rem;
+      height: 2.5rem;
+      font-size: 1rem;
+    }
+
+    .page-gap {
+      width: 2.5rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .page-btn {
+      transition: none;
+    }
+  }
+</style>

@@ -10,11 +10,23 @@ interface Props {
 const { posts } = Astro.props;
 ---
 
-<!-- 自动换列：列宽不足 16.25rem（260px，参考站的 columnWidth）就换行，不写死列数 -->
-<div class="grid items-start gap-4 [grid-template-columns:repeat(auto-fill,minmax(16.25rem,1fr))]">
+<!-- 文章卡片列表：按 DOM 顺序从左到右、从上到下铺，列宽不足 260px 自动换行，不写死列数 -->
+<div class="post-grid">
   {posts.map((post) => <PostCard post={post} />)}
 </div>
 
 {
   posts.length === 0 && <EmptyState description="还没有文章" />
 }
+
+<style>
+  /* Pavo 的卡片只有简介行数会差一两行，高度基本齐平：原生网格流排就够。
+     不靠脚本量高度——按列补最短会跳列，按取模分列又会让各行顶边错开，
+     还会在字体加载 / 热更新后留下旧的内联位置 */
+  .post-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16.25rem, 1fr));
+    align-items: start;
+    gap: 1rem;
+  }
+</style>

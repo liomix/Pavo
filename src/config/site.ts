@@ -73,6 +73,7 @@ export const siteConfig = {
     ] satisfies SocialLink[],
   },
   pagination: {
-    postsPerPage: 10,
+    /* 9 张卡片 = 桌面 3 列 × 3 行，满满一屏 */
+    postsPerPage: 9,
   },
 };

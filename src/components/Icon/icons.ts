@@ -55,6 +55,7 @@ export const iconNames = [
   'chart-column',
   'check',
   'chevron-down',
+  'chevron-left',
   'chevron-right',
   'clock',
   'ellipsis',

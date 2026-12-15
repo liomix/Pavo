@@ -28,15 +28,15 @@ const restTagCount = tags.length - visibleTags.length;
     <CoverImage src={image} title={title} class="aspect-[2/1] rounded-xl" />
 
     <div class="flex flex-1 flex-col pt-4">
-      <h2 class="mb-2 line-clamp-2 text-[1.35rem] font-bold leading-7">{title}</h2>
+      <h2 class="mb-2 truncate text-center text-[1.35rem] font-bold leading-7">{title}</h2>
 
-      <div class="mb-4 flex flex-wrap items-center justify-center gap-x-10 gap-y-2 text-muted-foreground">
-        <span class="inline-flex items-center gap-1 text-sm font-medium leading-5">
-          <Icon name="site-calendar-edit" size={16} class="text-primary" />
+      <div class="mb-4 flex flex-nowrap items-center justify-center gap-x-4 text-muted-foreground">
+        <span class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-medium leading-5">
+          <Icon name="site-calendar-edit" size={16} class="shrink-0 text-primary" />
           更新于 {formatRelativeDate(updated ?? published)}
         </span>
-        <span class="inline-flex items-center gap-1 text-sm font-medium leading-5">
-          <Icon name="eye" size={16} class="text-primary" />
+        <span class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-medium leading-5">
+          <Icon name="eye" size={16} class="shrink-0 text-primary" />
           阅读量：<PostViews slug={post.id} />
         </span>
       </div>
