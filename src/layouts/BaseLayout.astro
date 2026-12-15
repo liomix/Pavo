@@ -4,6 +4,7 @@ import ScrollBar from '@/components/ScrollBar.astro';
 import CommentExhaledButton from '@/components-pro/floating-bar/CommentExhaledButton.astro';
 import Tooltip from '@/components/Tooltip.astro';
 import NaiwaCursor from '@/components-pro/custom/cursor/NaiwaCursor.astro';
+import NaiwaPet from '@/components-pro/custom/pet/NaiwaPet.astro';
 import BackToTopButton from '@/components-pro/floating-bar/BackToTopButton.astro';
 import FloatingButtonBar from '@/components-pro/floating-bar/FloatingButtonBar.astro';
 import ImmersiveButton from '@/components-pro/floating-bar/ImmersiveButton.astro';
@@ -119,6 +120,9 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
 
     {/* 自定义光标：奶娃六态（默认/指人/文本/等/放大/拖动）。设置里选了「默认指针」就不接管 */}
     <NaiwaCursor />
+
+    {/* 奶蛙桌宠：固定右下角偏左让开悬浮栏；拖拽 / 眨眼 / 戳肚子 / 双击大笑 / 右键菜单 */}
+    <NaiwaPet />
 
     {/* 右下角悬浮栏：位置与堆叠归容器，按钮自己长什么样归按钮 */}
     <FloatingButtonBar>
