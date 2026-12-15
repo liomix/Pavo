@@ -1,10 +1,8 @@
 ---
-import Footer from '@/layouts/shell/Footer.astro';
-import NavBar from '@/layouts/shell/NavBar.astro';
-import Sidebar from '@/layouts/shell/Sidebar.astro';
+import SiteFooter from '@/layouts/shell/SiteFooter.astro';
+import SiteHeader from '@/layouts/shell/SiteHeader.astro';
 import Wallpaper from '@/layouts/shell/Wallpaper.astro';
 import SideCards from '@/components-pro/side-card/shared/SideCards.astro';
-import { navLinks } from '@/config/nav';
 import { sidebarLayoutConfig, type SideCardConfig, type SideCardType } from '@/config/sidebar';
 import { siteConfig } from '@/config/site';
 import clsx from 'clsx';
@@ -57,6 +55,11 @@ const rightCards = pick(sidebarLayoutConfig.right);
 
 const sidebarEnabled = sidebarLayoutConfig.enable;
 
+/* 侧栏列的外壳：只提供列与间距，卡片由布局注入，列里是什么它不管。
+   xl（80rem）才出现 —— 与文末 grid 的断点是同一个数，
+   再窄就整列隐藏、正文铺满（1024–1280 挤三列会把正文压到三百来像素） */
+const columnClass = 'hidden flex-col gap-4 xl:flex';
+
 /* 左列：页面自己的 left 插槽优先，其次才是全局卡片 */
 const hasLeft = Astro.slots.has('left');
 const showLeft =
@@ -81,7 +84,7 @@ const columns = [
 <BaseLayout title={title} description={description} scrollbars={scrollbars} page={page}>
   <Wallpaper />
 
-  <NavBar siteName={siteConfig.title} links={navLinks} overlay={hasHero} hideOnScroll={hideNavbar} />
+  <SiteHeader overlay={hasHero} hideOnScroll={hideNavbar} />
 
   <slot name="hero" />
 
@@ -95,7 +98,9 @@ const columns = [
   >
     {
       showLeft && (
-        <Sidebar side="left">{hasLeft ? <slot name="left" /> : <SideCards cards={leftCards} />}</Sidebar>
+        <aside class={columnClass} data-side="left">
+          {hasLeft ? <slot name="left" /> : <SideCards cards={leftCards} />}
+        </aside>
       )
     }
 
@@ -111,19 +116,19 @@ const columns = [
 
     {
       showRight && (
-        <Sidebar side="right">
+        <aside class={columnClass} data-side="right">
           {hasAside ? <slot name="aside" /> : <SideCards cards={rightCards} />}
-        </Sidebar>
+        </aside>
       )
     }
   </div>
 
-  <Footer siteName={siteConfig.title} />
+  <SiteFooter siteName={siteConfig.title} />
 </BaseLayout>
 
 <style>
   /* 桌面才分列；列模板由布局算好的 --grid-columns 决定，一列两列三列都自洽。
-     断点与 Sidebar 的显示门槛（xl = 80rem）保持同一个数：列出现的那一档才排三轨 */
+     断点与列外壳 columnClass 的显示门槛（xl = 80rem）保持同一个数：列出现的那一档才排三轨 */
   @media (min-width: 80rem) {
     .content-grid {
       grid-template-columns: var(--grid-columns);

@@ -1,9 +1,7 @@
 ---
 import Container from '@/components/Container.astro';
-import NavBar from '@/layouts/shell/NavBar.astro';
+import SiteHeader from '@/layouts/shell/SiteHeader.astro';
 import Wallpaper from '@/layouts/shell/Wallpaper.astro';
-import { navLinks } from '@/config/nav';
-import { siteConfig } from '@/config/site';
 import BaseLayout from './BaseLayout.astro';
 
 /**
@@ -27,7 +25,7 @@ const { title, description } = Astro.props;
 <BaseLayout title={title} description={description}>
   <Wallpaper />
 
-  <NavBar siteName={siteConfig.title} links={navLinks} hideOnScroll={false} />
+  <SiteHeader hideOnScroll={false} />
 
   <div class="page-shell">
     <Container as="main" class="page-panel">

@@ -1,0 +1,25 @@
+---
+import NavBar from '@/components-pro/nav-bar/NavBar.astro';
+import { navLinks } from '@/config/nav';
+import { siteConfig } from '@/config/site';
+
+/**
+ * 站点页头外壳：站名与导航菜单在这里注入，布局只传页面级开关。
+ * NavBar 只吃 props、不读 config；要改导航内容去 config/nav.ts。
+ */
+interface Props {
+  /** 首页有满屏 hero 时传 true：顶部透明反白，滚过 hero 后才玻璃化 */
+  overlay?: boolean;
+  /** 下滑是否收起导航栏。内容页（关于我、图书）传 false，导航常驻 */
+  hideOnScroll?: boolean;
+}
+
+const { overlay = false, hideOnScroll = true } = Astro.props;
+---
+
+<NavBar
+  siteName={siteConfig.title}
+  links={navLinks}
+  overlay={overlay}
+  hideOnScroll={hideOnScroll}
+/>

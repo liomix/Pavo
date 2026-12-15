@@ -2,13 +2,14 @@
 import Icon from '@/components/Icon/Icon.astro';
 import LottieIcon from '@/components/LottieIcon.astro';
 import DayAndNightSwitch from '@/components-pro/DayAndNightSwitch.astro';
-import NavBarRightButton from '@/components-pro/nav-bar/NavBarRightButton.astro';
-import NavBarMenu from '@/components-pro/nav-bar/NavBarMenu.astro';
-import NavBarMobileDrawer from '@/components-pro/nav-bar/NavBarMobileDrawer.astro';
+import NavBarRightButton from './NavBarRightButton.astro';
+import NavBarMenu from './NavBarMenu.astro';
+import NavBarMobileDrawer from './NavBarMobileDrawer.astro';
 import type { NavLink } from '@/config/nav';
 
 /**
  * 导航栏：品牌区 · 居中一级菜单（带二级下拉）· 右侧图标按钮 · 移动端抽屉。
+ * 吃 props 的业务组件，不读 config —— 站名与菜单由外壳（layouts/shell/SiteHeader）注入。
  * 三套状态：
  *   [data-overlay]        首页顶部压在壁纸上 —— 还没滚过 50px 时整体透明反白
  *   [data-scrolled]       滚动后玻璃化（45% 卡片底 + 12px 模糊 + 1px 内高光）
