@@ -7,7 +7,7 @@ import NavBarRightButton from '@/components-pro/nav-bar/NavBarRightButton.astro'
  *
  * 一条动作，两段接力：
  *   ① 点下去立刻播 lottie —— 月亮 ⇄ 太阳，两倍速（300ms）；
- *   ② 它落地后接圆形揭示 —— 夜幕从按钮发散 / 收敛（500ms）。
+ *   ② 它落地后接圆形揭示 —— 夜幕从按钮发散 / 收敛（600ms，cubic-bezier(0.4,0,0.2,1)）。
  *
  * 为什么不能同时：View Transition 只给两张静止快照，过渡期间活页不绘制，
  * 而且 VT 层压在 top layer 之上一律盖不过。所以图标要么在快照里冻着（收尾硬切），
@@ -15,7 +15,7 @@ import NavBarRightButton from '@/components-pro/nav-bar/NavBarRightButton.astro'
  * 它在揭示期间直接 dispatchHeavyAnimationEvent 把 lottie 暂停掉。
  *
  * 形变不再和揭示等长（完美同时做不到，那条约束就失去意义），所以直接加速，
- * 别让人等它 —— 260ms 的形变 + 500ms 的夜幕，看起来像一条连着的手势。
+ * 别让人等它 —— 300ms 的形变 + 600ms 的夜幕，看起来像一条连着的手势。
  *
  * 另外两件事：
  *  · 图标画的是**当下的样子** —— 白天太阳、夜里月亮（不是「点它会去哪」）；

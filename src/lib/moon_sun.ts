@@ -22,8 +22,8 @@ export const SCHEME_STORAGE_KEY = 'pavo:scheme';
 /** 揭示的缓动：先快后慢，圆收尾时不会显得在赶 */
 const EASING = 'cubic-bezier(0.4, 0, 0.2, 1)';
 
-/** 圆形揭示的默认用时：tweb 也是这个量级，再长就开始显得慢 */
-export const REVEAL_MS = 500;
+/** 圆形揭示的默认用时 */
+export const REVEAL_MS = 600;
 
 /**
  * 熔断：快照迟迟拍不出来就别耗着了。
