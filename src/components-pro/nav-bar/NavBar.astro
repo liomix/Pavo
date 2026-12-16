@@ -41,7 +41,7 @@ const { siteName, links, overlay = false, hideOnScroll = true, overlayHold = fal
 >
   <div class="nav-motion">
     <div class="nav-card" data-navbar>
-      <div class="nav-inner">
+      <div class="nav-inner" data-navbar-inner>
         <a href="/" class="nav-brand">
           <LottieIcon
             name="nav_logo"
@@ -82,13 +82,13 @@ const { siteName, links, overlay = false, hideOnScroll = true, overlayHold = fal
             <LottieIcon name="nav_music" size={26} autoplay={false} rest="last" />
           </NavBarRightButton>
 
-          {/* 面板挂在整个导航卡的下沿（不是这一颗按钮）：四个按钮挤在一起，
-              贴谁都会压住邻居；位置锚点是导航卡，生长动画仍从按钮里出来 */}
+          {/* 面板挂在导航内容区（.nav-inner）的下沿，不是这一颗按钮，也不是通栏的 .nav-card：
+              贴按钮会压住邻居，贴通栏卡则右沿对齐到屏幕边；生长动画仍从按钮里出来 */}
           <NavBarRightButton
             label="主题"
             data-nav-action="theme"
             data-popup-open="theme"
-            data-popup-anchor="[data-navbar]"
+            data-popup-anchor="[data-navbar-inner]"
             data-popup-side="bottom"
             aria-haspopup="dialog"
           >
@@ -143,7 +143,10 @@ const { siteName, links, overlay = false, hideOnScroll = true, overlayHold = fal
     display: grid;
     height: 100%;
     margin-inline: auto;
-    padding-inline: 0;
+    /* 背景通栏到屏幕边，内容与参考站 #nav 一样左右留白：移动端 12px / 桌面 28px。
+       留白挂在通栏卡上而不是 .nav-inner：这样 .nav-inner 的盒子正好是内容区本身，
+       主题弹窗拿它当锚点，右沿对齐内容右沿，不会被通栏宽度带偏到屏幕边 */
+    padding-inline: 0.75rem;
     border-radius: 0;
     pointer-events: auto;
 
@@ -200,12 +203,10 @@ const { siteName, links, overlay = false, hideOnScroll = true, overlayHold = fal
     align-items: center;
     width: 100%;
     height: 100%;
-    /* 背景通栏到屏幕边，内容与参考站 #nav 一样左右留白：移动端 12px / 桌面 28px */
-    padding-inline: 0.75rem;
   }
 
   @media (min-width: 37.5rem) {
-    .nav-inner {
+    .nav-card {
       padding-inline: 1.75rem;
     }
   }

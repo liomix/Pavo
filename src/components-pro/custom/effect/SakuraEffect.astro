@@ -1,0 +1,223 @@
+---
+/**
+ * 背景特效「樱花飘落」：21 片花瓣从顶部或右侧飘入，边落边转、越飘越淡，
+ * 出界或淡尽后重新入场，无限循环（数量 / 尺寸 / 速度与参考站同一套数值）。
+ *
+ * 只在一张 <canvas> 上画（无 DOM 粒子），按视口尺寸与 DPR 建画布；
+ * 默认关闭：开关读 localStorage（pavo:sakura），没记录过用 enable 属性，
+ * 并监听 pavo:sakura-toggle 实时启停；系统「减少动态效果」开启时整层不启动。
+ * 暂未被 Effect.astro 挂载；接上后可传 layer（默认 front）或切 back 放页面底部。
+ */
+import sakuraArt from './source/sakura.png';
+
+type EffectLayer = 'back' | 'front';
+
+interface Props {
+  layer?: EffectLayer;
+  /** localStorage 里还没有记录时的缺省开关 */
+  enable?: boolean;
+}
+
+const { layer = 'front', enable = false } = Astro.props;
+---
+
+<canvas
+  class="sakura"
+  data-sakura
+  data-layer={layer}
+  data-enable={enable ? 'true' : 'false'}
+  data-art={sakuraArt.src}
+  data-immersive="hide"
+  aria-hidden="true"></canvas>
+
+<script>
+  import { SAKURA_CONFIG, SAKURA_TOGGLE_EVENT, readSakuraEnabled } from './lib/sakura';
+
+  interface Petal {
+    x: number;
+    y: number;
+    size: number;
+    rotation: number;
+    alpha: number;
+    vx: number;
+    vy: number;
+    spin: number;
+    fade: number;
+  }
+
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-sakura]');
+
+  if (canvas) {
+    const ctx = canvas.getContext('2d');
+    const artUrl = canvas.dataset.art ?? '';
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const { count, baseSize, size, opacity, speed } = SAKURA_CONFIG;
+    /** 配置里的速度是「每帧（60fps）位移」，换算成每秒速度后按真实帧间隔推进 */
+    const FRAME = 60;
+
+    let enabled = readSakuraEnabled(canvas.dataset.enable === 'true');
+    let width = 0;
+    let height = 0;
+    let petals: Petal[] = [];
+    let art: HTMLImageElement | null = null;
+    let artLoading: Promise<HTMLImageElement> | null = null;
+    let rafId = 0;
+    let lastTime = 0;
+    let running = false;
+    /** 每次 start / stop 自增：等贴图期间被关掉，旧的加载回来就作废 */
+    let generation = 0;
+
+    const randomBetween = (min: number, max: number) => min + Math.random() * (max - min);
+
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const loadArt = () => {
+      artLoading ??= new Promise<HTMLImageElement>((resolve, reject) => {
+        const image = new Image();
+        image.decoding = 'async';
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error(`樱花贴图加载失败：${artUrl}`));
+        image.src = artUrl;
+      });
+      return artLoading;
+    };
+
+    const createPetal = (): Petal => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      size: randomBetween(size.min, size.max),
+      rotation: Math.random() * 6,
+      alpha: randomBetween(opacity.min, opacity.max),
+      vx: randomBetween(speed.horizontal.min, speed.horizontal.max) * FRAME,
+      vy: randomBetween(speed.vertical.min, speed.vertical.max) * FRAME,
+      spin: speed.rotation * FRAME,
+      fade: speed.fade * FRAME,
+    });
+
+    /** 出界或淡尽：四成从顶部随机横向位置重新落下，其余从右边缘随机高度飘进来 */
+    const respawn = (petal: Petal) => {
+      if (Math.random() > 0.4) {
+        petal.x = Math.random() * width;
+        petal.y = 0;
+      } else {
+        petal.x = width;
+        petal.y = Math.random() * height;
+      }
+      petal.size = randomBetween(size.min, size.max);
+      petal.rotation = Math.random() * 6;
+      petal.alpha = randomBetween(opacity.min, opacity.max);
+    };
+
+    const drawPetal = (petal: Petal) => {
+      if (!ctx || !art) return;
+      ctx.save();
+      ctx.translate(petal.x, petal.y);
+      ctx.rotate(petal.rotation);
+      ctx.globalAlpha = petal.alpha;
+      ctx.drawImage(art, 0, 0, baseSize * petal.size, baseSize * petal.size);
+      ctx.restore();
+    };
+
+    const step = (now: number) => {
+      if (!running || !ctx || !art) return;
+      /* 切回标签页时时间差可能很大，按一帧封顶，花瓣不会瞬移 */
+      const dt = Math.min((now - lastTime) / 1000, 1 / FRAME);
+      lastTime = now;
+
+      ctx.clearRect(0, 0, width, height);
+      for (const petal of petals) {
+        petal.x += petal.vx * dt;
+        petal.y += petal.vy * dt;
+        petal.rotation += petal.spin * dt;
+        petal.alpha -= petal.fade * dt;
+        if (petal.x > width || petal.x < 0 || petal.y > height || petal.y < 0 || petal.alpha <= 0) {
+          respawn(petal);
+        }
+        drawPetal(petal);
+      }
+      rafId = requestAnimationFrame(step);
+    };
+
+    const stop = () => {
+      generation += 1;
+      running = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = 0;
+      canvas.removeAttribute('data-running');
+      ctx?.clearRect(0, 0, width, height);
+    };
+
+    const start = async () => {
+      if (running || !ctx || !artUrl) return;
+      const token = ++generation;
+      try {
+        art ??= await loadArt();
+      } catch (error) {
+        console.warn('[Sakura]', error);
+        return;
+      }
+      /* 等贴图期间可能已被关掉 / 切了减少动态 / 又重启了一轮，旧请求直接作废 */
+      if (token !== generation || running) return;
+
+      resize();
+      petals = Array.from({ length: count }, createPetal);
+      running = true;
+      lastTime = performance.now();
+      canvas.setAttribute('data-running', '');
+      rafId = requestAnimationFrame(step);
+    };
+
+    const sync = () => {
+      if (enabled && !reducedMotion.matches) void start();
+      else stop();
+    };
+
+    window.addEventListener(SAKURA_TOGGLE_EVENT, (event) => {
+      const detail = (event as CustomEvent<{ enabled?: boolean }>).detail;
+      if (typeof detail?.enabled !== 'boolean') return;
+      enabled = detail.enabled;
+      sync();
+    });
+
+    /* 系统「减少动态效果」切换时同步生效，不必刷新页面 */
+    reducedMotion.addEventListener('change', sync);
+
+    window.addEventListener('resize', () => {
+      if (running) resize();
+    });
+
+    sync();
+  }
+</script>
+
+<style>
+  .sakura {
+    position: fixed;
+    inset: 0;
+    display: none;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .sakura[data-running] {
+    display: block;
+  }
+
+  /* 页面底部：壁纸之上、页面内容之下 */
+  .sakura[data-layer='back'] {
+    z-index: -1;
+  }
+
+  /* 默认页面上方：盖过内容，但在悬浮栏与弹层之下，且不吃指针 */
+  .sakura[data-layer='front'] {
+    z-index: var(--z-fixed);
+  }
+</style>
