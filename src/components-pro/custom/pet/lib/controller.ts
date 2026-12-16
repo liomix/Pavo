@@ -128,6 +128,23 @@ export function initNaiwaPet(): void {
   };
 
   let pos = { x: 0, y: 0 };
+  /**
+   * 根节点盒子的版本号：只有位置 / 尺寸 / 视口变了才作废。
+   * 命中测试每帧都要用 rect，但顶栏动画、主题切换这类整页样式失效时，
+   * 每帧 getBoundingClientRect 都会逼出一次同步布局（日夜切换里实测 60ms+ 的卡顿源）。
+   * 指针不动、盒子没变时结果也不变，直接复用缓存的 rect 与命中结果。
+   */
+  let layoutVersion = 0;
+  let cachedRect: DOMRect | null = null;
+  let cachedRectVersion = -1;
+  const layoutRect = (): DOMRect => {
+    if (!cachedRect || cachedRectVersion !== layoutVersion) {
+      cachedRect = root.getBoundingClientRect();
+      cachedRectVersion = layoutVersion;
+    }
+    return cachedRect;
+  };
+
   const paintPosition = (x: number, y: number) => {
     pos = { x, y };
     /* 保留小数像素：拖动跟手更平滑，不会每 0.5px 跳一格产生细微抖动 */
@@ -135,6 +152,7 @@ export function initNaiwaPet(): void {
     root.style.top = `${y.toFixed(2)}px`;
     root.style.right = 'auto';
     root.style.bottom = 'auto';
+    layoutVersion += 1;
   };
 
   const clampPosition = (x: number, y: number) => {
@@ -163,6 +181,7 @@ export function initNaiwaPet(): void {
     root.style.setProperty('--naiwa-scale', String(effectiveScale(settings.scale) / 100));
     root.style.width = `${w}px`;
     root.style.height = `${h}px`;
+    layoutVersion += 1;
   };
 
   const setScale = (scale: number) => {
@@ -308,7 +327,7 @@ export function initNaiwaPet(): void {
 
   // ── 命中测试：只让不透明像素接收点击，透明边角放行给页面 ──
   const hitTest = (clientX: number, clientY: number): boolean => {
-    const rect = root.getBoundingClientRect();
+    const rect = layoutRect();
     if (rect.width <= 0 || rect.height <= 0) return false;
     const x = ((clientX - rect.left) / rect.width) * W;
     const y = ((clientY - rect.top) / rect.height) * H;
@@ -618,6 +637,7 @@ export function initNaiwaPet(): void {
   });
 
   window.addEventListener('resize', () => {
+    layoutVersion += 1;
     if (!gesture.pressed) place(pos.x, pos.y);
     positionSubmenu();
   });
@@ -638,12 +658,33 @@ export function initNaiwaPet(): void {
     else if (html.dataset.cursorOverride === 'drag') delete html.dataset.cursorOverride;
   };
 
+  /* 上一帧算过的命中输入：指针没动、菜单没开关、盒子没变时不必重测（也不必读布局） */
+  const lastHit = { x: NaN, y: NaN, menuHidden: false, layout: -1, over: false };
+  const hitAtPointer = (): boolean => {
+    const menuHidden = Boolean(menu.hidden);
+    if (
+      lastHit.x === pointer.x &&
+      lastHit.y === pointer.y &&
+      lastHit.menuHidden === menuHidden &&
+      lastHit.layout === layoutVersion
+    ) {
+      return lastHit.over;
+    }
+    const over = menuHidden && hitTest(pointer.x, pointer.y);
+    lastHit.x = pointer.x;
+    lastHit.y = pointer.y;
+    lastHit.menuHidden = menuHidden;
+    lastHit.layout = layoutVersion;
+    lastHit.over = over;
+    return over;
+  };
+
   const tick = () => {
     requestAnimationFrame(tick);
     if (!assets) return;
 
     const now = nowSeconds();
-    const over = menu.hidden && hitTest(pointer.x, pointer.y);
+    const over = hitAtPointer();
     setCursorOver(over);
     if (over) warmLaugh();
 

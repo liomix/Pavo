@@ -43,11 +43,14 @@ import NavBarRightButton from '@/components-pro/nav-bar/NavBarRightButton.astro'
   }
 
   /* 揭示期间全站别跑 transition：color-scheme 一改，所有 light-dark() 同时重新求值，
-     不掐的话每张卡片、每行文字各自补一段颜色过渡，快照也就不干净了 */
+     不掐的话每张卡片、每行文字各自补一段颜色过渡，快照也就不干净了。
+     顺手把 CSS 动画也冻在当下：快照本来就是静止帧，冻结能让揭示的 600ms 少和
+     整页动画抢合成器，收尾撤掉属性后原样续上 */
   html[data-scheme-reveal] *,
   html[data-scheme-reveal] *::before,
   html[data-scheme-reveal] *::after {
     transition: none !important;
+    animation-play-state: paused !important;
   }
 </style>
 

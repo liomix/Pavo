@@ -88,10 +88,9 @@ export function revealScheme(
   origin: Element | null | undefined,
   duration: number = REVEAL_MS,
 ): Promise<void> {
-  const apply = (): void => {
-    paintScheme(scheme);
-    saveScheme(scheme);
-  };
+  /* 存储写入挪到过渡外面：快照回调里只留 DOM 改写，别让同步 I/O 卡住新旧快照之间那一拍 */
+  saveScheme(scheme);
+  const apply = (): void => paintScheme(scheme);
 
   const start = startViewTransition();
   if (!start || prefersReducedMotion()) {
@@ -105,7 +104,7 @@ export function revealScheme(
   const snapshot = toDark ? '::view-transition-new(root)' : '::view-transition-old(root)';
 
   const round = ++generation;
-  root.dataset.schemeReveal = toDark ? 'to-dark' : 'to-light';
+  const revealFlag = toDark ? 'to-dark' : 'to-light';
 
   let settle: () => void = () => {};
   const revealed = new Promise<void>((resolve) => {
@@ -114,7 +113,12 @@ export function revealScheme(
 
   let transition: ViewTransition;
   try {
-    transition = start(apply);
+    /* 把 data-scheme-reveal 和 color-scheme / data-theme 塞进同一个更新回调：
+       三次根属性改动合并成一次样式重算，而不是在快照前先单独重算一遍全页 */
+    transition = start(() => {
+      paintScheme(scheme);
+      root.dataset.schemeReveal = revealFlag;
+    });
   } catch {
     /* 浏览器拒绝开启（例如上一轮还没收尾）：直接切 */
     clear();
@@ -138,7 +142,9 @@ export function revealScheme(
     .then(() => {
       animating = true;
 
-      /* 半径用快照层自己的盒子算；拿不到就退回视口 */
+      /* 半径与圆心百分比都以快照层自己的盒子为基准：它铺满布局视口（含滚动条槽），
+         而 root.clientWidth 会被 scrollbar-gutter 扣窄 —— 文章页有 10px 滚动条槽时
+         直接拿 clientWidth 算会让圆心整体右偏 10px。盒子尺寸只在这里读一次，开销可忽略 */
       const box = getComputedStyle(root, snapshot);
       const width = Number.parseFloat(box.width) || window.innerWidth;
       const height = Number.parseFloat(box.height) || window.innerHeight;
@@ -163,7 +169,7 @@ export function revealScheme(
       /* 被熔断跳过时 ready 会 reject（AbortError），收尾交给 clear */
     });
 
-  /* 收尾：先撤掉裁剪动画，再清状态 —— 顺序反了会有一帧露出整张快照 */
+  /** 收尾：先撤掉裁剪动画，再清状态 —— 顺序反了会有一帧露出整张快照 */
   transition.finished.then(clear, clear);
 
   return revealed;
@@ -174,6 +180,8 @@ export function revealScheme(
     clip?.cancel();
     settle();
     if (round !== generation) return;
+    /* 和 View Transition 退场同一个任务里撤掉，宁可合并成一次样式重算，
+       也别拖到下一个空闲任务再单独重算一遍全页 */
     delete root.dataset.schemeReveal;
   }
 }
