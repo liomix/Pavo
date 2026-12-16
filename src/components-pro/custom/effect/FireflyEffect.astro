@@ -1,0 +1,125 @@
+---
+/**
+ * 萤火虫微光（夜晚专属）：底部 44vh 的低密度光点，位于正文 / 弹层之后（z-index -1），
+ * 不拦截点击；光点由 lib/firefly 按条件动态生成，漂移与呼吸全走 CSS 动画，不起 canvas / rAF 循环。
+ */
+---
+
+<div class="firefly-effect" data-firefly-effect data-immersive="hide" aria-hidden="true" hidden></div>
+
+<script>
+  import { initFireflyEffect } from './lib/firefly';
+
+  initFireflyEffect();
+</script>
+
+<style is:global>
+  .firefly-effect {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: -1;
+    height: 44vh;
+    min-height: 180px;
+    max-height: 440px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+    contain: layout paint;
+  }
+
+  .firefly-effect[hidden] {
+    display: none !important;
+  }
+
+  html[data-theme='light'] .firefly-effect {
+    display: none !important;
+  }
+
+  .firefly-effect .ff-mote {
+    position: absolute;
+    display: block;
+    width: 34px;
+    height: 34px;
+    margin: 0;
+    padding: 0;
+    pointer-events: none;
+    animation: ff-drift var(--ff-drift-time) ease-in-out var(--ff-delay) infinite alternate;
+  }
+
+  .firefly-effect .ff-glow {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      rgba(var(--ff-color), 0.5) 0,
+      rgba(var(--ff-color), 0.16) 20%,
+      rgba(var(--ff-color), 0) 70%
+    );
+    animation: ff-breathe var(--ff-breathe-time) ease-in-out var(--ff-delay) infinite;
+  }
+
+  .firefly-effect .ff-glow::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--ff-size);
+    height: var(--ff-size);
+    border-radius: 50%;
+    background: rgb(var(--ff-color));
+    box-shadow: 0 0 6px 1px rgba(var(--ff-color), 0.65);
+    transform: translate(-50%, -50%);
+  }
+
+  .firefly-effect[data-paused='true'] .ff-mote,
+  .firefly-effect[data-paused='true'] .ff-glow {
+    animation-play-state: paused !important;
+  }
+
+  @keyframes ff-drift {
+    0% {
+      transform: translate(-12px, 10px);
+    }
+
+    45% {
+      transform: translate(8px, -14px);
+    }
+
+    100% {
+      transform: translate(22px, -32px);
+    }
+  }
+
+  @keyframes ff-breathe {
+    0%,
+    100% {
+      opacity: 0.18;
+    }
+
+    45% {
+      opacity: 0.95;
+    }
+
+    70% {
+      opacity: 0.5;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .firefly-effect {
+      display: none !important;
+    }
+
+    .firefly-effect .ff-mote,
+    .firefly-effect .ff-glow {
+      animation: none !important;
+    }
+  }
+</style>

@@ -1,12 +1,11 @@
 ---
 /**
- * 背景特效「樱花飘落」：21 片花瓣从顶部或右侧飘入，边落边转、越飘越淡，
+ * 背景特效「樱花飘落」（白天专属）：21 片花瓣从顶部或右侧飘入，边落边转、越飘越淡，
  * 出界或淡尽后重新入场，无限循环（数量 / 尺寸 / 速度与参考站同一套数值）。
  *
  * 只在一张 <canvas> 上画（无 DOM 粒子），按视口尺寸与 DPR 建画布；
- * 默认关闭：开关读 localStorage（pavo:sakura），没记录过用 enable 属性，
- * 并监听 pavo:sakura-toggle 实时启停；系统「减少动态效果」开启时整层不启动。
- * 暂未被 Effect.astro 挂载；接上后可传 layer（默认 front）或切 back 放页面底部。
+ * 开关与明暗归属统一走 lib/effects（pavo:effects / effects:change / scheme:change），
+ * 系统「减少动态效果」开启时整层不启动；由 layouts/shell/Effect.astro 挂载。
  */
 import sakuraArt from './source/sakura.png';
 
@@ -14,24 +13,22 @@ type EffectLayer = 'back' | 'front';
 
 interface Props {
   layer?: EffectLayer;
-  /** localStorage 里还没有记录时的缺省开关 */
-  enable?: boolean;
 }
 
-const { layer = 'front', enable = false } = Astro.props;
+const { layer = 'front' } = Astro.props;
 ---
 
 <canvas
   class="sakura"
   data-sakura
   data-layer={layer}
-  data-enable={enable ? 'true' : 'false'}
   data-art={sakuraArt.src}
   data-immersive="hide"
   aria-hidden="true"></canvas>
 
 <script>
-  import { SAKURA_CONFIG, SAKURA_TOGGLE_EVENT, readSakuraEnabled } from './lib/sakura';
+  import { isEffectActive, watchEffectActivation } from '@/lib/effects';
+  import { SAKURA_CONFIG } from './lib/sakura';
 
   interface Petal {
     x: number;
@@ -55,7 +52,6 @@ const { layer = 'front', enable = false } = Astro.props;
     /** 配置里的速度是「每帧（60fps）位移」，换算成每秒速度后按真实帧间隔推进 */
     const FRAME = 60;
 
-    let enabled = readSakuraEnabled(canvas.dataset.enable === 'true');
     let width = 0;
     let height = 0;
     let petals: Petal[] = [];
@@ -175,17 +171,11 @@ const { layer = 'front', enable = false } = Astro.props;
     };
 
     const sync = () => {
-      if (enabled && !reducedMotion.matches) void start();
+      if (isEffectActive('sakura') && !reducedMotion.matches) void start();
       else stop();
     };
 
-    window.addEventListener(SAKURA_TOGGLE_EVENT, (event) => {
-      const detail = (event as CustomEvent<{ enabled?: boolean }>).detail;
-      if (typeof detail?.enabled !== 'boolean') return;
-      enabled = detail.enabled;
-      sync();
-    });
-
+    watchEffectActivation(sync);
     /* 系统「减少动态效果」切换时同步生效，不必刷新页面 */
     reducedMotion.addEventListener('change', sync);
 
@@ -219,5 +209,10 @@ const { layer = 'front', enable = false } = Astro.props;
   /* 默认页面上方：盖过内容，但在悬浮栏与弹层之下，且不吃指针 */
   .sakura[data-layer='front'] {
     z-index: var(--z-fixed);
+  }
+
+  /* 白天专属兜底：切到深色时即便脚本还没停表，也先让新快照看不到花瓣 */
+  :global(html[data-theme='dark']) .sakura {
+    display: none !important;
   }
 </style>

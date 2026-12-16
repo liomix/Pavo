@@ -1,0 +1,40 @@
+---
+/**
+ * 落雪背景特效（白天专属）：画布铺满视口、位于内容之后（z-index -1），
+ * 绘制逻辑见 lib/snow。显隐兜底：深色或 ≤768px 时 CSS 直接藏掉，JS 同时停表。
+ */
+---
+
+<canvas class="snow-effect" data-snow-effect data-immersive="hide" aria-hidden="true"></canvas>
+
+<script>
+  import { initSnowEffect } from './lib/snow';
+
+  initSnowEffect();
+</script>
+
+<style>
+  .snow-effect {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    display: none;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .snow-effect[data-running] {
+    display: block;
+  }
+
+  :global(html[data-theme='dark']) .snow-effect {
+    display: none !important;
+  }
+
+  @media (max-width: 768px) {
+    .snow-effect {
+      display: none !important;
+    }
+  }
+</style>

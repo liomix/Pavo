@@ -1,6 +1,8 @@
 ---
 import { Picture } from 'astro:assets';
 import Icon from '@/components/Icon/Icon.astro';
+import Switch from '@/components/Switch.astro';
+import { effectDefinitions } from '@/config/effects';
 import { commentWallpapers, wallpapers, type WallpaperTheme } from '@/config/wallpaper';
 
 /**
@@ -9,12 +11,16 @@ import { commentWallpapers, wallpapers, type WallpaperTheme } from '@/config/wal
  * 站点壁纸只列当前明暗那一套（靠根属性 data-theme 切换显隐，白天只出现白天壁纸、
  * 夜晚只出现夜晚壁纸）；选中即写入 root data-wallpaper-light / data-wallpaper-dark 并落盘。
  * 评论面板壁纸同样列出候选，选中即写入 root data-comment-wallpaper 并落盘。
- * 特效暂为分组标题占位，控件后续补进来。
+ * 特效按白天 / 夜晚分组列出开关，状态与互斥规则统一由 lib/effects 管，这里只做投影。
  */
 const themes: { key: WallpaperTheme; name: string }[] = [
   { key: 'light', name: '白天' },
   { key: 'dark', name: '夜晚' },
 ];
+const effectGroups = themes.map(({ key, name }) => ({
+  name,
+  effects: effectDefinitions.filter((effect) => effect.theme === key),
+}));
 ---
 
 <div class="background-setting" data-background-setting>
@@ -80,6 +86,22 @@ const themes: { key: WallpaperTheme; name: string }[] = [
 
   <section class="setting-section">
     <div class="section-title">特效</div>
+    <p class="section-hint">只在本明暗生效；开启一个会自动关掉与它互斥的选项（如雪花与樱花、萤火虫）。</p>
+
+    <div class="effect-groups">
+      {
+        effectGroups.map(({ name, effects }) => (
+          <div class="effect-group">
+            <div class="row-title">{name}</div>
+            <div class="switch-list">
+              {effects.map((effect) => (
+                <Switch label={effect.label} data-effect-toggle={effect.id} />
+              ))}
+            </div>
+          </div>
+        ))
+      }
+    </div>
   </section>
 </div>
 
@@ -90,6 +112,8 @@ const themes: { key: WallpaperTheme; name: string }[] = [
     saveCommentWallpaper,
     saveWallpaperSelection,
   } from '@/lib/wallpaper';
+  import { EFFECTS_CHANGE, readEffectState, setEffectEnabled } from '@/lib/effects';
+  import type { EffectId } from '@/config/effects';
   import type { WallpaperTheme } from '@/config/wallpaper';
 
   const root = document.querySelector<HTMLElement>('[data-background-setting]');
@@ -103,8 +127,12 @@ const themes: { key: WallpaperTheme; name: string }[] = [
     const commentPicks = Array.from(
       root.querySelectorAll<HTMLButtonElement>('[data-comment-wallpaper-pick]'),
     );
+    const effectToggles = Array.from(
+      root.querySelectorAll<HTMLInputElement>('[data-effect-toggle]'),
+    );
     let selection = readWallpaperSelection();
     let commentWallpaper = readCommentWallpaper();
+    let effectState = readEffectState();
 
     /** DOM 只是状态的投影：每次改完统一从这里刷新 */
     function sync(): void {
@@ -117,6 +145,10 @@ const themes: { key: WallpaperTheme; name: string }[] = [
           'aria-pressed',
           String(commentWallpaper === pick.dataset.commentWallpaperPick),
         );
+      }
+      for (const toggle of effectToggles) {
+        const id = toggle.dataset.effectToggle as EffectId;
+        toggle.checked = effectState[id];
       }
     }
 
@@ -141,6 +173,18 @@ const themes: { key: WallpaperTheme; name: string }[] = [
       });
     }
 
+    for (const toggle of effectToggles) {
+      toggle.addEventListener('change', () => {
+        setEffectEnabled(toggle.dataset.effectToggle as EffectId, toggle.checked);
+      });
+    }
+
+    /* 特效状态 / 互斥被 lib/effects 改写后（包括开启一个顺手关掉同组另一个）统一回读 */
+    window.addEventListener(EFFECTS_CHANGE, () => {
+      effectState = readEffectState();
+      sync();
+    });
+
     sync();
   }
 </script>
@@ -164,8 +208,32 @@ const themes: { key: WallpaperTheme; name: string }[] = [
     margin-top: 0;
   }
 
-  .setting-section:last-child .section-title {
-    margin-bottom: 0;
+  /* ── 特效：白天 / 夜晚两组开关 ── */
+  .section-hint {
+    margin: -0.2rem 0 0.6rem;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+
+  .effect-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .row-title {
+    margin: 0 0 0.35rem;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1rem;
+  }
+
+  .switch-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
   }
 
   /* ── 壁纸选项：默认一排两张缩略图；站点壁纸再按明暗互斥显隐 ── */

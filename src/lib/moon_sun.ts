@@ -19,6 +19,8 @@
 export type Scheme = 'light' | 'dark';
 
 export const SCHEME_STORAGE_KEY = 'pavo:scheme';
+/** 明暗切换后广播：背景特效等按明暗启停的模块靠它跟上（首屏由各自初始化时读取） */
+export const SCHEME_CHANGE = 'scheme:change';
 
 /** 揭示的缓动：先快后慢，圆收尾时不会显得在赶 */
 const EASING = 'cubic-bezier(0.4, 0, 0.2, 1)';
@@ -66,6 +68,7 @@ export function paintScheme(scheme: Scheme): void {
   const root = document.documentElement;
   root.style.colorScheme = scheme;
   root.dataset.theme = scheme;
+  window.dispatchEvent(new CustomEvent<{ scheme: Scheme }>(SCHEME_CHANGE, { detail: { scheme } }));
 }
 
 export function saveScheme(scheme: Scheme): void {
