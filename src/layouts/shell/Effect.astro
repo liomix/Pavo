@@ -1,0 +1,23 @@
+---
+/**
+ * 背景特效统一出口：
+ * 所有全屏背景特效只在这里各挂一份，由 BaseLayout 统一渲染。
+ * 需要主动唤起某个特效时，调用对应 effect/lib 的接口（如 summonNaiShi），不直接操作 DOM。
+ *
+ * 层级选择（layer）：
+ *  - 'front'（默认）：页面内容之上、悬浮栏 / 弹窗之下，不拦截任何指针事件，适合想完整展示的演出；
+ *  - 'back'：页面内容之下、壁纸之上，适合不挡阅读的氛围背景。
+ * 用法：在 BaseLayout 里改成 <Effect layer="back" /> 即可全站切换。
+ */
+import NaiShiEffect from '@/components-pro/custom/effect/NaiShiEffect.astro';
+
+type EffectLayer = 'back' | 'front';
+
+interface Props {
+  layer?: EffectLayer;
+}
+
+const { layer = 'front' } = Astro.props;
+---
+
+<NaiShiEffect layer={layer} />

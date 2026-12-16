@@ -1,0 +1,886 @@
+---
+/**
+ * 背景特效「奶使降临」：30 个 24dp 小天使竖直降落迎接，随后大奶使带着光芒自天而降，
+ * 降临定格片刻后整层特效自动退场。
+ *
+ * 设计要点：
+ *  - 页面预先不出现任何中央光斑：大奶使、跟随光轮、光柱都在 being 里等到 2.1s 才整体出现并一起下落；
+ *  - 跟随光效全部是 inline SVG（径向渐变 + 柔边遮罩，不挂滤镜）：
+ *    柔光晕 / 主光刃 / 慢速辉光 / 中心背光 / 落地光环 / 细微星芒，观感更接近“背光 + 体积光”；
+ *  - layer 默认 'front'（页面内容上方、悬浮栏与弹层下方），可切 'back'（壁纸上方、页面底部）；
+ *  - 平时整层 visibility:hidden 且无动画；运行期只跑 CSS transform / opacity，无 rAF；
+ *  - 移动端隐藏部分粒子；尊重 prefers-reduced-motion，只保留柔和大图淡入。
+ */
+import iconArt from './source/naishi-icon.webp';
+import bigArt from './source/naishi-big.webp';
+import soundUrl from './source/naishi-sound.m4a?url';
+
+type EffectLayer = 'back' | 'front';
+interface Props {
+  layer?: EffectLayer;
+}
+const { layer = 'front' } = Astro.props;
+
+const fract = (seed: number) => {
+  const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+  return value - Math.floor(value);
+};
+
+/** 30 个 24dp 小天使（SSR 确定性伪随机，避免水合闪烁） */
+const SMALL_COUNT = 30;
+const smalls = Array.from({ length: SMALL_COUNT }, (_, index) => {
+  const random = (salt: number) => fract(index * 11.3 + salt * 7.7 + 1.7);
+  return {
+    left: +(3 + random(1) * 94).toFixed(2),
+    delay: +(random(2) * 1.55).toFixed(2),
+    duration: +(3.0 + random(3) * 1.2).toFixed(2),
+    alpha: +(0.62 + random(4) * 0.38).toFixed(2),
+  };
+});
+
+/** 14 个金色光点自下而上缓缓升起 */
+const MOTE_COUNT = 14;
+const motes = Array.from({ length: MOTE_COUNT }, (_, index) => {
+  const random = (salt: number) => fract(index * 5.9 + salt * 9.3 + 3.1);
+  return {
+    left: +(4 + random(1) * 92).toFixed(2),
+    delay: +(0.15 + random(2) * 2.1).toFixed(2),
+    duration: +(2.8 + random(3) * 1.4).toFixed(2),
+    size: +(3 + random(4) * 4.5).toFixed(2),
+  };
+});
+
+const VIEW = 800;
+const CENTER = VIEW / 2;
+
+/** 光刃生成器：viewBox 800×800，围绕中心放射 */
+const blade = (angle: number, inner: number, outer: number, halfInner: number, halfOuter: number) => {
+  const point = (radius: number, offset: number) =>
+    `${(CENTER + radius * Math.cos(angle + offset)).toFixed(1)} ${(CENTER + radius * Math.sin(angle + offset)).toFixed(1)}`;
+  return `M${point(inner, -halfInner)} L${point(outer, -halfOuter)} L${point(outer, halfOuter)} L${point(inner, halfInner)} Z`;
+};
+
+/** 主光刃：24 片长短交错、细长收尖；长刃伸出 viewBox 外约 35%，由 overflow:visible 承接 */
+const rays = Array.from({ length: 24 }, (_, index) => {
+  const angle = (index / 24) * Math.PI * 2;
+  const long = index % 2 === 0;
+  return {
+    d: blade(angle, 82, long ? 548 : 408, 0.014, long ? 0.062 : 0.044),
+    opacity: long ? 1 : 0.72,
+  };
+});
+
+/** 慢速辉光：10 片更宽更淡的宽幅光束，反向旋转撑起体积感 */
+const softRays = Array.from({ length: 10 }, (_, index) => {
+  const angle = (index / 10) * Math.PI * 2 + 0.18;
+  return { d: blade(angle, 60, 462, 0.055, 0.2) };
+});
+
+/** 10 颗星芒 + 12 粒光屑：沿光轮外圈闪烁，避免变成规则魔法阵 */
+const STAR_PATH =
+  'M0 -11 C1.4 -3 3 -1.4 11 0 C3 1.4 1.4 3 0 11 C-1.4 3 -3 1.4 -11 0 C-3 -1.4 -1.4 -3 0 -11 Z';
+const stars = Array.from({ length: 10 }, (_, index) => {
+  const random = (salt: number) => fract(index * 8.7 + salt * 5.3 + 2.9);
+  const angle = (index / 10) * Math.PI * 2 + 0.42;
+  const radius = index % 2 === 0 ? 300 : 386;
+  return {
+    x: +(CENTER + radius * Math.cos(angle)).toFixed(1),
+    y: +(CENTER + radius * Math.sin(angle)).toFixed(1),
+    size: +(0.65 + random(1) * 0.8).toFixed(2),
+    delay: +(0.25 + random(2) * 1.25).toFixed(2),
+    duration: +(0.9 + random(3) * 0.9).toFixed(2),
+  };
+});
+
+const dust = Array.from({ length: 12 }, (_, index) => {
+  const random = (salt: number) => fract(index * 6.1 + salt * 4.7 + 5.3);
+  const angle = (index / 12) * Math.PI * 2 + 0.1;
+  const radius = 150 + random(1) * 250;
+  return {
+    x: +(CENTER + radius * Math.cos(angle)).toFixed(1),
+    y: +(CENTER + radius * Math.sin(angle)).toFixed(1),
+    size: +(1.4 + random(2) * 2.2).toFixed(2),
+    delay: +(0.2 + random(3) * 1.5).toFixed(2),
+    duration: +(1.4 + random(4) * 1.4).toFixed(2),
+  };
+});
+---
+
+<div
+  class="nai-shi"
+  data-nai-shi
+  data-layer={layer}
+  data-state="idle"
+  data-sound={soundUrl}
+  data-immersive="hide"
+  aria-hidden="true"
+>
+  <div class="nai-shi-smalls">
+    {
+      smalls.map((particle) => (
+        <span
+          class="nai-shi-small"
+          style={`--x:${particle.left}%;--delay:${particle.delay}s;--fall:${particle.duration}s;--alpha:${particle.alpha}`}
+        >
+          <span class="nai-shi-small-trail" />
+          <img
+            src={iconArt.src}
+            width="24"
+            height="24"
+            alt=""
+            draggable="false"
+            loading="eager"
+            decoding="async"
+            fetchpriority="low"
+          />
+        </span>
+      ))
+    }
+  </div>
+
+  <div class="nai-shi-motes">
+    {
+      motes.map((mote) => (
+        <span
+          class="nai-shi-mote"
+          style={`--x:${mote.left}%;--delay:${mote.delay}s;--rise:${mote.duration}s;--size:${mote.size}px`}
+        />
+      ))
+    }
+  </div>
+
+  <div class="nai-shi-arrival">
+    <div class="nai-shi-being" data-nai-shi-being>
+      <!-- 下落时拖在身后的柔和光柱 -->
+      <div class="nai-shi-trail"></div>
+
+      <!-- 跟随光轮：炽白光晕 / 长光刃 / 宽幅辉光 / 中心背光 / 星芒光屑（全矢量、无滤镜） -->
+      <svg class="nai-shi-halo" viewBox="0 0 800 800" aria-hidden="true">
+        <defs>
+          <radialGradient id="nai-shi-bloom-grad" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.98" />
+            <stop offset="0.14" stop-color="#FFF7DA" stop-opacity="0.86" />
+            <stop offset="0.32" stop-color="#FFE7A8" stop-opacity="0.56" />
+            <stop offset="0.55" stop-color="#FFD07C" stop-opacity="0.26" />
+            <stop offset="0.78" stop-color="#FFBE5C" stop-opacity="0.09" />
+            <stop offset="1" stop-color="#FFBE5C" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="nai-shi-core-grad" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#FFFFFF" stop-opacity="1" />
+            <stop offset="0.22" stop-color="#FFF9E8" stop-opacity="0.85" />
+            <stop offset="0.48" stop-color="#FFE9B4" stop-opacity="0.38" />
+            <stop offset="0.76" stop-color="#FFD584" stop-opacity="0.1" />
+            <stop offset="1" stop-color="#FFD584" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="nai-shi-ray-grad" gradientUnits="userSpaceOnUse" cx="400" cy="400" r="560">
+            <stop offset="0.12" stop-color="#FFFFFF" stop-opacity="0" />
+            <stop offset="0.2" stop-color="#FFFBE8" stop-opacity="0.96" />
+            <stop offset="0.34" stop-color="#FFF3C6" stop-opacity="0.86" />
+            <stop offset="0.52" stop-color="#FFE09A" stop-opacity="0.58" />
+            <stop offset="0.72" stop-color="#FFC96E" stop-opacity="0.28" />
+            <stop offset="0.9" stop-color="#FFB84D" stop-opacity="0.09" />
+            <stop offset="1" stop-color="#FFB84D" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="nai-shi-ray-mask-grad" cx="50%" cy="50%" r="50%">
+            <stop offset="0.08" stop-color="#fff" stop-opacity="0" />
+            <stop offset="0.16" stop-color="#fff" stop-opacity="1" />
+            <stop offset="0.5" stop-color="#fff" stop-opacity="0.95" />
+            <stop offset="0.68" stop-color="#fff" stop-opacity="0.55" />
+            <stop offset="0.78" stop-color="#fff" stop-opacity="0" />
+          </radialGradient>
+          <!-- 遮罩覆盖到 viewBox 之外，长光刃超出 800 的部分也能正常淡出 -->
+          <mask id="nai-shi-ray-mask" maskUnits="userSpaceOnUse" x="-400" y="-400" width="1600" height="1600">
+            <rect x="-400" y="-400" width="1600" height="1600" fill="url(#nai-shi-ray-mask-grad)" />
+          </mask>
+        </defs>
+
+        <circle cx="400" cy="400" r="560" fill="url(#nai-shi-bloom-grad)" />
+
+        <g class="nai-shi-rotor nai-shi-rotor--soft" mask="url(#nai-shi-ray-mask)">
+          {softRays.map((ray) => <path d={ray.d} fill="url(#nai-shi-ray-grad)" fill-opacity="0.46" />)}
+        </g>
+
+        <g class="nai-shi-rotor nai-shi-rotor--main" mask="url(#nai-shi-ray-mask)">
+          {
+            rays.map((ray) => (
+              <path d={ray.d} fill="url(#nai-shi-ray-grad)" fill-opacity={ray.opacity} />
+            ))
+          }
+        </g>
+
+        <!-- 炽白背光：偏上一点，正对大奶使头胸 -->
+        <circle class="nai-shi-core" cx="400" cy="372" r="262" fill="url(#nai-shi-core-grad)" />
+        <circle class="nai-shi-hot" cx="400" cy="360" r="108" fill="#FFFDF4" fill-opacity="0.72" />
+
+        <g class="nai-shi-stars">
+          {
+            stars.map((star) => (
+              <g transform={`translate(${star.x} ${star.y}) scale(${star.size})`}>
+                <path
+                  class="nai-shi-star"
+                  d={STAR_PATH}
+                  fill="#FFFBE9"
+                  style={`--d:${star.delay}s;--t:${star.duration}s`}
+                />
+              </g>
+            ))
+          }
+        </g>
+
+        <g class="nai-shi-dust">
+          {
+            dust.map((mote) => (
+              <circle
+                class="nai-shi-dust-dot"
+                cx={mote.x}
+                cy={mote.y}
+                r={mote.size}
+                fill="#FFF6D8"
+                style={`--d:${mote.delay}s;--t:${mote.duration}s`}
+              />
+            ))
+          }
+        </g>
+      </svg>
+
+      <!-- 落地瞬间向外扩散的柔和光晕 -->
+      <div class="nai-shi-flash"></div>
+
+      <img
+        class="nai-shi-big"
+        src={bigArt.src}
+        width="960"
+        height="960"
+        alt=""
+        draggable="false"
+        loading="eager"
+        decoding="async"
+        fetchpriority="low"
+      />
+    </div>
+  </div>
+</div>
+
+<script>
+  import { NAISHI_SUMMON_EVENT } from './lib/naishi';
+
+  const layer = document.querySelector<HTMLElement>('[data-nai-shi]');
+
+  if (layer) {
+    const soundUrl = layer.dataset.sound ?? '';
+    /** 音频未就绪 / 解码失败时的兜底时长；正常由解码后的真实时长驱动 */
+    const FALLBACK_DURATION = 5.712;
+    /** 与 CSS 的 opacity 过渡等长：淡出完成的那一刻正好是音效最后一个采样 */
+    const LEAVE_FADE_MS = 850;
+
+    let timers: number[] = [];
+    let runId = 0;
+
+    /* ── 音效：Web Audio，和视觉共用一条时间轴 ───────────── */
+    let audioContext: AudioContext | null = null;
+    let audioBuffer: AudioBuffer | null = null;
+    let audioLoading: Promise<void> | null = null;
+    let source: AudioBufferSourceNode | null = null;
+
+    const prepareAudio = () => {
+      if (!soundUrl || audioLoading) return;
+      const Ctor =
+        window.AudioContext ??
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctor) return;
+      try {
+        audioContext = new Ctor();
+      } catch {
+        return;
+      }
+      audioLoading = fetch(soundUrl)
+        .then((response) => {
+          if (!response.ok) throw new Error(`奶使音效加载失败：${response.status}`);
+          return response.arrayBuffer();
+        })
+        .then((data) => audioContext!.decodeAudioData(data))
+        .then((buffer) => {
+          audioBuffer = buffer;
+        })
+        .catch(() => undefined);
+    };
+
+    const stopSound = () => {
+      if (!source) return;
+      source.onended = null;
+      try {
+        source.stop();
+      } catch {
+        /* 已自然播完 */
+      }
+      source.disconnect();
+      source = null;
+    };
+
+    /* 预加载 48KB 的 m4a 并在页面空闲时解码 */
+    prepareAudio();
+
+    const clearTimers = () => {
+      for (const timer of timers) window.clearTimeout(timer);
+      timers = [];
+    };
+
+    const startVisual = (id: number) => {
+      if (id !== runId) return;
+      /* 先退回 idle 再强制回流，重复点击「召唤奶使」时 CSS 动画能从头重播 */
+      layer.removeAttribute('data-leaving');
+      layer.dataset.state = 'idle';
+      void layer.offsetWidth;
+      layer.dataset.state = 'running';
+    };
+
+    const start = () => {
+      clearTimers();
+      stopSound();
+      runId += 1;
+      const id = runId;
+
+      /* 必须在点击手势的同步调用栈里先 unlock AudioContext；
+         如果等异步解码完再 resume，第一次召唤会被自动播放策略拦住 */
+      if (!audioContext) prepareAudio();
+      if (audioContext) void audioContext.resume().catch(() => undefined);
+
+      layer.removeAttribute('data-leaving');
+      layer.dataset.state = 'idle';
+
+      /* 没有音效（解码失败 / 浏览器不支持）时的纯视觉兜底：总时长按固定值收尾 */
+      const startFallback = () => {
+        if (id !== runId) return;
+        startVisual(id);
+        let leaving = false;
+        const finalize = () => {
+          if (id !== runId) return;
+          clearTimers();
+          layer.removeAttribute('data-leaving');
+          layer.dataset.state = 'idle';
+        };
+        const beginLeave = () => {
+          if (id !== runId || leaving) return;
+          leaving = true;
+          layer.dataset.leaving = '';
+          timers.push(window.setTimeout(finalize, LEAVE_FADE_MS));
+        };
+        timers.push(
+          window.setTimeout(beginLeave, Math.max(0, FALLBACK_DURATION * 1000 - LEAVE_FADE_MS)),
+        );
+      };
+
+      /**
+       * 时间轴：
+       *  - 等音效真正就绪、AudioContext 恢复运行后，视觉与音效在**同一帧**一起启动；
+       *  - t=0 小天使开始降落 + 音效响起；
+       *  - t=2.1s 大奶使带着光轮从画外俯冲，t=4.5s 落定；
+       *  - t=D-0.85s 开始淡出，D 取解码后的音效真实时长；
+       *  - 以 BufferSource.onended 作为唯一退场完成信号：音效播完的那一帧才回到 idle，
+       *    绝不在计时器上提前 stop() 音频。
+       */
+      const playWithAudio = () => {
+        if (id !== runId) return;
+        if (!audioContext || !audioBuffer) {
+          startFallback();
+          return;
+        }
+
+        const ctx = audioContext;
+        void ctx
+          .resume()
+          .then(() => {
+            if (id !== runId) return;
+            if (!audioBuffer) {
+              startFallback();
+              return;
+            }
+
+            const duration = audioBuffer.duration;
+            let leaving = false;
+            let leaveStartedAt = 0;
+
+            const finalize = () => {
+              if (id !== runId) return;
+              stopSound();
+              clearTimers();
+              layer.removeAttribute('data-leaving');
+              layer.dataset.state = 'idle';
+            };
+
+            const beginLeave = () => {
+              if (id !== runId || leaving || layer.dataset.state !== 'running') return;
+              leaving = true;
+              leaveStartedAt = performance.now();
+              layer.dataset.leaving = '';
+            };
+
+            const node = ctx.createBufferSource();
+            node.buffer = audioBuffer;
+            node.connect(ctx.destination);
+            node.onended = () => {
+              if (id !== runId) return;
+              if (!leaving) beginLeave();
+              /* 正常情况淡出已走完；若 beginLeave 因节流晚到，补足剩余淡出时间再归位 */
+              const remaining = Math.max(0, LEAVE_FADE_MS - (performance.now() - leaveStartedAt));
+              if (remaining < 20) finalize();
+              else timers.push(window.setTimeout(finalize, remaining));
+            };
+            node.start();
+            source = node;
+            startVisual(id);
+
+            /* 与音效同一时刻起算：淡出正好在音效最后一个采样完成 */
+            const leaveAt = Math.max(0, duration * 1000 - LEAVE_FADE_MS);
+            timers.push(window.setTimeout(beginLeave, leaveAt));
+            /* 兜底：仅用于 onended 丢失的异常场景，刻意晚于音频结束，避免提前掐音 */
+            timers.push(
+              window.setTimeout(() => {
+                if (id !== runId) return;
+                if (!leaving) beginLeave();
+                timers.push(window.setTimeout(finalize, LEAVE_FADE_MS));
+              }, duration * 1000 + 1500),
+            );
+          })
+          .catch(() => {
+            if (id === runId) startFallback();
+          });
+      };
+
+      if (audioContext && audioBuffer) {
+        playWithAudio();
+      } else if (audioLoading) {
+        /* 首次召唤如果刚好还在解码：等它几百毫秒就绪后音画一起开场，不出现“先播画面后响” */
+        void audioLoading.then(() => {
+          if (id !== runId) return;
+          playWithAudio();
+        });
+      } else {
+        startFallback();
+      }
+    };
+
+    window.addEventListener(NAISHI_SUMMON_EVENT, start);
+  }
+</script>
+
+<style>
+  .nai-shi {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    contain: strict;
+    pointer-events: none;
+    visibility: hidden;
+    opacity: 0;
+    --nai-shi-gold: 255 221 148;
+  }
+
+  /* 页面底部：壁纸之上、页面内容之下 */
+  .nai-shi[data-layer='back'] {
+    z-index: -1;
+  }
+
+  /* 默认页面上方：盖过内容与桌宠，但仍在悬浮栏（--z-fixed）和弹层（--z-popover）之下，且不吃指针 */
+  .nai-shi[data-layer='front'] {
+    z-index: var(--z-fixed);
+  }
+
+  .nai-shi[data-state='running'] {
+    visibility: visible;
+    opacity: 1;
+    /* 与脚本 LEAVE_FADE_MS 一致：淡出完成的那一刻音效正好播完 */
+    transition: opacity 0.85s ease;
+  }
+
+  .nai-shi[data-state='running'][data-leaving] {
+    opacity: 0;
+  }
+
+  /* ── 小天使：30 个 24dp 圆形小像，严格竖直降落 ─────────── */
+  .nai-shi-smalls {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .nai-shi-small {
+    position: absolute;
+    top: -64px;
+    left: var(--x);
+    width: 24px;
+    height: 24px;
+    margin-left: -12px;
+    opacity: 0;
+  }
+
+  .nai-shi[data-state='running'] .nai-shi-small {
+    will-change: transform, opacity;
+    /* 真实重力：起步慢、越落越快，而不是匀速直线 */
+    animation: nai-shi-fall var(--fall) cubic-bezier(0.42, 0.04, 0.82, 0.62) var(--delay) both;
+  }
+
+  .nai-shi-small img {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    opacity: var(--alpha);
+    box-shadow:
+      0 0 0 1px rgb(255 251 236 / 0.95),
+      0 0 8px 2px rgb(255 214 128 / 0.82),
+      0 0 20px 6px rgb(255 190 82 / 0.36);
+  }
+
+  /* 小天使自带的柔光晕：让 24dp 图标不再是“贴纸贴上去” */
+  .nai-shi-small::before {
+    content: '';
+    position: absolute;
+    inset: -12px;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      rgb(255 236 178 / 0.55) 0%,
+      rgb(255 214 128 / 0.24) 42%,
+      transparent 72%
+    );
+    pointer-events: none;
+  }
+
+  .nai-shi-small-trail {
+    position: absolute;
+    top: -38px;
+    left: 50%;
+    width: 2px;
+    height: 38px;
+    translate: -50% 0;
+    border-radius: 999px;
+    background: linear-gradient(to bottom, transparent, rgb(255 240 196 / 0.85) 65%, rgb(255 226 150 / 0.6));
+    box-shadow: 0 0 6px 2px rgb(255 208 122 / 0.42);
+    opacity: 0.9;
+  }
+
+  /* ── 光尘：细小金色光点自下而上，增加“天降”氛围 ───────── */
+  .nai-shi-motes {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+  }
+
+  .nai-shi-mote {
+    position: absolute;
+    top: 100%;
+    left: var(--x);
+    width: var(--size);
+    height: var(--size);
+    margin-left: calc(var(--size) / -2);
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      #ffffff 0 22%,
+      rgb(255 243 204 / 0.95) 40%,
+      rgb(var(--nai-shi-gold) / 0.72) 56%,
+      transparent 76%
+    );
+    box-shadow: 0 0 8px 2px rgb(255 220 140 / 0.55);
+    opacity: 0;
+  }
+
+  .nai-shi[data-state='running'] .nai-shi-mote {
+    will-change: transform, opacity;
+    animation: nai-shi-rise var(--rise) ease-out var(--delay) both;
+  }
+
+  /* ── 大奶使 + 跟随光效：同一个 being 容器，2.1s 才整体出现并一起下落 ── */
+  .nai-shi-arrival {
+    position: absolute;
+    top: 46%;
+    left: 50%;
+    z-index: 3;
+    width: clamp(250px, 48vmin, 500px);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+  }
+
+  .nai-shi-being {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: translate3d(0, -118vh, 0) scale(0.72);
+    transform-origin: 50% 55%;
+  }
+
+  .nai-shi[data-state='running'] .nai-shi-being {
+    will-change: transform, opacity;
+    animation: nai-shi-descend 2.4s cubic-bezier(0.16, 0.84, 0.28, 1) 2.1s both;
+  }
+
+  /* 下落拖尾光柱：只在俯冲时明显，落地后消散；中心亮、两侧融进背景 */
+  .nai-shi-trail {
+    position: absolute;
+    bottom: 46%;
+    left: 50%;
+    z-index: 0;
+    width: 86%;
+    height: 210%;
+    translate: -50% 0;
+    transform-origin: 50% 100%;
+    background: linear-gradient(
+      to top,
+      rgb(255 248 222 / 0.82),
+      rgb(255 236 178 / 0.5) 24%,
+      rgb(255 224 148 / 0.2) 58%,
+      transparent 92%
+    );
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 26%, #000 74%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 26%, #000 74%, transparent);
+    opacity: 0;
+  }
+
+  .nai-shi[data-state='running'] .nai-shi-trail {
+    animation: nai-shi-trail 2.7s ease-out 2.1s both;
+  }
+
+  .nai-shi-halo {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 1;
+    width: 180%;
+    height: 180%;
+    translate: -50% -50%;
+    overflow: visible;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* 光效强度随俯冲渐亮、落地瞬间爆发到峰值再略微回落，跟本体同帧起步 */
+  .nai-shi[data-state='running'] .nai-shi-halo {
+    animation: nai-shi-halo-glow 3.4s ease-out 2.1s both;
+  }
+
+  .nai-shi-rotor,
+  .nai-shi-core,
+  .nai-shi-hot {
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+  }
+
+  .nai-shi[data-state='running'] .nai-shi-rotor--main {
+    animation: nai-shi-spin 30s linear 2.1s infinite;
+  }
+
+  .nai-shi[data-state='running'] .nai-shi-rotor--soft {
+    animation: nai-shi-spin 42s linear 2.1s infinite reverse;
+  }
+
+  .nai-shi[data-state='running'] .nai-shi-core {
+    animation: nai-shi-core-pulse 2.2s ease-in-out 2.1s infinite alternate;
+  }
+
+  .nai-shi[data-state='running'] .nai-shi-hot {
+    animation: nai-shi-hot-pulse 1.5s ease-in-out 2.1s infinite alternate;
+  }
+
+  .nai-shi-star {
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0.2;
+  }
+
+  .nai-shi[data-state='running'] .nai-shi-star {
+    animation: nai-shi-twinkle var(--t) ease-in-out calc(2.1s + var(--d)) infinite alternate;
+  }
+
+  .nai-shi-dust-dot {
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0.15;
+  }
+
+  .nai-shi[data-state='running'] .nai-shi-dust-dot {
+    animation: nai-shi-dust var(--t) ease-in-out calc(2.1s + var(--d)) infinite alternate;
+  }
+
+  /* 落地瞬间的两圈扩散柔光：一前一后，只出现一次 */
+  .nai-shi-flash {
+    position: absolute;
+    inset: -2%;
+    z-index: 2;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      transparent 38%,
+      rgb(255 250 232 / 0.85) 48%,
+      rgb(255 226 154 / 0.42) 56%,
+      transparent 68%
+    );
+    opacity: 0;
+  }
+
+  .nai-shi-flash::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      transparent 50%,
+      rgb(255 236 186 / 0.45) 58%,
+      transparent 66%
+    );
+  }
+
+  .nai-shi[data-state='running'] .nai-shi-flash {
+    animation: nai-shi-flash 1.15s ease-out 4.42s both;
+  }
+
+  .nai-shi[data-state='running'] .nai-shi-flash::after {
+    animation: nai-shi-flash-late 1.35s ease-out 4.56s both;
+  }
+
+  .nai-shi-big {
+    position: relative;
+    z-index: 3;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 0;
+  }
+
+  .nai-shi[data-state='running'] .nai-shi-big {
+    animation: nai-shi-fade-in 0.45s ease 2.1s both;
+  }
+
+  /* ── 关键帧：只动 transform / opacity ─────────────────── */
+  @keyframes nai-shi-fall {
+    0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.72); }
+    9% { opacity: 1; }
+    86% { opacity: 1; }
+    100% { opacity: 0; transform: translate3d(0, calc(100dvh + 128px), 0) scale(1.03); }
+  }
+
+  @keyframes nai-shi-rise {
+    0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.35); }
+    16% { opacity: 0.9; }
+    72% { opacity: 0.6; }
+    100% { opacity: 0; transform: translate3d(0, calc(-104dvh - 24px), 0) scale(1.2); }
+  }
+
+  @keyframes nai-shi-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes nai-shi-descend {
+    0% { opacity: 0; transform: translate3d(0, -118vh, 0) scale(0.72); }
+    14% { opacity: 1; }
+    72% { transform: translate3d(0, 2.8%, 0) scale(1.022); }
+    86% { transform: translate3d(0, -1.1%, 0) scale(0.996); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  }
+
+  @keyframes nai-shi-halo-glow {
+    0% { opacity: 0; }
+    14% { opacity: 0.62; }
+    54% { opacity: 0.92; }
+    74% { opacity: 1; }
+    100% { opacity: 0.94; }
+  }
+
+  @keyframes nai-shi-trail {
+    0% { opacity: 0; transform: scaleY(0.3); }
+    16% { opacity: 0.95; }
+    62% { opacity: 0.72; }
+    100% { opacity: 0; transform: scaleY(1); }
+  }
+
+  @keyframes nai-shi-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes nai-shi-core-pulse {
+    from { transform: scale(0.92); opacity: 0.82; }
+    to { transform: scale(1.07); opacity: 1; }
+  }
+
+  @keyframes nai-shi-hot-pulse {
+    from { transform: scale(0.86); opacity: 0.45; }
+    to { transform: scale(1.12); opacity: 0.8; }
+  }
+
+  @keyframes nai-shi-twinkle {
+    from { opacity: 0.25; transform: scale(0.55) rotate(0deg); }
+    to { opacity: 1; transform: scale(1.18) rotate(26deg); }
+  }
+
+  @keyframes nai-shi-dust {
+    from { opacity: 0.1; transform: scale(0.5); }
+    to { opacity: 0.85; transform: scale(1.2); }
+  }
+
+  @keyframes nai-shi-flash {
+    0% { opacity: 0; transform: scale(0.5); }
+    22% { opacity: 1; }
+    100% { opacity: 0; transform: scale(1.65); }
+  }
+
+  @keyframes nai-shi-flash-late {
+    0% { opacity: 0; transform: scale(0.72); }
+    24% { opacity: 0.7; }
+    100% { opacity: 0; transform: scale(1.95); }
+  }
+
+  @keyframes nai-shi-soft-in {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  /* 小屏藏掉一部分粒子和光点，减少合成层数量 */
+  @media (max-width: 640px) {
+    .nai-shi-small:nth-child(n + 21),
+    .nai-shi-mote:nth-child(n + 9) {
+      display: none;
+    }
+  }
+
+  /* 减少动态偏好：不降小天使、不放光尘、不转光轮，只柔和大图+静止光晕淡入 */
+  @media (prefers-reduced-motion: reduce) {
+    .nai-shi-small,
+    .nai-shi-motes,
+    .nai-shi-trail {
+      display: none;
+    }
+
+    .nai-shi[data-state='running'] .nai-shi-being {
+      animation: nai-shi-soft-in 0.9s ease 0.1s both;
+    }
+
+    .nai-shi[data-state='running'] .nai-shi-halo,
+    .nai-shi[data-state='running'] .nai-shi-big {
+      animation: nai-shi-fade-in 0.8s ease 0.1s both;
+    }
+
+    .nai-shi[data-state='running'] .nai-shi-rotor--main,
+    .nai-shi[data-state='running'] .nai-shi-rotor--soft,
+    .nai-shi[data-state='running'] .nai-shi-core,
+    .nai-shi[data-state='running'] .nai-shi-hot,
+    .nai-shi[data-state='running'] .nai-shi-star,
+    .nai-shi[data-state='running'] .nai-shi-dust-dot,
+    .nai-shi[data-state='running'] .nai-shi-flash,
+    .nai-shi[data-state='running'] .nai-shi-flash::after {
+      animation: none;
+    }
+
+    .nai-shi-star {
+      opacity: 0.75;
+    }
+
+    .nai-shi-hot {
+      opacity: 0.5;
+    }
+  }
+</style>

@@ -9,6 +9,7 @@ import type { PetAssets } from './assets';
 import { PET_META, PET_URLS, loadCoreAssets, preloadLaughFrames } from './assets';
 import { NaiwaMotion, WAKE_DURATION } from './motion';
 import { LaughSound } from './sound';
+import { summonNaiShi } from '@/components-pro/custom/effect/lib/naishi';
 import { warpBelly } from './warp';
 
 const { width: W, height: H, fps: FPS } = PET_META;
@@ -451,10 +452,9 @@ export function initNaiwaPet(): void {
         hideMenu();
         setScale(scale);
       }
-    } else if (action === 'home') {
+    } else if (action === 'summon') {
       hideMenu();
-      resetHome();
-      writeSettings(settings);
+      summonNaiShi();
     }
   });
 

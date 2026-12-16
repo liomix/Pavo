@@ -5,6 +5,7 @@ import CommentExhaledButton from '@/components-pro/floating-bar/CommentExhaledBu
 import Tooltip from '@/components/Tooltip.astro';
 import NaiwaCursor from '@/components-pro/custom/cursor/NaiwaCursor.astro';
 import NaiwaPet from '@/components-pro/custom/pet/NaiwaPet.astro';
+import Effect from '@/layouts/shell/Effect.astro';
 import BackToTopButton from '@/components-pro/floating-bar/BackToTopButton.astro';
 import FloatingButtonBar from '@/components-pro/floating-bar/FloatingButtonBar.astro';
 import ImmersiveButton from '@/components-pro/floating-bar/ImmersiveButton.astro';
@@ -108,6 +109,9 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
   </head>
   <body class="flex min-h-screen flex-col bg-background text-foreground">
     <slot />
+
+    {/* 背景特效统一出口：默认在页面内容上方（悬浮栏与弹层下方），可传 layer="back" 放回页面底部 */}
+    <Effect />
 
     {/* 远程封面：SSR 先铺默认封面，页面跑起来后再按关键词搜索外链图并替换 */}
     <RemoteCoverRuntime />
