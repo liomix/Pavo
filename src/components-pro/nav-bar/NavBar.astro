@@ -331,6 +331,24 @@ const { siteName, links, overlay = false, hideOnScroll = true, overlayHold = fal
 
   /** 滚动状态机：玻璃化（>50）与下滑收起（>150 且上滑才复原） */
   function initNav(root: HTMLElement): void {
+    /* 已经在首页时点站名不要整页刷新：直接回到顶部（带 hash 就清掉 hash），
+       刷新会重建整页，奶娃光标也跟着重挂，看起来像突然换回默认光标 */
+    const brand = root.querySelector<HTMLAnchorElement>('.nav-brand');
+    brand?.addEventListener('click', (event) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+      const url = new URL(brand.href, location.href);
+      if (url.pathname !== location.pathname || url.search !== location.search) return;
+
+      event.preventDefault();
+      history.replaceState(null, '', `${location.pathname}${location.search}`);
+      window.scrollTo({
+        top: 0,
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      });
+    });
+
     /* 内容页不收起：属性从头到尾不挂，锚点也就一直按「导航还在」算偏移 */
     const canHide = root.dataset.hideOnScroll !== 'false';
     const overlayBoundary = root.hasAttribute('data-overlay-hold')

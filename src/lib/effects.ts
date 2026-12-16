@@ -1,4 +1,10 @@
-import { effectDefinitions, type EffectDefinition, type EffectId, type EffectTheme } from '@/config/effects';
+import {
+  effectDefinitions,
+  type EffectDefinition,
+  type EffectId,
+  type EffectLayer,
+  type EffectTheme,
+} from '@/config/effects';
 import { SCHEME_CHANGE } from '@/lib/moon_sun';
 
 /**
@@ -17,6 +23,10 @@ export type EffectState = Record<EffectId, boolean>;
 
 export const EFFECTS_STORAGE_KEY = 'pavo:effects';
 export const EFFECTS_CHANGE = 'effects:change';
+export const EFFECT_LAYERS_STORAGE_KEY = 'pavo:effect-layers';
+export const EFFECT_LAYERS_CHANGE = 'effects:layers-change';
+
+export type EffectLayerState = Partial<Record<EffectId, EffectLayer>>;
 
 export const defaultEffectState: EffectState = Object.fromEntries(
   effectDefinitions.map(({ id, defaultEnabled }) => [id, defaultEnabled]),
@@ -63,8 +73,7 @@ export function readEffectState(): EffectState {
 }
 
 /** 当前生效的明暗：根属性优先，没有就看系统（首帧内联脚本已写好 data-theme） */
-export function currentEffectTheme(): EffectTheme {
-  const theme = document.documentElement.dataset.theme;
+export function currentEffectTheme(): EffectTheme {  const theme = document.documentElement.dataset.theme;
   if (theme === 'light' || theme === 'dark') return theme;
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
@@ -94,6 +103,63 @@ export function setEffectEnabled(id: EffectId, enabled: boolean): void {
     /* 存不下只影响下次访问，当前这次照样生效 */
   }
   window.dispatchEvent(new CustomEvent<EffectState>(EFFECTS_CHANGE, { detail: { ...state } }));
+}
+
+/** 特效图层：只针对配置里声明了 layer 的氛围特效，数据读的是用户偏好与默认值的合并 */
+export function readEffectLayers(): EffectLayerState {
+  const state: EffectLayerState = {};
+  for (const { id, layer } of effectDefinitions) {
+    if (layer) state[id] = layer;
+  }
+  try {
+    const raw = localStorage.getItem(EFFECT_LAYERS_STORAGE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<Record<EffectId, unknown>>;
+      for (const { id, layer } of effectDefinitions) {
+        if (!layer || !saved || typeof saved !== 'object') continue;
+        if (saved[id] === 'front' || saved[id] === 'back') state[id] = saved[id];
+      }
+    }
+  } catch {
+    /* 存储损坏就按默认层级走 */
+  }
+  return state;
+}
+
+/** 把层级写到根属性（data-effect-layer-<id>），特效 CSS 只认根属性，不关心自己怎么被切的 */
+export function paintEffectLayers(state: EffectLayerState = readEffectLayers()): void {
+  const root = document.documentElement;
+  for (const { id, layer } of effectDefinitions) {
+    if (!layer) continue;
+    root.setAttribute(`data-effect-layer-${id}`, state[id] ?? layer);
+  }
+}
+
+export function setEffectLayer(id: EffectId, layer: EffectLayer): void {
+  const definition = effectDefinitions.find((item) => item.id === id);
+  if (!definition?.layer) return;
+  const state = readEffectLayers();
+  if (state[id] === layer) return;
+  state[id] = layer;
+  try {
+    localStorage.setItem(EFFECT_LAYERS_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    /* 存不下只影响下次访问，当前这次照样生效 */
+  }
+  paintEffectLayers(state);
+  window.dispatchEvent(
+    new CustomEvent<EffectLayerState>(EFFECT_LAYERS_CHANGE, { detail: { ...state } }),
+  );
+}
+
+/** 在统一出口挂一次：首屏先同步根属性，之后监听本页切换与跨标签页改存储 */
+export function initEffectLayers(): void {
+  const paint = () => paintEffectLayers();
+  paint();
+  window.addEventListener(EFFECT_LAYERS_CHANGE, paint);
+  window.addEventListener('storage', (event) => {
+    if (event.key === null || event.key === EFFECT_LAYERS_STORAGE_KEY) paint();
+  });
 }
 
 /** 订阅所有会让「该不该跑」变化的信号：开关、明暗切换、其它标签页改存储 */

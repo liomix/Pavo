@@ -4,24 +4,15 @@
  * 出界或淡尽后重新入场，无限循环（数量 / 尺寸 / 速度与参考站同一套数值）。
  *
  * 只在一张 <canvas> 上画（无 DOM 粒子），按视口尺寸与 DPR 建画布；
- * 开关与明暗归属统一走 lib/effects（pavo:effects / effects:change / scheme:change），
+ * 开关、明暗归属与显示层级统一走 lib/effects（pavo:effects / effects:layers-change 等），
  * 系统「减少动态效果」开启时整层不启动；由 layouts/shell/Effect.astro 挂载。
  */
 import sakuraArt from './source/sakura.png';
-
-type EffectLayer = 'back' | 'front';
-
-interface Props {
-  layer?: EffectLayer;
-}
-
-const { layer = 'front' } = Astro.props;
 ---
 
 <canvas
   class="sakura"
   data-sakura
-  data-layer={layer}
   data-art={sakuraArt.src}
   data-immersive="hide"
   aria-hidden="true"></canvas>
@@ -188,9 +179,11 @@ const { layer = 'front' } = Astro.props;
 </script>
 
 <style>
+  /* 页面下（默认）：壁纸之上、页面内容之下 */
   .sakura {
     position: fixed;
     inset: 0;
+    z-index: -1;
     display: none;
     width: 100%;
     height: 100%;
@@ -201,13 +194,8 @@ const { layer = 'front' } = Astro.props;
     display: block;
   }
 
-  /* 页面底部：壁纸之上、页面内容之下 */
-  .sakura[data-layer='back'] {
-    z-index: -1;
-  }
-
-  /* 默认页面上方：盖过内容，但在悬浮栏与弹层之下，且不吃指针 */
-  .sakura[data-layer='front'] {
+  /* 页面上的那档：盖过内容，但在悬浮栏与弹层之下，且不吃指针 */
+  :global(html[data-effect-layer-sakura='front']) .sakura {
     z-index: var(--z-fixed);
   }
 

@@ -1,0 +1,105 @@
+---
+/**
+ * 霓虹彩灯（夜晚专属 · 其他特效）：让站点标题循环彩虹霓虹发光，无 DOM 粒子 / 无 rAF 循环。
+ *
+ * 复刻参考站 light_15px / light_10px / light_5px 的 10s 线性循环色相（紫 → 绿 → 红 →
+ * 橙 → 黄 → 紫 → 蓝 → 粉 → 青 → 回紫），按 Pavo 的标题字号折算光晕半径：
+ * 导航站名 10px · 首页主标题 15px · 首页副标题 10px · 文章标题 10px。
+ *
+ * 开关与明暗归属由 lib/effects 统一判定，这里只把结果写到根属性 data-neon-effect，
+ * 样式全部挂在 html[data-theme='dark'][data-neon-effect='true'] 下；
+ * 仅 CSS animation，无脚本循环，减少动态效果时停用。
+ */
+---
+
+<script>
+  import { isEffectActive, watchEffectActivation } from '@/lib/effects';
+
+  const root = document.documentElement;
+  let queued = false;
+
+  function paint(): void {
+    queued = false;
+    root.dataset.neonEffect = isEffectActive('neon') ? 'true' : 'false';
+  }
+
+  /* 合并到下一帧：明暗切换的 View Transition 回调里不写属性、不触发布局 */
+  function schedulePaint(): void {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(paint);
+  }
+
+  watchEffectActivation(schedulePaint);
+  schedulePaint();
+</script>
+
+<style is:global>
+  html[data-theme='dark'][data-neon-effect='true'] .nav-brand-text,
+  html[data-theme='dark'][data-neon-effect='true'] .hero-title,
+  html[data-theme='dark'][data-neon-effect='true'] .hero-subtitle,
+  html[data-theme='dark'][data-neon-effect='true'] .post-title span {
+    animation: neon-glow 10s linear infinite;
+  }
+
+  html[data-theme='dark'][data-neon-effect='true'] .nav-brand-text {
+    --neon-blur: 10px;
+  }
+
+  html[data-theme='dark'][data-neon-effect='true'] .hero-title {
+    --neon-blur: 15px;
+  }
+
+  html[data-theme='dark'][data-neon-effect='true'] .hero-subtitle,
+  html[data-theme='dark'][data-neon-effect='true'] .post-title span {
+    --neon-blur: 10px;
+  }
+
+  @keyframes neon-glow {
+    0%,
+    100% {
+      text-shadow: #5636ed 0 0 var(--neon-blur, 10px);
+    }
+
+    11.11% {
+      text-shadow: #11ee5e 0 0 var(--neon-blur, 10px);
+    }
+
+    22.22% {
+      text-shadow: #f14747 0 0 var(--neon-blur, 10px);
+    }
+
+    33.33% {
+      text-shadow: #f1a247 0 0 var(--neon-blur, 10px);
+    }
+
+    44.44% {
+      text-shadow: #f1ee47 0 0 var(--neon-blur, 10px);
+    }
+
+    55.56% {
+      text-shadow: #b347f1 0 0 var(--neon-blur, 10px);
+    }
+
+    66.67% {
+      text-shadow: #002afa 0 0 var(--neon-blur, 10px);
+    }
+
+    77.78% {
+      text-shadow: #ed709b 0 0 var(--neon-blur, 10px);
+    }
+
+    88.89% {
+      text-shadow: #39c5bb 0 0 var(--neon-blur, 10px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html[data-theme='dark'][data-neon-effect='true'] .nav-brand-text,
+    html[data-theme='dark'][data-neon-effect='true'] .hero-title,
+    html[data-theme='dark'][data-neon-effect='true'] .hero-subtitle,
+    html[data-theme='dark'][data-neon-effect='true'] .post-title span {
+      animation: none !important;
+    }
+  }
+</style>

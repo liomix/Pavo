@@ -108,6 +108,26 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
       }
     </script>
 
+    {/* 光标：默认奶娃模式首帧就把原生光标藏掉，刷新 / 点站名换页不闪默认箭头。
+        语义与 lib/cursor 一致：pavo:cursor 缺省 naiwa，system（或对象里 mode=system）才交还系统。 */}
+    <script is:inline>
+      try {
+        const raw = localStorage.getItem('pavo:cursor');
+        let system = raw === 'system';
+        if (raw && raw.startsWith('{')) {
+          try {
+            system = JSON.parse(raw)?.mode === 'system';
+          } catch {
+            system = false;
+          }
+        }
+        if (!system) document.documentElement.dataset.cursor = 'custom';
+      } catch {
+        /* 存储不可用按默认奶娃模式处理 */
+        document.documentElement.dataset.cursor = 'custom';
+      }
+    </script>
+
     {/* 沉浸态也要在首帧之前套上（和主题同一个理由）：否则文章会先正常铺一遍再塌成单栏。
         目录随沉浸态一起展开（类 PDF），不然首帧会先闪一个没有抽屉的版。
         属性与存储键和 lib/immersive 一一对应。 */}

@@ -28,6 +28,10 @@
     display: block;
   }
 
+  :global(html[data-effect-layer-star='front']) .star-effect {
+    z-index: var(--z-fixed);
+  }
+
   :global(html[data-theme='light']) .star-effect {
     display: none !important;
   }

@@ -87,6 +87,50 @@ const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
   })}
 </div>
 
+<!-- 首屏内联手动画：新页面一解析到光标节点就把上次的位置与形态摆出来，
+     不等模块脚本加载完，避免点击站名 / 站内跳转时先闪一下默认箭头或空一拍 -->
+<script is:inline>
+  (() => {
+    try {
+      const root = document.documentElement;
+      if (root.dataset.cursor !== 'custom') return;
+      const cursor = document.querySelector('[data-site-cursor]');
+      if (!cursor) return;
+
+      const saved = sessionStorage.getItem('pavo:cursor-pointer');
+      if (saved) {
+        const [x, y] = saved.split(',').map(Number);
+        if (
+          Number.isFinite(x) &&
+          Number.isFinite(y) &&
+          x >= 0 &&
+          y >= 0 &&
+          x <= window.innerWidth &&
+          y <= window.innerHeight
+        ) {
+          cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+          cursor.dataset.visible = '';
+        }
+      }
+
+      const face = sessionStorage.getItem('pavo:cursor-face');
+      if (face) {
+        let matched = false;
+        for (const node of cursor.querySelectorAll('.cursor-face')) {
+          const on = node.dataset.face === face;
+          node.toggleAttribute('hidden', !on);
+          if (on) matched = true;
+        }
+        if (matched) cursor.dataset.face = face;
+      }
+
+      if (typeof cursor.showPopover === 'function') cursor.showPopover();
+    } catch {
+      /* 存储不可用就交给下面的模块脚本按旧方式初始化 */
+    }
+  })();
+</script>
+
 <script>
   import { applyCursorSettings, readCursorSettings, type CursorSettings } from '@/lib/cursor';
 
@@ -106,6 +150,8 @@ const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
 
   function initCursor(cursor: HTMLElement): void {
     const root = document.documentElement;
+    /** 同标签页内跨页保存指针位置：点站名 / 站内跳转后能把奶娃直接接回原处 */
+    const POINTER_KEY = 'pavo:cursor-pointer';
     let enabled = false;
 
     /* 顶层按「谁后展示谁在上面」排序：弹窗一开，就把光标重新顶上去 */
@@ -143,6 +189,18 @@ const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
     /** 记下来过没：切回奶娃指针时好判断要不要立刻摆一次 */
     let seen = false;
     let hovering: Face = 'default';
+    let savedAt = 0;
+
+    const savePointer = (force = false): void => {
+      const now = performance.now();
+      if (!force && now - savedAt < 120) return;
+      savedAt = now;
+      try {
+        sessionStorage.setItem(POINTER_KEY, `${Math.round(x)},${Math.round(y)}`);
+      } catch {
+        /* 存不下只影响换页后的接续，不影响本页 */
+      }
+    };
 
     /**
      * 谁是这一态：
@@ -162,6 +220,31 @@ const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
       if (target?.closest(SELECTABLE)) return 'text';
       return 'default';
     };
+
+    /**
+     * 新页面先接回上次指针位置：否则点站名刷新后要等下一次移动，
+     * 且奶娃会先摆着一张「默认」脸；同时用 elementFromPoint 把悬停形态也算对
+     * （指针还停在链接上，接回来就是指人的手，而不是默认箭头）。
+     */
+    const restorePointer = (): void => {
+      try {
+        const raw = sessionStorage.getItem(POINTER_KEY);
+        if (!raw) return;
+        const [savedX, savedY] = raw.split(',').map(Number);
+        if (!Number.isFinite(savedX) || !Number.isFinite(savedY)) return;
+        if (savedX < 0 || savedY < 0 || savedX > window.innerWidth || savedY > window.innerHeight) {
+          return;
+        }
+        x = savedX;
+        y = savedY;
+        seen = true;
+        hovering = faceOf(document.elementFromPoint(savedX, savedY));
+      } catch {
+        /* 读不到就等第一次移动，和以前一样 */
+      }
+    };
+
+    restorePointer();
 
     /**
      * 「等」那只环原本是渲图里的蓝 —— 这里把它染成主题色。
@@ -243,6 +326,12 @@ const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
     const showFace = (face: Face) => {
       cursor.dataset.face = face;
       for (const node of faces) node.toggleAttribute('hidden', node.dataset.face !== face);
+      /* 记住当前形态：跨页时内联脚本先摆回同一张脸，不必先闪默认箭头 */
+      try {
+        sessionStorage.setItem('pavo:cursor-face', face);
+      } catch {
+        /* 存不下只影响换页后的首帧形态 */
+      }
       /* 只在真的要显示「等」时才染色：平时一个字节都不算 */
       if (face === 'wait') void retint();
     };
@@ -300,12 +389,16 @@ const toPercent = (value: number) => ((value / 1024) * 100).toFixed(3);
         y = event.clientY;
         seen = true;
         schedule();
+        savePointer();
       },
       { passive: true },
     );
 
     document.addEventListener('pointerdown', (event) => {
-      if (event.pointerType === 'mouse') cursor.dataset.state = 'press';
+      if (event.pointerType === 'mouse') {
+        cursor.dataset.state = 'press';
+        savePointer(true);
+      }
     });
 
     document.addEventListener('pointerup', (event) => {

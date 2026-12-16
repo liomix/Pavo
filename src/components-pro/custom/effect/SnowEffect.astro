@@ -28,6 +28,10 @@
     display: block;
   }
 
+  :global(html[data-effect-layer-snow='front']) .snow-effect {
+    z-index: var(--z-fixed);
+  }
+
   :global(html[data-theme='dark']) .snow-effect {
     display: none !important;
   }

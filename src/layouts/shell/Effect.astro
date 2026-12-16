@@ -6,6 +6,8 @@
  *   白天专属：樱花 SakuraEffect · 雪花 SnowEffect
  *   夜晚专属：星空 StarEffect · 萤火虫 FireflyEffect
  *   互斥关系在 config/effects 声明：雪花与樱花、萤火虫互斥；星空可与其余叠加。
+ * 其他特效（同样由 lib/effects 管开关与明暗归属，不改背景层）：
+ *   夜晚专属：霓虹彩灯 NeonEffect（只让标题循环霓虹发光，纯 CSS 动画）。
  * 演出类：奶使降临 NaiShiEffect，由主动入口唤起，layer 决定在内容前还是后。
  *
  * 需要主动唤起某个特效时，调用对应 effect/lib 的接口（如 summonNaiShi），不直接操作 DOM。
@@ -16,6 +18,7 @@
  */
 import FireflyEffect from '@/components-pro/custom/effect/FireflyEffect.astro';
 import NaiShiEffect from '@/components-pro/custom/effect/NaiShiEffect.astro';
+import NeonEffect from '@/components-pro/custom/effect/NeonEffect.astro';
 import SakuraEffect from '@/components-pro/custom/effect/SakuraEffect.astro';
 import SnowEffect from '@/components-pro/custom/effect/SnowEffect.astro';
 import StarEffect from '@/components-pro/custom/effect/StarEffect.astro';
@@ -32,5 +35,12 @@ const { layer = 'front' } = Astro.props;
 <StarEffect />
 <FireflyEffect />
 <SnowEffect />
-<SakuraEffect layer="back" />
+<SakuraEffect />
+<NeonEffect />
 <NaiShiEffect layer={layer} />
+
+<script>
+  import { initEffectLayers } from '@/lib/effects';
+
+  initEffectLayers();
+</script>
