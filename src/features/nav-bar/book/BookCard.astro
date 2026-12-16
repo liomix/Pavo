@@ -1,0 +1,148 @@
+---
+import Container from '@/components/Container.astro';
+import NumberAnimated from '@/components/NumberAnimated.astro';
+import type { ReadingStats } from './lib/types';
+
+/**
+ * 阅读统计卡：一张卡片里的六块小砖 —— 时长（日均 / 本月 / 累计）+ 积累（阅读天数 / 读完 / 笔记）。
+ *
+ * 秒 → 展示值的换算在这里定死：分钟取整；小时保留一位小数，满 100 小时取整。
+ * 数字走 NumberAnimated（进视口从 0 滚到目标值），单位留在外面保持小字弱化。
+ * 没有统计数据时整块不渲染。
+ */
+interface Props {
+  stats: ReadingStats | null;
+}
+const { stats } = Astro.props;
+
+const toMinutes = (seconds: number) =>
+  Math.round(Number.isFinite(seconds) ? Math.max(0, seconds) / 60 : 0);
+
+const toCount = (value: number) =>
+  Math.round(Number.isFinite(value) ? Math.max(0, value) : 0);
+
+const toHours = (seconds: number) => {
+  const hours = Number.isFinite(seconds) ? Math.max(0, seconds) / 3600 : 0;
+  return hours >= 100
+    ? { value: Math.round(hours), decimals: 0 }
+    : { value: Number(hours.toFixed(1)), decimals: 1 };
+};
+
+const items = stats
+  ? [
+      {
+        label: '日均阅读',
+        value: toMinutes(stats.monthDailyAverage),
+        decimals: 0,
+        unit: 'min',
+      },
+      { label: '本月阅读', ...toHours(stats.monthReadTime), unit: 'h' },
+      { label: '累计阅读', ...toHours(stats.totalReadTime), unit: 'h' },
+      { label: '阅读天数', value: toCount(stats.totalReadDays), decimals: 0, unit: '天' },
+      { label: '读完', value: toCount(stats.totalFinished), decimals: 0, unit: '本' },
+      { label: '笔记', value: toCount(stats.totalNotes), decimals: 0, unit: '条' },
+    ]
+  : [];
+---
+
+{
+  stats && (
+    <Container as="section" class="book-card">
+      <div class="book-card-stats">
+        {items.map((item) => (
+          <div class="book-card-tile">
+            <span class="book-card-label">{item.label}</span>
+            <span class="book-card-value">
+              <NumberAnimated value={item.value} decimals={item.decimals} />
+              <small>{item.unit}</small>
+            </span>
+          </div>
+        ))}
+      </div>
+    </Container>
+  )
+}
+
+<style>
+  .book-card {
+    padding: 0.95rem 1rem 1rem;
+  }
+
+  .book-card-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  /* 每一项是一块浅主色渐变小砖：标签在上，数字在下 */
+  .book-card-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.18rem;
+    padding: 0.5rem 0.65rem 0.55rem;
+    border-radius: 0.75rem;
+    background: linear-gradient(
+      158deg,
+      light-dark(
+        color-mix(in srgb, var(--primary) 11%, transparent),
+        color-mix(in srgb, var(--primary) 20%, transparent)
+      ),
+      light-dark(
+        color-mix(in srgb, var(--primary) 4%, transparent),
+        color-mix(in srgb, var(--primary) 7%, transparent)
+      )
+    );
+  }
+
+  .book-card-label {
+    color: var(--content-meta);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+  }
+
+  .book-card-value {
+    display: flex;
+    align-items: baseline;
+    gap: 0.18rem;
+    color: var(--primary);
+    font-size: 1.3rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  /* 单位（min / h）跟着数字走，但不上主题色：只有数字本身是主角 */
+  .book-card-value small {
+    color: var(--content-meta);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  @media (max-width: 720px) {
+    .book-card {
+      padding: 0.75rem 0.85rem 0.9rem;
+    }
+
+    .book-card-stats {
+      gap: 0.35rem;
+    }
+
+    .book-card-tile {
+      gap: 0.1rem;
+      padding: 0.45rem 0.65rem 0.5rem;
+      border-radius: 0.65rem;
+    }
+
+    .book-card-value {
+      font-size: 1.24rem;
+    }
+
+    .book-card-value small {
+      font-size: 0.66rem;
+    }
+  }
+</style>

@@ -41,3 +41,15 @@ export function formatRelativeDate(date: Date, now = new Date()): string {
 
   return value === null ? unit : `${value}${unit}`;
 }
+
+/** 时长（秒）：45m / 1h 20m / 2h；不足一分钟按一分钟算 */
+export function formatDuration(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '0m';
+
+  const totalMinutes = Math.max(1, Math.round(seconds / 60));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  if (hours <= 0) return `${minutes}m`;
+  return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+}

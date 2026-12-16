@@ -11,6 +11,7 @@ pnpm check     # astro check：类型、模板、a11y 诊断
 pnpm build     # 产出 dist/（纯静态，无 adapter）
 pnpm preview   # 预览构建产物
 pnpm format    # prettier（注意：会重写 {expr && (...)} 一类写法，非必要别跑）
+pnpm update:book # 手动重抓微信读书数据覆盖 src/content/books/books.json（需 WXREAD_API_KEY）
 ```
 
 ## 链路
@@ -43,7 +44,7 @@ src/
 ├─ pages/           index.astro · posts/[...slug].astro · nav-bar/*.astro · search-index.json.ts
 ├─ lib/             行为层：theme popup lottie music search toc immersive cursor posts reading-time seo …
 ├─ config/          site nav sidebar post music notice dynamics banner api
-├─ content/         posts（本地内容，git 忽略）· dynamic · books
+├─ content/         posts（本地内容，git 忽略）· dynamic · books（微信读书图书快照 books.json）
 └─ assets/          图标 SVG、Lottie、壁纸、光标（走 astro:assets）
 ```
 
@@ -99,6 +100,7 @@ pinned: false
 | `src/config/sidebar.ts`              | 侧栏有哪些卡、放左还是右                                    |
 | `src/config/post.ts`                 | 文章页文案、赞赏 / 分享开关                                 |
 | `src/config/music.ts`                | 播放列表                                                    |
+| `src/config/books.ts`                | 图书页文案与抓取选项（快照 `src/content/books/books.json`，Key 走 `WXREAD_API_KEY`） |
 | `src/config/api.ts`                  | 后端地址（`PUBLIC_API_BASE`，默认 `http://localhost:8080`） |
 | `src/design-system/tokens/color.css` | 主题色相 `--hue` 与全部颜色令牌                             |
 

@@ -15,7 +15,8 @@
     "sync": "astro sync",
     "check": "astro check",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "update:book": "node scripts/update-book.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.6",

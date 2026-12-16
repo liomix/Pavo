@@ -1,0 +1,458 @@
+---
+import Container from '@/components/Container.astro';
+import Icon from '@/components/Icon/Icon.astro';
+import {
+  WEEKDAY_LABELS,
+  buildHeatmapYear,
+  heatmapCellTip,
+  type HeatmapYear,
+} from './lib/heatmap';
+import type { ReadingCalendar } from './lib/types';
+
+/**
+ * 阅读热力图卡（页面头部）：Container 包住 GitHub 贡献图样式的热力图。
+ *
+ * 一年一屏，列 = 周、行 = 周日→周六，颜色深浅 = 当天阅读时长。分位数分档、
+ * 格子 / 标签 / 汇总都在构建期算好；客户端只负责切年份、管下拉开合，
+ * 悬停提示复用全站 Tooltip（data-tip）。calendar 为空时整块不渲染。
+ */
+interface Props {
+  calendar: ReadingCalendar | null;
+}
+const { calendar } = Astro.props;
+
+const panels: HeatmapYear[] = calendar
+  ? calendar.years.map((year) => buildHeatmapYear(year, calendar.days))
+  : [];
+const picked = panels[0];
+---
+
+{
+  calendar && picked && (
+    <Container as="section" class="book-header">
+<div class="heatmap" data-reading-heatmap>
+  <div class="heatmap-head">
+    <h3 class="heatmap-title">书海星图</h3>
+    {
+      panels.length > 1 && (
+        <div class="heatmap-years" data-heatmap-years>
+          <button
+            type="button"
+            class="heatmap-year-trigger"
+            data-heatmap-trigger
+            aria-expanded="false"
+            aria-haspopup="listbox"
+          >
+            <span data-heatmap-year-label>{picked.year}</span>
+            <span class="heatmap-caret" aria-hidden="true">
+              <Icon name="chevron-down" size={14} />
+            </span>
+          </button>
+          <div class="heatmap-year-menu" data-heatmap-menu role="listbox" hidden>
+            {panels.map((item) => (
+              <button
+                type="button"
+                class:list={['heatmap-year-option', item.year === picked.year && 'is-active']}
+                data-heatmap-year={item.year}
+                role="option"
+                aria-selected={item.year === picked.year ? 'true' : 'false'}
+              >
+                {item.year}
+              </button>
+            ))}
+          </div>
+        </div>
+      )
+    }
+  </div>
+
+  {
+    panels.map((view) => (
+      <div
+        class="heatmap-panel"
+        data-heatmap-panel
+        data-year={view.year}
+        hidden={view.year !== picked.year}
+      >
+        {view.empty ? (
+          <p class="heatmap-empty">这一年还没有阅读记录</p>
+        ) : (
+          <div class="heatmap-frame">
+            <div class="heatmap-body">
+              <div class="heatmap-weekdays" aria-hidden="true">
+                {WEEKDAY_LABELS.map((label, index) => (
+                  <span>{index === 1 || index === 3 || index === 5 ? label : ''}</span>
+                ))}
+              </div>
+
+              <div class="heatmap-scroll">
+                <div class="heatmap-months" style={`--cols:${view.cols}`}>
+                  {view.labels.map((label) => (
+                    <span style={`--col:${label.col}`}>{label.text}</span>
+                  ))}
+                </div>
+
+                <div class="heatmap-grid" style={`--cols:${view.cols}`}>
+                  {view.cells.map((cell) =>
+                    cell ? (
+                      <span
+                        class="heatmap-cell"
+                        data-level={cell.level}
+                        role="img"
+                        aria-label={heatmapCellTip(cell)}
+                        data-tip={heatmapCellTip(cell)}
+                      />
+                    ) : (
+                      <span class="heatmap-cell is-blank" />
+                    ),
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div class="heatmap-foot">
+              <span class="heatmap-summary">
+                {`${view.activeDays} 天有记录 · 共 ${view.hoursText} 小时`}
+              </span>
+              <span class="heatmap-legend">
+                <span>少</span>
+                {[0, 1, 2, 3, 4].map((level) => (
+                  <i class="heatmap-cell" data-level={level} />
+                ))}
+                <span>多</span>
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
+    ))
+  }
+</div>
+    </Container>
+  )
+}
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-reading-heatmap]');
+
+  if (root) {
+    const picker = root.querySelector<HTMLElement>('[data-heatmap-years]');
+    const trigger = root.querySelector<HTMLButtonElement>('[data-heatmap-trigger]');
+    const menu = root.querySelector<HTMLElement>('[data-heatmap-menu]');
+    const yearLabel = root.querySelector<HTMLElement>('[data-heatmap-year-label]');
+    const options = [...root.querySelectorAll<HTMLButtonElement>('[data-heatmap-year]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[data-heatmap-panel]')];
+
+    if (picker && trigger && menu && yearLabel) {
+      const setOpen = (open: boolean) => {
+        trigger.setAttribute('aria-expanded', String(open));
+        menu.hidden = !open;
+      };
+
+      const pickYear = (year: number) => {
+        yearLabel.textContent = String(year);
+        for (const panel of panels) panel.hidden = panel.dataset.year !== String(year);
+        for (const option of options) {
+          const active = Number(option.dataset.heatmapYear) === year;
+          option.classList.toggle('is-active', active);
+          option.setAttribute('aria-selected', String(active));
+        }
+        setOpen(false);
+      };
+
+      trigger.addEventListener('click', () => {
+        setOpen(trigger.getAttribute('aria-expanded') !== 'true');
+      });
+
+      menu.addEventListener('click', (event) => {
+        const option = (event.target as Element | null)?.closest<HTMLButtonElement>(
+          '[data-heatmap-year]',
+        );
+        if (option) pickYear(Number(option.dataset.heatmapYear));
+      });
+
+      /* 点到选择器以外的地方就收起下拉 */
+      document.addEventListener('pointerdown', (event) => {
+        if (menu.hidden) return;
+        const target = event.target as Node | null;
+        if (target && picker.contains(target)) return;
+        setOpen(false);
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !menu.hidden) setOpen(false);
+      });
+    }
+  }
+</script>
+
+<style>
+  .book-header {
+    padding: 1rem 1.15rem 1.15rem;
+  }
+
+  @media (max-width: 720px) {
+    .book-header {
+      padding: 0.75rem 0.85rem 0.9rem;
+    }
+  }
+
+  .heatmap {
+    /* 格子尺寸：桌面 12px，窄屏缩到 9px（列多时靠横向滚动兜底） */
+    --cell: 12px;
+    --gap: 3px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .heatmap-panel[hidden] {
+    display: none;
+  }
+
+  .heatmap-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+  }
+
+  .heatmap-title {
+    margin: 0;
+    color: var(--deep-text);
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  /* 年份选择器：平时只显示当前年份，点开才从正上方弹出旧年份 */
+  .heatmap-years {
+    position: relative;
+    flex: none;
+  }
+
+  .heatmap-year-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.22rem;
+    padding: 0.26rem 0.6rem 0.26rem 0.72rem;
+    border: none;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--primary-contrast);
+    cursor: pointer;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    transition: background 0.2s ease;
+  }
+
+  .heatmap-year-trigger:hover {
+    background: color-mix(in srgb, var(--primary) 86%, black);
+  }
+
+  .heatmap-caret {
+    display: inline-flex;
+    transition: transform 0.2s ease;
+  }
+
+  .heatmap-caret :global(svg) {
+    width: 0.9em;
+    height: 0.9em;
+  }
+
+  .heatmap-year-trigger[aria-expanded='true'] .heatmap-caret {
+    transform: rotate(180deg);
+  }
+
+  .heatmap-year-menu {
+    position: absolute;
+    z-index: 30;
+    /* 贴着按钮正上方，水平中点对齐 */
+    bottom: calc(100% + 0.35rem);
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    min-width: 100%;
+    padding: 0.2rem;
+    border: 1px solid var(--line-divider);
+    border-radius: 0.75rem;
+    background: var(--card-bg);
+    box-shadow: var(--shadow-lg);
+    transform: translateX(-50%);
+  }
+
+  .heatmap-year-menu[hidden] {
+    display: none;
+  }
+
+  .heatmap-year-option {
+    padding: 0.34rem 0.7rem;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--content-meta);
+    cursor: pointer;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+    transition:
+      background 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .heatmap-year-option:hover {
+    background: var(--btn-regular-bg-hover);
+    color: var(--primary);
+  }
+
+  .heatmap-year-option.is-active {
+    color: var(--primary);
+    font-weight: 600;
+  }
+
+  /* 灰色细线圈住热力图本体：宽度跟随内容，靠 margin auto 在卡片里居中 */
+  .heatmap-frame {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+    padding: 0.7rem 0.85rem 0.6rem;
+    /* 比 --line-divider（8%）更实一档，细线才看得出来 */
+    border: 1px solid var(--meta-divider);
+    border-radius: 0.65rem;
+  }
+
+  .heatmap-body {
+    display: flex;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+
+  .heatmap-weekdays {
+    display: grid;
+    flex: none;
+    grid-template-rows: repeat(7, var(--cell));
+    gap: var(--gap);
+    /* 空出上面月份标签那一行，让第一行与网格第一行对齐 */
+    padding-top: calc(1.05rem + 0.3rem);
+    color: var(--content-meta);
+    font-size: 0.65rem;
+    line-height: var(--cell);
+  }
+
+  .heatmap-scroll {
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 2px;
+  }
+
+  .heatmap-months {
+    position: relative;
+    width: calc(var(--cols) * (var(--cell) + var(--gap)) - var(--gap));
+    height: 1.05rem;
+  }
+
+  .heatmap-months span {
+    position: absolute;
+    top: 0;
+    left: calc(var(--col) * (var(--cell) + var(--gap)));
+    color: var(--content-meta);
+    font-size: 0.65rem;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .heatmap-grid {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(7, var(--cell));
+    grid-auto-columns: var(--cell);
+    gap: var(--gap);
+    width: calc(var(--cols) * (var(--cell) + var(--gap)) - var(--gap));
+  }
+
+  .heatmap-cell {
+    display: block;
+    width: var(--cell);
+    height: var(--cell);
+    border-radius: 2px;
+    background: var(--line-divider);
+  }
+
+  /* 该年无数据的天（首尾补位）不画底色 */
+  .heatmap-cell.is-blank {
+    background: transparent;
+  }
+
+  .heatmap-cell[data-level='1'] {
+    background: color-mix(in srgb, var(--primary) 26%, transparent);
+  }
+
+  .heatmap-cell[data-level='2'] {
+    background: color-mix(in srgb, var(--primary) 45%, transparent);
+  }
+
+  .heatmap-cell[data-level='3'] {
+    background: color-mix(in srgb, var(--primary) 68%, transparent);
+  }
+
+  .heatmap-cell[data-level='4'] {
+    background: var(--primary);
+  }
+
+  .heatmap-cell:hover {
+    box-shadow: 0 0 0 1px var(--meta-divider);
+  }
+
+  .heatmap-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 0.75rem;
+  }
+
+  .heatmap-summary {
+    color: var(--content-meta);
+    font-size: 0.72rem;
+  }
+
+  .heatmap-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--content-meta);
+    font-size: 0.68rem;
+  }
+
+  .heatmap-legend i {
+    border-radius: 2px;
+    font-style: normal;
+  }
+
+  .heatmap-empty {
+    margin: 0;
+    padding: 1.6rem 0;
+    color: var(--content-meta);
+    font-size: 0.8rem;
+    text-align: center;
+  }
+
+  @media (max-width: 720px) {
+    .heatmap {
+      --cell: 9px;
+      --gap: 2px;
+    }
+
+    .heatmap-weekdays {
+      font-size: 0.6rem;
+    }
+  }
+</style>

@@ -1,0 +1,423 @@
+---
+import Icon from '@/components/Icon/Icon.astro';
+
+/**
+ * 图书详情弹窗：在 3D 书架里点「已经滑到中间的那本书」时弹出。
+ * 布局是两行网格：第一行 封面 | 标题·作者·字数评分 + 关闭按钮，第二行 简介横跨整行。
+ * 行为（填字段 / 开合 / 单行滚动文字）都在 lib/book-detail.ts，书架脚本传 ShelfBook 进来。
+ */
+---
+
+<dialog class="book-detail" data-book-detail aria-labelledby="book-detail-title">
+  <div class="book-detail-blur" data-detail-blur aria-hidden="true"></div>
+
+  <div class="book-detail-scroll">
+    <div class="book-detail-grid">
+      <figure class="book-detail-cover">
+        <img data-detail-cover alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" hidden />
+        <span class="book-detail-cover-blank" data-detail-cover-blank aria-hidden="true">书</span>
+      </figure>
+
+      <div class="book-detail-head">
+        <div class="book-detail-col">
+          <h2 class="book-detail-title marquee-line" id="book-detail-title" data-marquee="title">
+            <span class="marquee-track">
+              <span></span>
+              <span aria-hidden="true"></span>
+            </span>
+          </h2>
+
+          <div class="book-detail-fields">
+            <div class="book-detail-field" data-detail-author>
+              <span class="book-detail-label">作者</span>
+              <span class="book-detail-value marquee-line" data-marquee="author">
+                <span class="marquee-track">
+                  <span></span>
+                  <span aria-hidden="true"></span>
+                </span>
+              </span>
+            </div>
+
+            <div class="book-detail-field" data-detail-words>
+              <span class="book-detail-label">字数</span>
+              <span class="book-detail-value" data-detail-words-value></span>
+            </div>
+
+            <div class="book-detail-field" data-detail-score>
+              <span class="book-detail-label" data-detail-score-label>评分</span>
+              <span class="book-detail-value book-detail-value-score">
+                <span class="book-detail-star">
+                  <Icon name="star" size={16} />
+                </span>
+                <span data-detail-score-value></span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="book-detail-close" data-detail-close aria-label="关闭">
+          <Icon name="x" size={16} />
+        </button>
+      </div>
+
+      <p class="book-detail-intro" data-detail-intro hidden></p>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import { initBookDetail } from './lib/book-detail';
+
+  initBookDetail();
+</script>
+
+<style>
+  /* 隐藏属性要压过下面各种 display: flex / grid（作者字段、封面占位、简介都会切 hidden） */
+  .book-detail [hidden] {
+    display: none !important;
+  }
+
+  .book-detail {
+    /* 白字 + 深色蒙版：任何封面上都读得清，颜色又透得出来 */
+    --detail-ink: rgb(255 255 255 / 0.97);
+    --detail-ink-2: rgb(255 255 255 / 0.84);
+    --detail-ink-3: rgb(255 255 255 / 0.7);
+    --detail-scrim: light-dark(rgb(10 11 15 / 0.56), rgb(5 5 8 / 0.62));
+    --detail-edge: rgb(255 255 255 / 0.14);
+
+    /* 不要覆盖 UA 的 position：模态 dialog 默认 fixed，定位靠 inset + margin */
+    width: min(88vw, 26rem);
+    max-width: min(88vw, 26rem);
+    /* 竖长卡片：高度固定，且始终大于宽度 */
+    height: min(88vh, 34rem);
+    inset: 0;
+    /* 中上弹出：上边留 7vh，左右自动居中，下方留空 */
+    margin: 7vh auto auto;
+    padding: 0;
+    border: 1px solid var(--detail-edge);
+    border-radius: 1.35rem;
+    background: rgb(14 15 20);
+    box-shadow:
+      0 36px 80px -20px rgb(0 0 0 / 0.7),
+      inset 0 1px 0 rgb(255 255 255 / 0.08);
+    display: flex;
+    flex-direction: column;
+    color: var(--detail-ink);
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .book-detail:not([open]) {
+    display: none;
+  }
+
+  /* 遮罩只压暗 + 轻模糊；滚动锁归遮罩与面板，不碰 html / body 的 overflow */
+  .book-detail::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: rgb(8 10 14 / 0.52);
+    backdrop-filter: blur(3px);
+  }
+
+  /* ── 背景：封面放大后重度高斯模糊，再压一层深色 ── */
+  .book-detail-blur {
+    position: absolute;
+    inset: -30%;
+    z-index: -1;
+    background-position: center;
+    background-size: cover;
+    filter: blur(64px) saturate(1.75);
+    transform: scale(1.12);
+    pointer-events: none;
+  }
+
+  .book-detail::before {
+    position: absolute;
+    inset: 0;
+    /* 中心稍亮、四周压暗，模糊铺开后不至于糊成一块死板的灰 */
+    background:
+      radial-gradient(130% 110% at 38% 32%, transparent 0%, rgb(0 0 0 / 0.28) 100%),
+      var(--detail-scrim);
+    content: '';
+    pointer-events: none;
+  }
+
+  .book-detail[open] {
+    animation: book-detail-in 0.24s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+  }
+
+  @keyframes book-detail-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .book-detail-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* ── 两行网格：封面｜标题区 + 关闭 → 简介（横跨整行） ── */
+  .book-detail-grid {
+    position: relative;
+    display: grid;
+    /* 第一列必须是定长：写成 auto 时，带百分比宽度的封面会让列宽按图片原始宽度撑开 */
+    grid-template-columns: 9rem minmax(0, 1fr);
+    grid-template-areas:
+      'cover head'
+      'intro intro';
+    align-items: start;
+    gap: 0.95rem 1.4rem;
+    padding: 1.3rem 1.35rem 1.35rem;
+  }
+
+  .book-detail-cover {
+    grid-area: cover;
+    align-self: start;
+    width: 100%;
+    margin: 0;
+    overflow: hidden;
+    border-radius: 0.6rem;
+    background: rgb(255 255 255 / 0.08);
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.12),
+      0 16px 30px -14px rgb(0 0 0 / 0.7);
+  }
+
+  /* 保持封面原始比例，不裁切 */
+  .book-detail-cover img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .book-detail-cover-blank {
+    display: grid;
+    aspect-ratio: 3 / 4;
+    place-items: center;
+    color: var(--detail-ink-3);
+    font-size: 1.4rem;
+  }
+
+  .book-detail-head {
+    grid-area: head;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    min-width: 0;
+  }
+
+  .book-detail-col {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.6rem;
+    min-width: 0;
+  }
+
+  /* ── 信息栏：小标题 + 大数值，三段纵向排开 ── */
+  .book-detail-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    min-width: 0;
+  }
+
+  .book-detail-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+
+  .book-detail-label {
+    color: var(--detail-ink-3);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    line-height: 1.5;
+  }
+
+  .book-detail-value {
+    color: var(--detail-ink);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.42);
+  }
+
+  .book-detail-value-score {
+    display: flex;
+    align-items: center;
+    gap: 0.34rem;
+  }
+
+  .book-detail-star {
+    display: inline-flex;
+    flex: none;
+    color: #f7c546;
+    filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35));
+  }
+
+  :global(.book-detail-star svg) {
+    width: 1rem;
+    height: 1rem;
+    fill: currentColor;
+    stroke: none;
+  }
+
+  /* ── 单行滚动行 ── */
+  .marquee-line {
+    display: block;
+    max-width: 100%;
+    margin: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  /* 滚动时右侧淡出，长文本看起来是「流出去」而不是被切断 */
+  .marquee-line.is-scrolling {
+    mask-image: linear-gradient(90deg, #000 calc(100% - 1.4rem), transparent);
+  }
+
+  .marquee-track {
+    display: inline-flex;
+    align-items: baseline;
+  }
+
+  .marquee-track > span {
+    flex: none;
+    /* 两段文字之间的接缝，滚动位移正好等于「一段宽 + 这个间距」 */
+    padding-right: 2.5rem;
+  }
+
+  /* 没超宽：只留第一份，静止显示 */
+  .marquee-line:not(.is-scrolling) .marquee-track > span:nth-child(2) {
+    display: none;
+  }
+
+  .marquee-line.is-scrolling .marquee-track {
+    animation: book-detail-marquee var(--marquee-dur, 12s) linear infinite;
+  }
+
+  @keyframes book-detail-marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(var(--marquee-shift, -50%));
+    }
+  }
+
+  .book-detail-title {
+    color: var(--detail-ink);
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 1.35;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+  }
+
+  /* 简介是唯一允许换行的行，横跨整宽 */
+  .book-detail-intro {
+    display: -webkit-box;
+    grid-area: intro;
+    margin: 0.55rem 0 0;
+    overflow: hidden;
+    color: var(--detail-ink-2);
+    font-size: 0.92rem;
+    line-height: 1.8;
+    white-space: normal;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 10;
+    line-clamp: 10;
+  }
+
+  .book-detail-close {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    padding: 0;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    border-radius: 9999px;
+    background: rgb(255 255 255 / 0.1);
+    color: var(--detail-ink-2);
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .book-detail-close:hover {
+    background: rgb(255 255 255 / 0.2);
+    color: var(--detail-ink);
+  }
+
+  .book-detail-close:focus-visible {
+    outline: 2px solid rgb(255 255 255 / 0.7);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 480px) {
+    .book-detail-grid {
+      grid-template-columns: 6.5rem minmax(0, 1fr);
+      gap: 0.8rem 1rem;
+      padding: 1.05rem 1.05rem 1.1rem;
+    }
+
+    .book-detail-title {
+      font-size: 1.05rem;
+    }
+
+    .book-detail-fields {
+      gap: 0.55rem;
+    }
+
+    .book-detail-label {
+      font-size: 0.64rem;
+    }
+
+    .book-detail-value {
+      font-size: 0.95rem;
+    }
+
+    :global(.book-detail-star svg) {
+      width: 0.9rem;
+      height: 0.9rem;
+    }
+
+    .book-detail-intro {
+      font-size: 0.86rem;
+      -webkit-line-clamp: 8;
+      line-clamp: 8;
+    }
+
+    .book-detail-close {
+      width: 1.7rem;
+      height: 1.7rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .book-detail[open] {
+      animation: none;
+    }
+
+    .marquee-line.is-scrolling .marquee-track {
+      animation: none;
+    }
+  }
+</style>

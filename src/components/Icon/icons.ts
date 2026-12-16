@@ -78,6 +78,7 @@ export const iconNames = [
   'share',
   'snowflake',
   'sparkles',
+  'star',
   'volume-2',
   'volume-x',
   'x',

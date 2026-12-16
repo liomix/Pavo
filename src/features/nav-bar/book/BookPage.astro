@@ -1,18 +1,830 @@
 ---
+import Anchor from '@/components/Anchor.astro';
 import Container from '@/components/Container.astro';
-import PageHeader from '@/layouts/shell/PageHeader.astro';
+import Icon from '@/components/Icon/Icon.astro';
+import { booksConfig } from '@/config/books';
 import ThreeColLayout from '@/layouts/ThreeColLayout.astro';
+import BookCard from './BookCard.astro';
+import BookDetail from './BookDetail.astro';
+import BookHeader from './BookHeader.astro';
+import { loadBooksData } from './lib/books-data';
+import { shelfGeometry } from './lib/shelf-layout';
+import type { ShelfBook } from './lib/types';
 
 /**
- * 图书页：目前只有骨架 —— 内容列从上到下是「页面头部卡 + 内容区卡」，
- * 侧栏只留个人资料卡（站点统计、公告、动态跟书单没关系）。
+ * 图书页（微信读书）：阅读时长卡 + 热力图卡 + 3D 书架卡。
+ *
+ * 数据链路只有一条：lib/books-data 读本地快照；快照不存在时只有构建期才抓一次
+ * 微信读书并落盘（dev 永远不抓）。页面自己渲染书架主体（含 3D 书架交互），
+ * 其余区块交给 BookHeader / BookCard / BookDetail。
  */
+const data = await loadBooksData();
+
+const limit = Math.max(0, booksConfig.limit);
+const books = limit > 0 ? data.books.slice(0, limit) : data.books;
+const stats = booksConfig.showStats ? data.stats : null;
+const calendar = booksConfig.showHeatmap ? data.calendar : null;
+
+/* 书架 / 详情弹窗要用的文字提前格式化好（站点只有 zh-CN） */
+const formatWords = (count: number) =>
+  count ? `${(count / 10000).toFixed(1)} 万字` : '';
+const formatScore = (rating: number) => (rating ? `${(rating / 100).toFixed(1)} 分` : '');
+const formatRatingCount = (count: number) => {
+  if (!count) return '';
+  return count >= 10000
+    ? `${(count / 10000).toFixed(1)}万人评分`
+    : `${count}人评分`;
+};
+
+const shelfBooks: ShelfBook[] = books.map((book) => ({
+  id: book.id,
+  title: book.title,
+  author: book.author,
+  cover: book.cover,
+  link: book.link,
+  status: book.status,
+  intro: book.intro,
+  wordsText: formatWords(book.wordCount),
+  scoreText: formatScore(book.rating),
+  ratingLabel: formatRatingCount(book.ratingCount),
+}));
+
+// 未测量前先按手机宽度撑出舞台高度，脚本量到真实宽度后会接管
+const initial = shelfGeometry(360);
+const initialStyle = `height:${initial.stageHeight}px;--shelf-s:${initial.scale.toFixed(3)}`;
 ---
 
-<ThreeColLayout title="图书" description="读过和想读的书" cards={['profile']}>
-  <PageHeader title="图书" description="读过和想读的书，之后按状态分一分。" />
+<ThreeColLayout
+  title={booksConfig.title}
+  description={booksConfig.description}
+  cards={['profile']}
+>
+  <h1 class="sr-only">{booksConfig.title}</h1>
 
-  <Container as="section" class="flex min-h-[60vh] items-center justify-center p-6 md:p-8">
-    <p class="text-base text-muted-foreground">书单还在整理。</p>
-  </Container>
+  <div class="book-page">
+    <BookHeader calendar={calendar} />
+
+    <Container as="section" class="book-body">
+      <div class="book-body-head">
+        <h3>书架</h3>
+      </div>
+
+      <div class="book-shelf" data-book-shelf>
+  {
+    shelfBooks.length === 0 ? (
+      <p class="book-shelf-empty">暂无书架数据，请检查微信读书 API Key</p>
+    ) : (
+      <>
+        <div
+          class="book-shelf-stage"
+          data-shelf-stage
+          data-cursor-face="drag"
+          role="listbox"
+          tabindex="0"
+          aria-label="微信读书书架"
+          style={initialStyle}
+        >
+          <svg class="book-shelf-floor" data-shelf-floor aria-hidden="true">
+            <defs>
+              <linearGradient id="book-shelf-floor-ink" x1="1" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="var(--shelf-floor)" stop-opacity="0.1" />
+                <stop offset="1" stop-color="var(--shelf-floor)" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+
+        <template data-shelf-slot>
+          <a class="shelf-book" href="#" target="_blank" rel="noopener noreferrer" role="option">
+            <span class="shelf-cover">
+              <img
+                class="shelf-cover-art"
+                alt=""
+                loading="eager"
+                decoding="async"
+                draggable="false"
+                referrerpolicy="no-referrer"
+                hidden
+              />
+              <span class="shelf-cover-blank" aria-hidden="true">
+                <Icon name="book-open" is:inline />
+              </span>
+            </span>
+            <span class="shelf-top"></span>
+            <span class="shelf-spine">
+              <span class="shelf-code"></span>
+              <span class="shelf-title"></span>
+              <span class="shelf-status-dot"></span>
+            </span>
+          </a>
+        </template>
+
+        <script
+          type="application/json"
+          data-shelf-books
+          is:inline
+          set:html={JSON.stringify(shelfBooks).replace(/</g, '\\u003c')}
+        ></script>
+
+        <BookDetail />
+      </>
+    )
+  }
+      </div>
+    </Container>
+  </div>
+
+  {/* 右列只有阅读时长卡：吸顶，滚到哪儿都看得到三项时长 */}
+  <Fragment slot="aside">
+    <Anchor>
+      <BookCard stats={stats} />
+    </Anchor>
+  </Fragment>
 </ThreeColLayout>
+
+<script>
+  import { openBookDetail } from './lib/book-detail';
+  import {
+  DEPTH_X,
+  DEPTH_Y,
+  bookIndexAt,
+  shelfGeometry,
+  shelfSlots,
+  spineTitle,
+} from './lib/shelf-layout';
+  import { cubicBezier, planScroll } from './lib/shelf-motion';
+  import type { BookStatus, ShelfBook } from './lib/types';
+
+  const root = document.querySelector<HTMLElement>('[data-book-shelf]');
+  if (root) initShelf(root);
+
+  function initShelf(root: HTMLElement): void {
+    const stage = root.querySelector<HTMLElement>('[data-shelf-stage]');
+    const template = root.querySelector<HTMLTemplateElement>('[data-shelf-slot]');
+    const dataEl = root.querySelector<HTMLScriptElement>('[data-shelf-books]');
+    const floorSvg = root.querySelector<SVGSVGElement>('[data-shelf-floor]');
+    const prototype = template?.content.firstElementChild as HTMLAnchorElement | null;
+    if (!stage || !floorSvg || !prototype || !dataEl) return;
+
+    const books = JSON.parse(dataEl.textContent || '[]') as ShelfBook[];
+    if (books.length === 0) return;
+
+    const STATUS_TEXT: Record<BookStatus, string> = { reading: '在读', finished: '读完' };
+    const statusLabel = (status: BookStatus) => STATUS_TEXT[status] ?? STATUS_TEXT.reading;
+
+    // ---- 状态 ----
+    let width = 360;
+    let geometry = shelfGeometry(width);
+    /** 焦点位置（书位空间，可小数，拖拽时连续变化，不带上限） */
+    let logical = 0;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let raf = 0;
+    let wheelTimer = 0;
+
+    // ---- 槽位节点池：按槽位号复用 DOM / SVG，拖动时只改属性不重建 ----
+    interface SlotNode {
+      book: HTMLAnchorElement;
+      floor: SVGPolygonElement;
+      cover: HTMLElement;
+      top: HTMLElement;
+      spine: HTMLElement;
+      img: HTMLImageElement;
+      blank: HTMLElement;
+      code: HTMLElement;
+      title: HTMLElement;
+      dot: HTMLElement;
+      bookId: string;
+      hasCover: boolean;
+    }
+    const nodes = new Map<number, SlotNode>();
+    let lastKeys = '';
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    const clampBookIndex = (key: number) => bookIndexAt(key, books.length);
+    const scrollIndex = () => Math.round(logical);
+
+    function createNode(): SlotNode {
+      const book = prototype!.cloneNode(true) as HTMLAnchorElement;
+      const floor = document.createElementNS(SVG_NS, 'polygon');
+      floor.setAttribute('fill', 'url(#book-shelf-floor-ink)');
+      const pick = <T extends HTMLElement>(selector: string) =>
+        book.querySelector<T>(selector)!;
+      return {
+        book,
+        floor,
+        cover: pick('.shelf-cover'),
+        top: pick('.shelf-top'),
+        spine: pick('.shelf-spine'),
+        img: pick<HTMLImageElement>('.shelf-cover-art'),
+        blank: pick('.shelf-cover-blank'),
+        code: pick('.shelf-code'),
+        title: pick('.shelf-title'),
+        dot: pick('.shelf-status-dot'),
+        bookId: '',
+        hasCover: false,
+      };
+    }
+
+    /** 把当前 logical / geometry 投影到 DOM：增删槽位、更新位置与封面 */
+    function render(): void {
+      geometry = shelfGeometry(width);
+      stage!.style.height = `${geometry.stageHeight}px`;
+      stage!.style.setProperty('--shelf-s', geometry.scale.toFixed(3));
+
+      const slots = shelfSlots(logical, geometry, books.length);
+      const g = geometry;
+      const liveKeys = new Set(slots.map((slot) => slot.key));
+      for (const [key, node] of nodes) {
+        if (liveKeys.has(key)) continue;
+        node.book.remove();
+        node.floor.remove();
+        nodes.delete(key);
+      }
+
+      for (const slot of slots) {
+        let node = nodes.get(slot.key);
+        if (!node) {
+          node = createNode();
+          nodes.set(slot.key, node);
+          floorSvg!.append(node.floor);
+          stage!.append(node.book);
+        }
+
+        const book = books[clampBookIndex(slot.key)];
+        node.book.style.transform = `translate3d(${slot.x.toFixed(2)}px, ${slot.y.toFixed(2)}px, 0)`;
+        node.book.href = book.link || '#';
+        node.book.dataset.slot = String(slot.key);
+        node.book.classList.toggle('is-focused', slot.focused);
+        node.book.setAttribute('aria-selected', String(slot.focused));
+        node.book.setAttribute(
+          'aria-label',
+          `${book.title} · ${book.author} · ${statusLabel(book.status)}`,
+        );
+
+        node.cover.style.width = `${g.cover.toFixed(2)}px`;
+        node.cover.style.height = `${g.height.toFixed(2)}px`;
+        node.cover.style.transform = `matrix(${DEPTH_X},${DEPTH_Y},0,1,${g.spine.toFixed(2)},${(g.spine * 0.1).toFixed(2)})`;
+        node.top.style.width = `${g.spine.toFixed(2)}px`;
+        node.top.style.height = `${g.cover.toFixed(2)}px`;
+        node.top.style.transform = g.matTop;
+        node.spine.style.width = `${g.spine.toFixed(2)}px`;
+        node.spine.style.height = `${g.height.toFixed(2)}px`;
+        node.spine.style.transform = g.matSpine;
+        node.floor.setAttribute('points', slot.floor);
+
+        if (node.bookId !== book.id) {
+          node.bookId = book.id;
+          node.code.textContent = String(slot.number).padStart(2, '0');
+          node.title.textContent = spineTitle(book.title);
+          node.dot.dataset.status = book.status;
+          node.dot.dataset.tip = statusLabel(book.status);
+        }
+
+        // 只有离中心 1 本以内才加载封面图（其余留白占位），封面加载状态变了才动 src
+        const loadCover = slot.near && Boolean(book.cover);
+        if (loadCover !== node.hasCover) {
+          node.hasCover = loadCover;
+          if (loadCover) {
+            node.img.hidden = false;
+            node.blank.hidden = true;
+            node.img.src = book.cover;
+          } else {
+            node.img.hidden = true;
+            node.blank.hidden = false;
+            node.img.removeAttribute('src');
+          }
+        }
+        if (loadCover) {
+          const priority = slot.focused ? 'high' : 'auto';
+          if (node.img.getAttribute('fetchpriority') !== priority) {
+            node.img.setAttribute('fetchpriority', priority);
+          }
+        }
+      }
+
+      // 书按槽位号升序叠放（右边的压左边的）；只有增删槽位时才重排 DOM
+      const signature = slots.map((slot) => slot.key).join(',');
+      if (signature !== lastKeys) {
+        lastKeys = signature;
+        for (const slot of slots) stage!.append(nodes.get(slot.key)!.book);
+      }
+    }
+
+    // ---- 动画 ----
+    const settleCurve = cubicBezier(0.2, 1.06, 0.34, 1);
+
+    function stopAnim(): void {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+
+    /** 用一条三次曲线把书位滑到目标（点到某本书 / 键盘 / 滚轮用） */
+    function animateTo(target: number): void {
+      stopAnim();
+      const from = logical;
+      const span = target - from;
+      if (reduced || Math.abs(span) < 0.0001) {
+        logical = target;
+        render();
+        return;
+      }
+      const duration = 420;
+      const start = performance.now();
+      const tick = (now: number) => {
+        const progress = Math.min(1, (now - start) / duration);
+        logical = from + span * settleCurve(progress);
+        render();
+        if (progress < 1) raf = requestAnimationFrame(tick);
+        else raf = 0;
+      };
+      raf = requestAnimationFrame(tick);
+    }
+
+    /** 松手：走摩擦 + 落位两段物理 */
+    function release(velocity: number): void {
+      stopAnim();
+      if (reduced || books.length < 2) {
+        logical = Math.round(logical);
+        render();
+        return;
+      }
+      const plan = planScroll(logical, velocity);
+      const start = performance.now();
+      const tick = (now: number) => {
+        const t = (now - start) / 1000;
+        logical = plan.at(Math.min(t, plan.duration));
+        render();
+        if (t < plan.duration) raf = requestAnimationFrame(tick);
+        else {
+          logical = Math.round(logical);
+          render();
+          raf = 0;
+        }
+      };
+      raf = requestAnimationFrame(tick);
+    }
+
+    function step(delta: number): void {
+      animateTo(scrollIndex() + delta);
+    }
+
+    /** 滑到某一书位（点非中心书） */
+    function centreOn(key: number): void {
+      animateTo(key);
+    }
+
+    // ---- 拖拽 / 滚轮 / 键盘 ----
+    interface DragState {
+      x: number;
+      from: number;
+      moved: boolean;
+      /** pointerdown 时命中的书（槽位号），用于区分「点击」和「拖拽」 */
+      slotKey: number | null;
+      /** 最近几帧的采样，用来算松手速度 */
+      samples: Array<{ t: number; x: number }>;
+    }
+    let drag: DragState | null = null;
+    let suppressClick = false;
+    let lastDetent = 0;
+    let lastPulse = 0;
+    let pendingX: number | null = null;
+    let moveRaf = 0;
+
+    const setDragging = (value: boolean) => stage!.classList.toggle('is-dragging', value);
+
+    /** 把待处理的指针位置落到 logical 上（一帧最多一次） */
+    function applyPendingMove(): void {
+      moveRaf = 0;
+      if (!drag || pendingX === null) return;
+      const x = pendingX;
+      pendingX = null;
+      logical = drag.from - (x - drag.x) / geometry.pitch;
+      detentPulse();
+      render();
+    }
+
+    /** 收尾前把最后一帧补上，否则松手位置会差一帧 */
+    function flushPendingMove(): void {
+      if (moveRaf) {
+        cancelAnimationFrame(moveRaf);
+        moveRaf = 0;
+      }
+      if (drag && pendingX !== null) {
+        const x = pendingX;
+        pendingX = null;
+        logical = drag.from - (x - drag.x) / geometry.pitch;
+      }
+    }
+
+    /** 每跨过一个整数书位给一次轻震动（手机上才有，桌面无感） */
+    function detentPulse(): void {
+      const lane = scrollIndex();
+      if (lane === lastDetent) return;
+      const now = performance.now();
+      if (Math.abs(logical - lane) > 0.12 || now - lastPulse < 65) return;
+      lastDetent = lane;
+      lastPulse = now;
+      navigator.vibrate?.(6);
+    }
+
+    /** 松手速度：取最近采样窗口的位移 / 时间，换算成「书位 / 秒」 */
+    function releaseVelocity(): number {
+      if (!drag || drag.samples.length < 2) return 0;
+      const first = drag.samples[0];
+      const last = drag.samples[drag.samples.length - 1];
+      const dt = (last.t - first.t) / 1000;
+      if (dt <= 0.008) return 0;
+      return -(last.x - first.x) / dt / geometry.pitch;
+    }
+
+    /** 点一下书：非中心书先滑到中间，已经在中间的直接看详情 */
+    function activateBook(slotKey: number, event: MouseEvent | PointerEvent): void {
+      if (Math.abs(slotKey - logical) >= 0.5) {
+        centreOn(slotKey);
+        return;
+      }
+      const book = books[clampBookIndex(slotKey)];
+      // 保留 Ctrl/⌘/Shift+点击 直接开新标签页的习惯
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        window.open(book.link, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      openBookDetail(book);
+    }
+
+    stage.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      stopAnim();
+      const el = (event.target as Element | null)?.closest<HTMLElement>('.shelf-book');
+      drag = {
+        x: event.clientX,
+        from: logical,
+        moved: false,
+        slotKey: el?.dataset.slot == null ? null : Number(el.dataset.slot),
+        samples: [{ t: performance.now(), x: event.clientX }],
+      };
+      suppressClick = false;
+      lastDetent = scrollIndex();
+      // 这里**不能**立刻 setPointerCapture：指针捕获会把 pointerup 以及随后的 click
+      // 一起重定向到舞台，书上的点击就永远收不到了。等真的开始拖再捕获。
+    });
+
+    stage.addEventListener('pointermove', (event) => {
+      if (!drag || books.length < 2) return;
+      const dx = event.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) > 3) {
+        drag.moved = true;
+        setDragging(true);
+        stage.setPointerCapture(event.pointerId);
+      }
+      if (!drag.moved) return;
+
+      // 速度采样必须逐条记（时间窗口只有 120ms），几何更新则合并到下一帧：
+      // 高刷屏的 pointermove 一秒能来 200+ 次，没必要每次都重算整排书。
+      const now = performance.now();
+      drag.samples.push({ t: now, x: event.clientX });
+      while (drag.samples.length > 2 && now - drag.samples[0].t > 120) {
+        drag.samples.shift();
+      }
+
+      pendingX = event.clientX;
+      if (!moveRaf) moveRaf = requestAnimationFrame(applyPendingMove);
+    });
+
+    stage.addEventListener('pointerup', (event) => {
+      if (!drag) return;
+      // 先把还挂在 rAF 里的最后一帧落下去，松手位置才准
+      flushPendingMove();
+      const { moved, slotKey } = drag;
+      const velocity = releaseVelocity();
+      drag = null;
+      setDragging(false);
+      if (moved) {
+        suppressClick = true;
+        release(velocity);
+        setTimeout(() => {
+          suppressClick = false;
+        }, 0);
+        return;
+      }
+      // 没有拖动 = 一次点击：命中哪本书就激活哪本
+      if (slotKey !== null) activateBook(slotKey, event);
+    });
+
+    /** 指针被系统收走（触摸滚动等）：只收尾，不算点击 */
+    stage.addEventListener('pointercancel', () => {
+      if (!drag) return;
+      flushPendingMove();
+      const moved = drag.moved;
+      const velocity = releaseVelocity();
+      drag = null;
+      setDragging(false);
+      if (moved) release(velocity);
+    });
+
+    // 链接默认可以被拖走（浏览器原生拖拽），会把书架拖拽手势打断
+    stage.addEventListener('dragstart', (event) => event.preventDefault());
+
+    stage.addEventListener('click', (event) => {
+      // 鼠标 / 触摸的点击统一在 pointerup 里处理（指针捕获可能重定向事件，两边都接会重复触发），
+      // 这里只负责拦住链接跳转，以及接住键盘 Enter（detail 为 0 的合成点击）。
+      const el = (event.target as Element | null)?.closest<HTMLElement>('.shelf-book');
+      event.preventDefault();
+      if (!el) return;
+      if (event.detail === 0 && !suppressClick) {
+        const slotKey = Number(el.dataset.slot);
+        if (Number.isFinite(slotKey)) activateBook(slotKey, event);
+      }
+    });
+
+    stage.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        step(-1);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        step(1);
+      }
+    });
+
+    // 横向滚轮 / Shift+滚轮翻书；纵向滚轮留给页面
+    stage.addEventListener(
+      'wheel',
+      (event) => {
+        if (books.length < 2) return;
+        const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+        const delta = horizontal ? event.deltaX : event.shiftKey ? event.deltaY : 0;
+        if (!delta) return;
+        event.preventDefault();
+        stopAnim();
+        logical += delta / (geometry.pitch * 4);
+        render();
+        clearTimeout(wheelTimer);
+        wheelTimer = window.setTimeout(() => release(delta / geometry.pitch), 140);
+      },
+      { passive: false },
+    );
+
+    // ---- 启动：量真实宽度后重排 ----
+    render();
+    const observer = new ResizeObserver((entries) => {
+      const next = entries[0]?.contentRect.width ?? 0;
+      if (next > 0 && next !== width) {
+        width = next;
+        render();
+      }
+    });
+    observer.observe(stage);
+  }
+</script>
+
+<style>
+  .book-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .book-body {
+    padding: 1.25rem 1.5rem 1.5rem;
+  }
+
+  .book-body-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .book-body-head h3 {
+    margin: 0;
+    color: var(--deep-text);
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  @media (max-width: 720px) {
+    .book-body {
+      padding: 1rem 1rem 1.25rem;
+    }
+  }
+</style>
+
+<style is:global>
+  /* 整个书架命名空间挂在 .book-shelf 下；类名由脚本动态创建，所以样式用全局而不走 scoped */
+  .book-shelf {
+    /* 纸色与阴影集中在这里，取值对齐 Wenku8_Flutter 的 ArchiveDesign（明暗随主题切换） */
+    --shelf-paper: light-dark(#f2f0e9, #2d2d2d); /* 书脊：一张平纸，不做渐变 */
+    --shelf-milk: light-dark(#fefdf8, #242424); /* 封面纸 */
+    --shelf-cap: light-dark(#e3dfd3, #3a3a3a); /* 顶面靠后的一侧 */
+    --shelf-line: light-dark(rgb(0 0 0 / 14%), rgb(255 255 255 / 18%)); /* 0.7px 描边 */
+    --shelf-top-line: light-dark(rgb(154 146 127 / 24%), rgb(255 255 255 / 10%));
+    --shelf-floor: light-dark(#8a806b, #f6f6f6); /* 落地阴影 */
+    --shelf-ink: light-dark(#33312b, #f2f2f2);
+    --shelf-muted: light-dark(#8b8577, #b7b7b7);
+    --shelf-stage-bg: light-dark(#fbfaf5, #1d1d1a);
+    --shelf-grid: light-dark(rgb(0 0 0 / 2.6%), rgb(255 255 255 / 3.5%));
+    --shelf-sheen: light-dark(rgb(255 255 255 / 62%), rgb(255 255 255 / 5%));
+    --shelf-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+  }
+
+  .book-shelf-empty {
+    margin: 0;
+    padding: 2.5rem 0;
+    color: var(--content-meta);
+    font-size: 0.875rem;
+    text-align: center;
+  }
+
+  .book-shelf-stage {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    margin: 0 auto;
+    border-radius: 0.9rem;
+    background:
+      linear-gradient(
+        118deg,
+        transparent 40%,
+        var(--shelf-sheen) 48%,
+        transparent 56%
+      ),
+      repeating-linear-gradient(0deg, var(--shelf-grid) 0 1px, transparent 1px 26px),
+      repeating-linear-gradient(90deg, var(--shelf-grid) 0 1px, transparent 1px 26px),
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--shelf-stage-bg) 94%, #fff) 0%,
+        var(--shelf-stage-bg) 42%,
+        color-mix(in srgb, var(--shelf-stage-bg) 94%, #000) 100%
+      );
+    cursor: grab;
+    /* 横向拖拽自己处理，纵向留给页面滚动 */
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    /* 独立出布局 / 绘制的边界：拖动时只有这块重绘，不牵连整页 */
+    contain: layout paint style;
+  }
+
+  .book-shelf-stage:active {
+    cursor: grabbing;
+  }
+
+  /* 拖动中才给书的位移层加 GPU 提示，松手立刻撤掉，别让几十层长期占显存 */
+  .book-shelf-stage.is-dragging .shelf-book {
+    will-change: transform;
+  }
+
+  .book-shelf-stage:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  /* 落地阴影：所有书共用一张 svg，画在所有书之前 */
+  .book-shelf-floor {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  /* 一本书：零尺寸定位点，三个面全部相对它做斜投影 */
+  .shelf-book {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    color: inherit;
+    cursor: pointer;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .shelf-book > span {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    transform-origin: 0 0;
+    backface-visibility: hidden;
+  }
+
+  /* ── 封面：整面铺满封面图，不叠任何文字（最底层，被右边那本书的书脊裁住） ── */
+  .shelf-cover {
+    overflow: hidden;
+    background: var(--shelf-milk);
+    box-shadow: inset 0 0 0 0.7px var(--shelf-line);
+  }
+
+  .shelf-cover-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .shelf-cover-art[hidden],
+  .shelf-cover-blank[hidden] {
+    display: none;
+  }
+
+  /* 编号：等宽小字，书脊顶部 */
+  .shelf-code {
+    display: block;
+    color: var(--shelf-muted);
+    font-family: var(--shelf-mono);
+    font-size: calc(9px * var(--shelf-s, 1));
+    font-weight: 500;
+    letter-spacing: 0.07em;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+
+  .shelf-cover-blank {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    place-items: center;
+    color: var(--shelf-muted);
+    font-size: calc(1.3rem * var(--shelf-s, 1));
+  }
+
+  .shelf-cover-blank svg {
+    width: 1em;
+    height: 1em;
+  }
+
+  /* ── 顶面：书脊厚度 × 封面的平行四边形，像一叠纸的截面 ── */
+  .shelf-top {
+    background: linear-gradient(180deg, var(--shelf-milk) 0%, var(--shelf-cap) 100%);
+    box-shadow: inset 0 0 0 0.4px var(--shelf-top-line);
+  }
+
+  /* ── 书脊：正对读者的那一面，一张平纸 + 一道细描边 ── */
+  .shelf-spine {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: calc(9px * var(--shelf-s, 1)) calc(1px * var(--shelf-s, 1));
+    overflow: hidden;
+    background: var(--shelf-paper);
+    box-shadow: inset 0 0 0 0.7px var(--shelf-line);
+  }
+
+  .shelf-code {
+    flex: none;
+  }
+
+  .shelf-title {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    margin-top: calc(10px * var(--shelf-s, 1));
+    overflow: hidden;
+    color: var(--shelf-ink);
+    font-size: calc(9px * var(--shelf-s, 1));
+    font-weight: 600;
+    line-height: 1.08;
+    text-align: center;
+    /* 一个字一行，由脚本插入换行；最多 10 字 + 一行省略号，9px 正好排得下 */
+    white-space: pre-line;
+  }
+
+  /* 书脊底部的小圆点：实心 = 读完，灰 = 在读 */
+  .shelf-status-dot {
+    flex: none;
+    width: calc(6px * var(--shelf-s, 1));
+    height: calc(6px * var(--shelf-s, 1));
+    margin-top: calc(6px * var(--shelf-s, 1));
+    border-radius: 50%;
+    background: var(--shelf-muted);
+  }
+
+  .shelf-status-dot[data-status='finished'] {
+    background: var(--primary);
+  }
+
+  @media (max-width: 720px) {
+    .book-shelf-stage {
+      border-radius: 0.7rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .book-shelf-stage {
+      scroll-behavior: auto;
+    }
+  }
+</style>
