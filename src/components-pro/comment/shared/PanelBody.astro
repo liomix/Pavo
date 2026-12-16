@@ -4,19 +4,17 @@
  *
  * 壁纸铺在这一层（不占布局、不跟着滚），内容在上面滚 —— 所以结构是
  * 「固定层 + 滚动层」两片，而不是让壁纸当背景图（静图也要能慢慢漂移）。
- * 壁纸是 public 下的一张静图，直接铺满裁切；加载时先露垫底色。
- * 行结构来自 `TgStyleList` 的 `<template>`，节点由 `lib/render.ts` 克隆后填进来；
- * 这里只给三块占位（加载 / 错误 / 空态），显示哪一块由轨道上的 data-state 决定。
+ * 候选壁纸见 config/wallpaper 的 commentWallpapers：全部静图叠好，显隐只认
+ * `html[data-comment-wallpaper]`，加载时先露各自垫底色（图片平均色），
+ * 切换即时生效。行结构来自 `TgStyleList` 的 `<template>`，节点由 `lib/render.ts`
+ * 克隆后填进来；这里只给三块占位（加载 / 错误 / 空态），显示哪一块由轨道上的 data-state 决定。
  */
 import EmptyState from '@/components/EmptyState.astro';
 import Loading from '@/components/Loading.astro';
+import { commentWallpapers } from '@/config/wallpaper';
 import TgStyleList from './TgStyleList.astro';
 
 interface Props {
-  /** 壁纸地址；传空串就整层不渲染 */
-  wallpaper?: string;
-  /** 壁纸加载时垫在下面的颜色，取图片的平均色 */
-  tint?: string;
   /** 没有内容时的文案 */
   emptyText?: string;
   class?: string;
@@ -24,28 +22,23 @@ interface Props {
   [key: string]: unknown;
 }
 
-const {
-  wallpaper = '/images/comment/panel-wallpaper-1.png',
-  tint = '#a0c5e7',
-  emptyText = '还没有评论',
-  class: className,
-  ...rest
-} = Astro.props;
+const { emptyText = '还没有评论', class: className, ...rest } = Astro.props;
 ---
 
 <div class:list={['panel-body', className]}>
-  {
-    wallpaper && (
-      <div
-        class="panel-wallpaper"
-        data-panel-wallpaper
-        style={`--wallpaper-tint:${tint}`}
-        aria-hidden="true"
-      >
-        <img src={wallpaper} alt="" loading="lazy" decoding="async" />
-      </div>
-    )
-  }
+  <div class="panel-wallpaper" data-panel-wallpaper aria-hidden="true">
+    {
+      commentWallpapers.map(({ id, src, tint }) => (
+        <div
+          class="panel-wallpaper-layer"
+          data-panel-wallpaper-layer={id}
+          style={`--wallpaper-tint:${tint}`}
+        >
+          <img src={src} alt="" loading="lazy" decoding="async" />
+        </div>
+      ))
+    }
+  </div>
 
   <div class="panel-scroll" data-comment-list data-state="idle" {...rest}>
     {/* 加载 / 错误 / 空态三块统一借 EmptyState 的版式；加载态把插画槽换成 Loading */}
@@ -87,8 +80,26 @@ const {
     inset: 0;
     z-index: 0;
     overflow: hidden;
-    background-color: var(--wallpaper-tint, var(--card-bg));
     pointer-events: none;
+  }
+
+  /* 每张候选一层：叠在同一格，各自带加载垫底色，默认都藏起来 */
+  .panel-wallpaper-layer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background-color: var(--wallpaper-tint, var(--card-bg));
+    visibility: hidden;
+  }
+
+  /* 当前选中的面板壁纸（未写属性时兜底 1 号） */
+  :global(html:not([data-comment-wallpaper]))
+    .panel-wallpaper-layer[data-panel-wallpaper-layer='panel-wallpaper-1'],
+  :global(html[data-comment-wallpaper='panel-wallpaper-1'])
+    .panel-wallpaper-layer[data-panel-wallpaper-layer='panel-wallpaper-1'],
+  :global(html[data-comment-wallpaper='panel-wallpaper-2'])
+    .panel-wallpaper-layer[data-panel-wallpaper-layer='panel-wallpaper-2'] {
+    visibility: visible;
   }
 
   /* 壁纸铺满裁切；再用一层极缓的缩放 + 位移维持「活着」，26 秒一个来回，

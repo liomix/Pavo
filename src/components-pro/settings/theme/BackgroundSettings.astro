@@ -1,14 +1,15 @@
 ---
 import { Picture } from 'astro:assets';
 import Icon from '@/components/Icon/Icon.astro';
-import { wallpapers, type WallpaperTheme } from '@/config/wallpaper';
+import { commentWallpapers, wallpapers, type WallpaperTheme } from '@/config/wallpaper';
 
 /**
  * 背景设置：从上到下依次是 站点壁纸 / 评论面板 / 特效。
  *
  * 站点壁纸只列当前明暗那一套（靠根属性 data-theme 切换显隐，白天只出现白天壁纸、
  * 夜晚只出现夜晚壁纸）；选中即写入 root data-wallpaper-light / data-wallpaper-dark 并落盘。
- * 评论面板与特效暂为分组标题占位，控件后续补进来。
+ * 评论面板壁纸同样列出候选，选中即写入 root data-comment-wallpaper 并落盘。
+ * 特效暂为分组标题占位，控件后续补进来。
  */
 const themes: { key: WallpaperTheme; name: string }[] = [
   { key: 'light', name: '白天' },
@@ -54,17 +55,41 @@ const themes: { key: WallpaperTheme; name: string }[] = [
     }
   </section>
 
-  {
-    ['评论面板', '特效'].map((title) => (
-      <section class="setting-section">
-        <div class="section-title">{title}</div>
-      </section>
-    ))
-  }
+  <section class="setting-section">
+    <div class="section-title">评论面板</div>
+
+    <div class="wallpaper-options">
+      {
+        commentWallpapers.map((option) => (
+          <button
+            type="button"
+            class="wallpaper-option"
+            data-comment-wallpaper-pick={option.id}
+            aria-pressed="false"
+            aria-label={`评论面板${option.label}`}
+          >
+            <img src={option.src} alt="" loading="lazy" decoding="async" />
+            <span class="wallpaper-check" aria-hidden="true">
+              <Icon name="check" size={12} />
+            </span>
+          </button>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="setting-section">
+    <div class="section-title">特效</div>
+  </section>
 </div>
 
 <script>
-  import { readWallpaperSelection, saveWallpaperSelection } from '@/lib/wallpaper';
+  import {
+    readCommentWallpaper,
+    readWallpaperSelection,
+    saveCommentWallpaper,
+    saveWallpaperSelection,
+  } from '@/lib/wallpaper';
   import type { WallpaperTheme } from '@/config/wallpaper';
 
   const root = document.querySelector<HTMLElement>('[data-background-setting]');
@@ -75,13 +100,23 @@ const themes: { key: WallpaperTheme; name: string }[] = [
 
   function initBackgroundSetting(root: HTMLElement): void {
     const picks = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-wallpaper-pick]'));
+    const commentPicks = Array.from(
+      root.querySelectorAll<HTMLButtonElement>('[data-comment-wallpaper-pick]'),
+    );
     let selection = readWallpaperSelection();
+    let commentWallpaper = readCommentWallpaper();
 
     /** DOM 只是状态的投影：每次改完统一从这里刷新 */
     function sync(): void {
       for (const pick of picks) {
         const theme = pick.dataset.wallpaperTheme as WallpaperTheme;
         pick.setAttribute('aria-pressed', String(selection[theme] === pick.dataset.wallpaperPick));
+      }
+      for (const pick of commentPicks) {
+        pick.setAttribute(
+          'aria-pressed',
+          String(commentWallpaper === pick.dataset.commentWallpaperPick),
+        );
       }
     }
 
@@ -92,6 +127,16 @@ const themes: { key: WallpaperTheme; name: string }[] = [
         if (selection[theme] === id) return;
         selection = { ...selection, [theme]: id };
         saveWallpaperSelection(selection);
+        sync();
+      });
+    }
+
+    for (const pick of commentPicks) {
+      pick.addEventListener('click', () => {
+        const id = pick.dataset.commentWallpaperPick ?? '';
+        if (commentWallpaper === id) return;
+        commentWallpaper = id;
+        saveCommentWallpaper(id);
         sync();
       });
     }
@@ -123,11 +168,15 @@ const themes: { key: WallpaperTheme; name: string }[] = [
     margin-bottom: 0;
   }
 
-  /* ── 站点壁纸：只显示当前明暗那一套，一排两张缩略图 ── */
+  /* ── 壁纸选项：默认一排两张缩略图；站点壁纸再按明暗互斥显隐 ── */
   .wallpaper-options {
-    display: none;
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
+  }
+
+  .wallpaper-options[data-wallpaper-options] {
+    display: none;
   }
 
   :global(html:not([data-theme='dark'])) .wallpaper-options[data-wallpaper-options='light'],
@@ -162,14 +211,10 @@ const themes: { key: WallpaperTheme; name: string }[] = [
     box-shadow: 0 0 0 2px var(--primary);
   }
 
-  /* Picture 撑满按钮（绝对定位，不赌 aspect-ratio 下的子元素百分比高度） */
-  .wallpaper-option :global(picture) {
+  /* 缩略图撑满按钮：不赌 aspect-ratio 下的子元素百分比高度，一律定位到按钮四边 */
+  .wallpaper-option :global(img) {
     position: absolute;
     inset: 0;
-    display: block;
-  }
-
-  .wallpaper-option :global(img) {
     display: block;
     width: 100%;
     height: 100%;

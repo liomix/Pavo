@@ -74,6 +74,12 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
         root.dataset.wallpaperLight = wallpapers?.light === 'light-2' ? 'light-2' : 'light-1';
         root.dataset.wallpaperDark = wallpapers?.dark === 'dark-2' ? 'dark-2' : 'dark-1';
 
+        /* 评论面板壁纸：id 清单与 config/wallpaper.ts、PanelBody.astro 的显隐规则同步 */
+        root.dataset.commentWallpaper =
+          localStorage.getItem('pavo:comment-wallpaper') === 'panel-wallpaper-2'
+            ? 'panel-wallpaper-2'
+            : 'panel-wallpaper-1';
+
         const raw = localStorage.getItem('pavo:theme');
         if (raw) {
           const saved = JSON.parse(raw);
