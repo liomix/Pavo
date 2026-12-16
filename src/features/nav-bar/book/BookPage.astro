@@ -5,7 +5,7 @@ import Icon from '@/components/Icon/Icon.astro';
 import { booksConfig } from '@/config/books';
 import ThreeColLayout from '@/layouts/ThreeColLayout.astro';
 import BookCard from './BookCard.astro';
-import BookDetail from './BookDetail.astro';
+import BookDetailPop from './BookDetailPop.astro';
 import BookHeader from './BookHeader.astro';
 import { loadBooksData } from './lib/books-data';
 import { shelfGeometry } from './lib/shelf-layout';
@@ -16,7 +16,7 @@ import type { ShelfBook } from './lib/types';
  *
  * 数据链路只有一条：lib/books-data 读本地快照；快照不存在时只有构建期才抓一次
  * 微信读书并落盘（dev 永远不抓）。页面自己渲染书架主体（含 3D 书架交互），
- * 其余区块交给 BookHeader / BookCard / BookDetail。
+ * 其余区块交给 BookHeader / BookCard / BookDetailPop。
  */
 const data = await loadBooksData();
 
@@ -126,7 +126,7 @@ const initialStyle = `height:${initial.stageHeight}px;--shelf-s:${initial.scale.
           set:html={JSON.stringify(shelfBooks).replace(/</g, '\\u003c')}
         ></script>
 
-        <BookDetail />
+        <BookDetailPop />
       </>
     )
   }

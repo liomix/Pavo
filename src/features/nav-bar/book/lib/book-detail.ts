@@ -1,14 +1,15 @@
+import { findPopup, openPopup } from '@/lib/popup';
 import type { ShelfBook } from './types';
 
 /**
  * 图书详情弹窗的行为层（唯一一份）：
- * 书架脚本把一本 ShelfBook 传进来，这里负责填字段、开合 dialog、量单行滚动文字。
+ * 书架脚本把一本 ShelfBook 传进来，这里负责填字段、打开弹窗、量单行滚动文字。
  *
- * dialog 本体在 BookDetail.astro：原生 <dialog>，遮罩 / Esc / 焦点陷阱都交给浏览器；
- * 滚动锁照全站约定给 ::backdrop 与滚动区各自 contain，不碰 html/body 的 overflow。
+ * 弹窗外壳在 BookDetailPop.astro（全站 Popup 组件），开合 / 遮罩 / Esc / 焦点陷阱 /
+ * 滚动锁都由 Popup 统一处理；这里只做内容填充与 marquee 重测。
  */
 
-const DIALOG_SELECTOR = '[data-book-detail]';
+const POPUP_ID = 'book-detail';
 
 let wired = false;
 let dialog: HTMLDialogElement | null = null;
@@ -44,17 +45,11 @@ function scheduleMeasure(): void {
 
 export function initBookDetail(): void {
   if (wired) return;
-  dialog = document.querySelector<HTMLDialogElement>(DIALOG_SELECTOR);
+  dialog = findPopup(POPUP_ID);
   if (!dialog) return;
   wired = true;
 
   marqueeLines = [...dialog.querySelectorAll<HTMLElement>('[data-marquee]')];
-
-  dialog.querySelector('[data-detail-close]')?.addEventListener('click', () => dialog?.close());
-  // 点遮罩关闭：点内容区时 target 是子元素，不会误触
-  dialog.addEventListener('click', (event) => {
-    if (event.target === dialog) dialog?.close();
-  });
 
   // 字体、图片加载完宽度会变，再量一次；组件隐藏/显示（dialog 开合）也重新量
   const observer = new ResizeObserver(scheduleMeasure);
@@ -126,6 +121,6 @@ export function openBookDetail(book: ShelfBook): void {
     }
   }
 
-  if (!dialog.open) dialog.showModal();
+  if (!dialog.open) openPopup(POPUP_ID);
   scheduleMeasure();
 }

@@ -1,14 +1,22 @@
 ---
 import Icon from '@/components/Icon/Icon.astro';
+import Popup from '@/components/Popup.astro';
 
 /**
- * 图书详情弹窗：在 3D 书架里点「已经滑到中间的那本书」时弹出。
+ * 图书详情弹窗（走全站 Popup 组件）：在 3D 书架里点「已经滑到中间的那本书」时弹出。
  * 布局是两行网格：第一行 封面 | 标题·作者·字数评分 + 关闭按钮，第二行 简介横跨整行。
- * 行为（填字段 / 开合 / 单行滚动文字）都在 lib/book-detail.ts，书架脚本传 ShelfBook 进来。
+ * 开合 / 遮罩 / Esc / 滚动锁都交给 Popup；行为（填字段 / 单行滚动文字）在 lib/book-detail.ts。
  */
 ---
 
-<dialog class="book-detail" data-book-detail aria-labelledby="book-detail-title">
+<Popup
+  id="book-detail"
+  label="书籍详情"
+  width="min(88vw, 26rem)"
+  padding="0"
+  placement="center"
+  class="book-detail-popup"
+>
   <div class="book-detail-blur" data-detail-blur aria-hidden="true"></div>
 
   <div class="book-detail-scroll">
@@ -55,7 +63,7 @@ import Icon from '@/components/Icon/Icon.astro';
           </div>
         </div>
 
-        <button type="button" class="book-detail-close" data-detail-close aria-label="关闭">
+        <button type="button" class="book-detail-close" data-popup-close aria-label="关闭">
           <Icon name="x" size={16} />
         </button>
       </div>
@@ -63,7 +71,7 @@ import Icon from '@/components/Icon/Icon.astro';
       <p class="book-detail-intro" data-detail-intro hidden></p>
     </div>
   </div>
-</dialog>
+</Popup>
 
 <script>
   import { initBookDetail } from './lib/book-detail';
@@ -73,11 +81,12 @@ import Icon from '@/components/Icon/Icon.astro';
 
 <style>
   /* 隐藏属性要压过下面各种 display: flex / grid（作者字段、封面占位、简介都会切 hidden） */
-  .book-detail [hidden] {
+  .book-detail-scroll [hidden] {
     display: none !important;
   }
 
-  .book-detail {
+  /* Popup 的面板是子组件根节点，样式只能全局指过去：覆盖成深色竖长卡片 */
+  :global(dialog[data-popup='book-detail'] .popup-panel) {
     /* 白字 + 深色蒙版：任何封面上都读得清，颜色又透得出来 */
     --detail-ink: rgb(255 255 255 / 0.97);
     --detail-ink-2: rgb(255 255 255 / 0.84);
@@ -85,14 +94,11 @@ import Icon from '@/components/Icon/Icon.astro';
     --detail-scrim: light-dark(rgb(10 11 15 / 0.56), rgb(5 5 8 / 0.62));
     --detail-edge: rgb(255 255 255 / 0.14);
 
-    /* 不要覆盖 UA 的 position：模态 dialog 默认 fixed，定位靠 inset + margin */
-    width: min(88vw, 26rem);
-    max-width: min(88vw, 26rem);
+    position: relative;
+    width: 100%;
     /* 竖长卡片：高度固定，且始终大于宽度 */
     height: min(88vh, 34rem);
-    inset: 0;
-    /* 中上弹出：上边留 7vh，左右自动居中，下方留空 */
-    margin: 7vh auto auto;
+    max-height: min(88vh, 34rem);
     padding: 0;
     border: 1px solid var(--detail-edge);
     border-radius: 1.35rem;
@@ -105,18 +111,14 @@ import Icon from '@/components/Icon/Icon.astro';
     color: var(--detail-ink);
     overflow: hidden;
     isolation: isolate;
+    backdrop-filter: none;
   }
 
-  .book-detail:not([open]) {
-    display: none;
-  }
-
-  /* 遮罩只压暗 + 轻模糊；滚动锁归遮罩与面板，不碰 html / body 的 overflow */
-  .book-detail::backdrop {
-    overflow: hidden;
-    overscroll-behavior: contain;
-    background: rgb(8 10 14 / 0.52);
-    backdrop-filter: blur(3px);
+  /* 内容区跟着壳长满，滚动交给 .book-detail-scroll */
+  :global(dialog[data-popup='book-detail'] .popup-body) {
+    flex: 1;
+    min-height: 0;
+    gap: 0;
   }
 
   /* ── 背景：封面放大后重度高斯模糊，再压一层深色 ── */
@@ -131,7 +133,7 @@ import Icon from '@/components/Icon/Icon.astro';
     pointer-events: none;
   }
 
-  .book-detail::before {
+  :global(dialog[data-popup='book-detail'] .popup-panel)::before {
     position: absolute;
     inset: 0;
     /* 中心稍亮、四周压暗，模糊铺开后不至于糊成一块死板的灰 */
@@ -140,21 +142,6 @@ import Icon from '@/components/Icon/Icon.astro';
       var(--detail-scrim);
     content: '';
     pointer-events: none;
-  }
-
-  .book-detail[open] {
-    animation: book-detail-in 0.24s cubic-bezier(0.22, 0.8, 0.3, 1) both;
-  }
-
-  @keyframes book-detail-in {
-    from {
-      opacity: 0;
-      transform: translateY(10px) scale(0.97);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
   }
 
   .book-detail-scroll {
@@ -412,10 +399,6 @@ import Icon from '@/components/Icon/Icon.astro';
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .book-detail[open] {
-      animation: none;
-    }
-
     .marquee-line.is-scrolling .marquee-track {
       animation: none;
     }
