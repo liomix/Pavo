@@ -56,9 +56,23 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
       try {
         const root = document.documentElement;
 
-        /* 明暗：只改 color-scheme，token 全是 light-dark()，会一起翻 */
-        const scheme = localStorage.getItem('pavo:scheme');
-        if (scheme === 'light' || scheme === 'dark') root.style.colorScheme = scheme;
+        /* 明暗：color-scheme 驱动所有 light-dark() token，data-theme 给按明暗挑资源的样式
+           （壁纸昼 / 夜两套、代码块亮暗配色）。没存过就取系统偏好，和 lib/moon_sun 同一套语义。 */
+        const stored = localStorage.getItem('pavo:scheme');
+        const scheme =
+          stored === 'light' || stored === 'dark'
+            ? stored
+            : matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+        root.style.colorScheme = scheme;
+        root.dataset.theme = scheme;
+
+        /* 站点壁纸：白天 / 夜晚各选一张，和 lib/wallpaper 同一套存储与属性；
+           id 清单与 config/wallpaper.ts、Wallpaper.astro 的显隐规则保持同步 */
+        const wallpapers = JSON.parse(localStorage.getItem('pavo:wallpaper') || 'null');
+        root.dataset.wallpaperLight = wallpapers?.light === 'light-2' ? 'light-2' : 'light-1';
+        root.dataset.wallpaperDark = wallpapers?.dark === 'dark-2' ? 'dark-2' : 'dark-1';
 
         const raw = localStorage.getItem('pavo:theme');
         if (raw) {

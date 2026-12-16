@@ -1,23 +1,38 @@
 ---
 import { Picture } from 'astro:assets';
-import wallpaperImage from '@/assets/wallpaper/site-wallpaper-1.png';
+import { wallpapers } from '@/config/wallpaper';
+
+/**
+ * 全屏壁纸：白天 / 夜晚各一套，每套多张，压在所有内容下面、固定不动。
+ *
+ * 所有候选叠起来一起预加载（默认那张优先），显隐只认根属性：
+ *   html[data-theme]            → 只显示当前明暗的那一套
+ *   html[data-wallpaper-light]  → 白天选中哪张（由 lib/wallpaper 写）
+ *   html[data-wallpaper-dark]   → 夜晚选中哪张
+ * 明暗切换沿 lib/moon_sun 的揭示动画走快照，这里不额外做过场。
+ * 模糊量只由外观设置的「背景透明度」给（--wallpaper-blur-max），不跟滚动走 ——
+ * 按滚动进度加深模糊时，滚动条一动背景的透亮程度就变，读起来像整页在呼吸。
+ * 沉浸式阅读时它自己让位（data-immersive="hide"）：阅读面换成不透明的页面底色。
+ */
 ---
 
-<!-- 全屏壁纸：压在所有内容下面，固定不动。
-     模糊量只由外观设置的「背景透明度」给（--wallpaper-blur-max），不跟滚动走 ——
-     按滚动进度加深模糊时，滚动条一动背景的透亮程度就变，读起来像整页在呼吸。
-     沉浸式阅读时它自己让位（data-immersive="hide"）：阅读面换成不透明的页面底色。 -->
 <div class="wallpaper" data-immersive="hide" aria-hidden="true">
-  <Picture
-    src={wallpaperImage}
-    formats={['avif', 'webp']}
-    widths={[1280, 1920, 2560]}
-    sizes="100vw"
-    quality={90}
-    alt=""
-    loading="eager"
-    fetchpriority="high"
-  />
+  {
+    wallpapers.map(({ id, image }) => (
+      <div class="wallpaper-pane" data-wallpaper-pane={id}>
+        <Picture
+          src={image}
+          formats={['avif', 'webp']}
+          widths={[1280, 1920, 2560]}
+          sizes="100vw"
+          quality={90}
+          alt=""
+          loading="eager"
+          fetchpriority={id === 'light-1' ? 'high' : 'low'}
+        />
+      </div>
+    ))
+  }
 </div>
 
 <style>
@@ -29,14 +44,41 @@ import wallpaperImage from '@/assets/wallpaper/site-wallpaper-1.png';
     background: var(--page-bg);
   }
 
-  .wallpaper :global(picture) {
+  /* 候选全部叠在同一格，默认都藏起来 */
+  .wallpaper-pane {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+  }
+
+  /* 当前明暗 + 该明暗选中的那一张 */
+  :global(html[data-theme='light'][data-wallpaper-light='light-1'])
+    .wallpaper-pane[data-wallpaper-pane='light-1'],
+  :global(html[data-theme='light'][data-wallpaper-light='light-2'])
+    .wallpaper-pane[data-wallpaper-pane='light-2'],
+  :global(html[data-theme='dark'][data-wallpaper-dark='dark-1'])
+    .wallpaper-pane[data-wallpaper-pane='dark-1'],
+  :global(html[data-theme='dark'][data-wallpaper-dark='dark-2'])
+    .wallpaper-pane[data-wallpaper-pane='dark-2'] {
+    visibility: visible;
+  }
+
+  /* 没脚本（根上是空的）时的兜底：白天 / 夜晚各出第一张 */
+  :global(html:not([data-theme='dark']):not([data-wallpaper-light]))
+    .wallpaper-pane[data-wallpaper-pane='light-1'],
+  :global(html[data-theme='dark']:not([data-wallpaper-dark]))
+    .wallpaper-pane[data-wallpaper-pane='dark-1'] {
+    visibility: visible;
+  }
+
+  .wallpaper-pane :global(picture) {
     display: block;
     width: 100%;
     height: 100%;
   }
 
   /* 模糊会把边缘糊成透明，放大 4% 把边缘推到视口外 */
-  .wallpaper :global(img) {
+  .wallpaper-pane :global(img) {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -47,7 +89,7 @@ import wallpaperImage from '@/assets/wallpaper/site-wallpaper-1.png';
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .wallpaper :global(img) {
+    .wallpaper-pane :global(img) {
       transition: none;
     }
   }

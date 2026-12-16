@@ -2,15 +2,16 @@
  * 明暗（日 / 夜）的读写与圆形揭示：全站唯一一份。
  *
  * 全站 token 都用 light-dark() 写（见 design-system/tokens/color.css），
- * 所以「换明暗」只需要改 <html> 的 color-scheme —— 不换类名、不备第二套变量，
- * 浏览器会把每个 token 重新求值。
+ * 所以「换明暗」只需要改 <html> 的 color-scheme，不换类名、不备第二套变量。
+ * 同时把同一个值落到 `html[data-theme]`：给不依赖颜色求值、要按明暗挑资源的
+ * CSS 用（壁纸昼夜两套、代码块亮暗配色）。
  *
  * 揭示用 View Transitions：过渡期间只合成两张静止快照，页面本身不重绘，
  * 整站换色才不会卡。代价是**这段时间里活页不绘制** —— 想看见的动画得排在它
  * 之前或之后，不能指望在过渡中播；调用方给的 duration 就是另一条动画的长度，
  * 两段首尾相接，看起来才是一条。
  *
- * 记忆键 pavo:scheme → 'light' | 'dark'；没存过就跟随系统。
+ * 记忆键 pavo:scheme → 'light' | 'dark'；没存过就跟随系统（系统切换时实时跟上）。
  * 首屏由 BaseLayout 的内联脚本提前套一遍（否则浅底会亮一下），这里给交互用；
  * 两边都只做「读 → 写 DOM」，没有第二套真相。
  */
@@ -60,9 +61,11 @@ export function readScheme(): Scheme {
   return systemScheme();
 }
 
-/** 只碰 color-scheme：所有 light-dark() 跟着一起翻 */
+/** color-scheme 让所有 light-dark() 跟着翻；data-theme 让按明暗换资源的样式跟着翻 */
 export function paintScheme(scheme: Scheme): void {
-  document.documentElement.style.colorScheme = scheme;
+  const root = document.documentElement;
+  root.style.colorScheme = scheme;
+  root.dataset.theme = scheme;
 }
 
 export function saveScheme(scheme: Scheme): void {
@@ -213,3 +216,14 @@ function startViewTransition(): ((apply: () => void) => ViewTransition) | null {
 function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
+
+/* 没存过偏好时跟随系统：系统明暗变了，颜色、壁纸、代码高亮一起换（不写回存储） */
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
+  try {
+    const saved = localStorage.getItem(SCHEME_STORAGE_KEY);
+    if (saved === 'light' || saved === 'dark') return;
+  } catch {
+    /* 存储不可用就按跟随系统处理 */
+  }
+  paintScheme(event.matches ? 'dark' : 'light');
+});

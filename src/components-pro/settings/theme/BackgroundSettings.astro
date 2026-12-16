@@ -1,0 +1,209 @@
+---
+import { Picture } from 'astro:assets';
+import Icon from '@/components/Icon/Icon.astro';
+import { wallpapers, type WallpaperTheme } from '@/config/wallpaper';
+
+/**
+ * 背景设置：从上到下依次是 站点壁纸 / 评论面板 / 特效。
+ *
+ * 站点壁纸只列当前明暗那一套（靠根属性 data-theme 切换显隐，白天只出现白天壁纸、
+ * 夜晚只出现夜晚壁纸）；选中即写入 root data-wallpaper-light / data-wallpaper-dark 并落盘。
+ * 评论面板与特效暂为分组标题占位，控件后续补进来。
+ */
+const themes: { key: WallpaperTheme; name: string }[] = [
+  { key: 'light', name: '白天' },
+  { key: 'dark', name: '夜晚' },
+];
+---
+
+<div class="background-setting" data-background-setting>
+  <section class="setting-section">
+    <div class="section-title">站点壁纸</div>
+
+    {
+      themes.map(({ key, name }) => (
+        <div class="wallpaper-options" data-wallpaper-options={key}>
+          {wallpapers
+            .filter((option) => option.theme === key)
+            .map((option) => (
+              <button
+                type="button"
+                class="wallpaper-option"
+                data-wallpaper-pick={option.id}
+                data-wallpaper-theme={key}
+                aria-pressed="false"
+                aria-label={`${name}${option.label}`}
+              >
+                <Picture
+                  src={option.image}
+                  formats={['avif', 'webp']}
+                  widths={[320, 640]}
+                  sizes="9rem"
+                  quality={72}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span class="wallpaper-check" aria-hidden="true">
+                  <Icon name="check" size={12} />
+                </span>
+              </button>
+            ))}
+        </div>
+      ))
+    }
+  </section>
+
+  {
+    ['评论面板', '特效'].map((title) => (
+      <section class="setting-section">
+        <div class="section-title">{title}</div>
+      </section>
+    ))
+  }
+</div>
+
+<script>
+  import { readWallpaperSelection, saveWallpaperSelection } from '@/lib/wallpaper';
+  import type { WallpaperTheme } from '@/config/wallpaper';
+
+  const root = document.querySelector<HTMLElement>('[data-background-setting]');
+
+  if (root) {
+    initBackgroundSetting(root);
+  }
+
+  function initBackgroundSetting(root: HTMLElement): void {
+    const picks = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-wallpaper-pick]'));
+    let selection = readWallpaperSelection();
+
+    /** DOM 只是状态的投影：每次改完统一从这里刷新 */
+    function sync(): void {
+      for (const pick of picks) {
+        const theme = pick.dataset.wallpaperTheme as WallpaperTheme;
+        pick.setAttribute('aria-pressed', String(selection[theme] === pick.dataset.wallpaperPick));
+      }
+    }
+
+    for (const pick of picks) {
+      pick.addEventListener('click', () => {
+        const theme = pick.dataset.wallpaperTheme as WallpaperTheme;
+        const id = pick.dataset.wallpaperPick ?? '';
+        if (selection[theme] === id) return;
+        selection = { ...selection, [theme]: id };
+        saveWallpaperSelection(selection);
+        sync();
+      });
+    }
+
+    sync();
+  }
+</script>
+
+<style>
+  .background-setting {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 分组标题与「外观」页同一套版式：1rem/600，首尾去掉多余外边距 */
+  .section-title {
+    margin: 0.75rem 0 0.6rem;
+    color: var(--deep-text);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+  }
+
+  .setting-section:first-child .section-title {
+    margin-top: 0;
+  }
+
+  .setting-section:last-child .section-title {
+    margin-bottom: 0;
+  }
+
+  /* ── 站点壁纸：只显示当前明暗那一套，一排两张缩略图 ── */
+  .wallpaper-options {
+    display: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  :global(html:not([data-theme='dark'])) .wallpaper-options[data-wallpaper-options='light'],
+  :global(html[data-theme='dark']) .wallpaper-options[data-wallpaper-options='dark'] {
+    display: grid;
+  }
+
+  .wallpaper-option {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--soft-card-bg);
+    box-shadow: 0 0 0 1px var(--line-divider);
+    cursor: pointer;
+    opacity: 0.72;
+    transition:
+      opacity 0.18s var(--ease-standard),
+      box-shadow 0.18s var(--ease-standard);
+  }
+
+  .wallpaper-option:hover {
+    opacity: 1;
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 55%, var(--line-divider));
+  }
+
+  .wallpaper-option[aria-pressed='true'] {
+    opacity: 1;
+    box-shadow: 0 0 0 2px var(--primary);
+  }
+
+  /* Picture 撑满按钮（绝对定位，不赌 aspect-ratio 下的子元素百分比高度） */
+  .wallpaper-option :global(picture) {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+
+  .wallpaper-option :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* 选中角标：主题色圆点 + 反色勾 */
+  .wallpaper-check {
+    position: absolute;
+    right: 0.375rem;
+    bottom: 0.375rem;
+    display: grid;
+    place-items: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--primary-contrast);
+    opacity: 0;
+    scale: 0.8;
+    transition:
+      opacity 0.18s var(--ease-standard),
+      scale 0.18s var(--ease-standard);
+  }
+
+  .wallpaper-option[aria-pressed='true'] .wallpaper-check {
+    opacity: 1;
+    scale: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wallpaper-option,
+    .wallpaper-check {
+      transition: none;
+    }
+  }
+</style>
