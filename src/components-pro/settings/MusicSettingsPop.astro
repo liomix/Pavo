@@ -1,0 +1,157 @@
+---
+import Popup from '@/components/Popup.astro';
+import ProgressBar from './shared/ProgressBar.astro';
+import SelectionBox from './shared/SelectionBox.astro';
+import Switch from './shared/Switch.astro';
+import { musicConfig, type PlayMode } from '@/config/music';
+
+/**
+ * 音乐设置弹窗：音量 · 循环方式 · 进站自动播放。
+ *
+ * 三组偏好全部复用 settings/shared 里的控件：
+ *  - 音量 → ProgressBar（基础进度条），拖动实时写回 lib/music；
+ *  - 循环方式 → SelectionBox 三选一；
+ *  - 进站自动播放 → Switch。
+ * 状态唯一来源是 lib/music 的 music:change，这里只做投影与派发动作，自己不记状态。
+ */
+const playModes: { value: PlayMode; label: string }[] = [
+  { value: 'list', label: '列表循环' },
+  { value: 'one', label: '单曲循环' },
+  { value: 'random', label: '随机播放' },
+];
+const defaultVolume = Math.round(musicConfig.volume * 100);
+---
+
+<Popup id="music" title="音乐设置" width="min(92vw, 20rem)">
+  <div class="music-setting" data-music-setting>
+    <section class="setting-section">
+      <div class="section-title">音量</div>
+      <ProgressBar
+        data-music-volume
+        aria-label="音量"
+        value={`${defaultVolume}%`}
+        min="0"
+        max="100"
+        step="1"
+      />
+    </section>
+
+    <section class="setting-section">
+      <div class="section-title">循环方式</div>
+      <div class="mode-row">
+        {
+          playModes.map(({ value, label }) => (
+            <SelectionBox
+              align="center"
+              data-music-mode={value}
+              pressed={value === musicConfig.playMode}
+            >
+              {label}
+            </SelectionBox>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="setting-section">
+      <div class="section-title">自动播放</div>
+      <Switch
+        label="进站自动播放"
+        icon="play"
+        checked={musicConfig.autoPlay}
+        data-music-autoplay
+      />
+    </section>
+  </div>
+</Popup>
+
+<script>
+  import type { PlayMode } from '@/config/music';
+  import {
+    musicState,
+    onMusicChange,
+    setMusicAutoPlay,
+    setMusicMode,
+    setMusicVolume,
+  } from '@/lib/music';
+
+  const root = document.querySelector<HTMLElement>('[data-music-setting]');
+
+  if (root) {
+    initMusicSetting(root);
+  }
+
+  function initMusicSetting(root: HTMLElement): void {
+    const volume = root.querySelector<HTMLInputElement>('[data-music-volume]');
+    const volumeOutput = volume
+      ?.closest('[data-progress-bar]')
+      ?.querySelector<HTMLElement>('[data-progress-value]');
+    const modeBoxes = Array.from(
+      root.querySelectorAll<HTMLButtonElement>('[data-music-mode]'),
+    );
+    const autoPlaySwitch = root.querySelector<HTMLInputElement>('[data-music-autoplay]');
+
+    /** 音量条：值与已填进度都由同一个 0–100 的百分比画出来 */
+    function paintVolume(percent: number): void {
+      if (!volume) return;
+      volume.value = String(percent);
+      volume.style.setProperty('--range-progress', `${percent}%`);
+      if (volumeOutput) volumeOutput.textContent = `${percent}%`;
+    }
+
+    /** DOM 只是 lib/music 的投影：每次状态变了统一从这里刷新 */
+    function sync(state = musicState()): void {
+      paintVolume(Math.round(state.volume * 100));
+
+      for (const box of modeBoxes) {
+        box.setAttribute('aria-pressed', String(box.dataset.musicMode === state.mode));
+      }
+
+      if (autoPlaySwitch) autoPlaySwitch.checked = state.autoPlay;
+    }
+
+    volume?.addEventListener('input', () => {
+      setMusicVolume(Number(volume.value) / 100);
+    });
+
+    for (const box of modeBoxes) {
+      box.addEventListener('click', () => {
+        setMusicMode(box.dataset.musicMode as PlayMode);
+      });
+    }
+
+    autoPlaySwitch?.addEventListener('change', () => {
+      setMusicAutoPlay(autoPlaySwitch.checked);
+    });
+
+    onMusicChange(sync);
+    sync();
+  }
+</script>
+
+<style>
+  .music-setting {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 分组标题与「外观 / 背景」页同一套版式：1rem/600，首尾去掉多余外边距 */
+  .section-title {
+    margin: 0.75rem 0 0.6rem;
+    color: var(--deep-text);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+  }
+
+  .music-setting > .setting-section:first-child .section-title {
+    margin-top: 0;
+  }
+
+  /* 三选一：与「其他」页光标大小同一套分段格子 */
+  .mode-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+</style>

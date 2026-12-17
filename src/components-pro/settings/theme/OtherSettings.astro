@@ -1,5 +1,6 @@
 ---
 import Icon from '@/components/Icon/Icon.astro';
+import SelectionBox from '../shared/SelectionBox.astro';
 import naiwaIcon from '@/assets/icons/setting-naiwa-egg.webp';
 import { defaultCursor, type CursorMode, type CursorSize } from '@/lib/cursor';
 
@@ -31,19 +32,14 @@ const sizes: { value: CursorSize; label: string }[] = [
   <div class="tile-row tile-row--2">
     {
       modes.map(({ value, label }) => (
-        <button
-          type="button"
-          class="tile"
-          data-pick-mode={value}
-          aria-pressed={value === defaultCursor.mode ? 'true' : 'false'}
-        >
+        <SelectionBox data-pick-mode={value} pressed={value === defaultCursor.mode}>
           {value === 'naiwa' ? (
-            <img class="tile-icon" src={naiwaIcon.src} alt="" draggable="false" />
+            <img slot="icon" src={naiwaIcon.src} alt="" draggable="false" />
           ) : (
-            <Icon name="mouse-pointer" size={20} class="tile-icon" />
+            <Icon slot="icon" name="mouse-pointer" size={20} />
           )}
-          <span>{label}</span>
-        </button>
+          {label}
+        </SelectionBox>
       ))
     }
   </div>
@@ -52,14 +48,13 @@ const sizes: { value: CursorSize; label: string }[] = [
   <div class="tile-row tile-row--3">
     {
       sizes.map(({ value, label }) => (
-        <button
-          type="button"
-          class="tile tile--center"
+        <SelectionBox
+          align="center"
           data-pick-size={value}
-          aria-pressed={value === defaultCursor.size ? 'true' : 'false'}
+          pressed={value === defaultCursor.size}
         >
           {label}
-        </button>
+        </SelectionBox>
       ))
     }
   </div>
@@ -147,74 +142,5 @@ const sizes: { value: CursorSize; label: string }[] = [
 
   .tile-row--3 {
     grid-template-columns: repeat(3, 1fr);
-  }
-
-  .tile {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 0;
-    padding: 0.625rem 0.75rem;
-    border-radius: var(--radius-lg);
-    background: var(--soft-card-bg);
-    color: var(--muted-foreground);
-    font-size: 0.8125rem;
-    font-weight: 500;
-    line-height: 1.25rem;
-    text-align: left;
-    transition:
-      background-color 0.18s var(--ease-standard),
-      color 0.18s var(--ease-standard),
-      opacity 0.18s var(--ease-standard);
-  }
-
-  /* 大小那排只有文字，居中当分段控件 */
-  .tile--center {
-    justify-content: center;
-  }
-
-  /* 未选中照参考站的做法：底色不变，整颗压到 60% 退到后面 ——
-     换一个"更浅的色值"反而会让它和面板底色打架 */
-  .tile:not([aria-pressed='true']) {
-    opacity: 0.6;
-  }
-
-  .tile:hover {
-    background: var(--soft-card-bg-hover);
-    color: var(--deep-text);
-    opacity: 1;
-  }
-
-  /* 选中态：主题色**混进不透明的底**，不是混进 transparent。
-     半透明的薄底压在毛玻璃上会显得"比未选中还淡"（暗色下尤其明显）。
-     混进 --soft-card-bg 之后仍是不透明色块，只是更亮、更有彩度 = 抬起来了。 */
-  .tile[aria-pressed='true'] {
-    background: color-mix(in oklab, var(--primary) 22%, var(--soft-card-bg));
-    color: var(--primary);
-  }
-
-  .tile[aria-pressed='true']:hover {
-    background: color-mix(in oklab, var(--primary) 30%, var(--soft-card-bg));
-  }
-
-  /* 奶娃的图标是真素材：不换色，尺寸和旁边的 lucide 图标对齐。
-     :global 是因为「默认光标」那颗是 Icon 组件渲染的 svg，拿不到本组件的 scope 属性 */
-  :global(.tile-icon) {
-    flex: none;
-    width: 1.25rem;
-    height: 1.25rem;
-    object-fit: contain;
-  }
-
-  .tile span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .tile {
-      transition: none;
-    }
   }
 </style>

@@ -1,0 +1,123 @@
+---
+/**
+ * SelectionBox：设置面板里的「可选中格子」按钮，选中态走 aria-pressed。
+ *
+ * 两种排法共用同一套外观：
+ *  - 默认（align="start"）：左图标 + 右文案，如「其他」页的光标样式；
+ *  - center：纯文字居中，如光标大小、背景页的特效格子。
+ * 可选图标走具名插槽 `icon`（封装成 1.25rem 方框，Icon 组件或真实素材都能放）；
+ * 文案走默认插槽，单行省略。
+ *
+ * 选中 = 主题色混进不透明底 + 主题色字；未选中整颗压到 60% 退到后面；悬停抬回原样。
+ * 状态由使用方脚本投影到 aria-pressed，这里只画外观；余下属性（data-*、aria-label…）落到 button 上。
+ */
+interface Props {
+  /** 初始选中态；脚本接管后由 sync 回写 aria-pressed */
+  pressed?: boolean;
+  /** 内容对齐：start = 图标 + 文案靠左；center = 文字居中 */
+  align?: 'start' | 'center';
+  class?: string;
+  /** 余下属性（data-*、aria-label…）落到 button 上 */
+  [key: string]: unknown;
+}
+
+const { pressed = false, align = 'start', class: className, ...buttonProps } = Astro.props;
+const hasIcon = Astro.slots.has('icon');
+---
+
+<button
+  type="button"
+  class:list={['selection-box', align === 'center' && 'selection-box--center', className]}
+  aria-pressed={pressed ? 'true' : 'false'}
+  {...buttonProps}
+>
+  {
+    hasIcon && (
+      <span class="selection-box-icon">
+        <slot name="icon" />
+      </span>
+    )
+  }
+  <span class="selection-box-text">
+    <slot />
+  </span>
+</button>
+
+<style>
+  .selection-box {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.625rem 0.75rem;
+    border-radius: var(--radius-lg);
+    background: var(--soft-card-bg);
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    text-align: left;
+    transition:
+      background-color 0.18s var(--ease-standard),
+      color 0.18s var(--ease-standard),
+      opacity 0.18s var(--ease-standard);
+  }
+
+  /* 大小那排只有文字，居中当分段控件 */
+  .selection-box--center {
+    justify-content: center;
+  }
+
+  /* 未选中照参考站的做法：底色不变，整颗压到 60% 退到后面 ——
+     换一个"更浅的色值"反而会让它和面板底色打架 */
+  .selection-box:not([aria-pressed='true']) {
+    opacity: 0.6;
+  }
+
+  .selection-box:hover {
+    background: var(--soft-card-bg-hover);
+    color: var(--deep-text);
+    opacity: 1;
+  }
+
+  /* 选中态：主题色**混进不透明的底**，不是混进 transparent。
+     半透明的薄底压在毛玻璃上会显得"比未选中还淡"（暗色下尤其明显）。
+     混进 --soft-card-bg 之后仍是不透明色块，只是更亮、更有彩度 = 抬起来了。 */
+  .selection-box[aria-pressed='true'] {
+    background: color-mix(in oklab, var(--primary) 22%, var(--soft-card-bg));
+    color: var(--primary);
+  }
+
+  .selection-box[aria-pressed='true']:hover {
+    background: color-mix(in oklab, var(--primary) 30%, var(--soft-card-bg));
+  }
+
+  /* 图标槽固定 1.25rem：槽里的 Icon svg 与真实素材（img）都撑满这一格 */
+  .selection-box-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .selection-box-icon :global(svg),
+  .selection-box-icon :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .selection-box-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .selection-box {
+      transition: none;
+    }
+  }
+</style>

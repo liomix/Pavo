@@ -22,6 +22,8 @@ export interface MusicState {
   /** 0–1 */
   volume: number;
   mode: PlayMode;
+  /** 进站是否自动播放（偏好，存在 localStorage） */
+  autoPlay: boolean;
 }
 
 /** 状态变化的广播名；订阅方接 `onMusicChange` 就行 */
@@ -44,6 +46,7 @@ let state: MusicState = {
   duration: 0,
   volume: musicConfig.volume,
   mode: musicConfig.playMode,
+  autoPlay: musicConfig.autoPlay,
 };
 
 /** 当前状态快照（只读副本，别让调用方改到内部对象） */
@@ -65,9 +68,27 @@ export function onMusicChange(listener: (next: MusicState) => void): () => void 
   return () => window.removeEventListener(MUSIC_EVENT, handler);
 }
 
-/** 预取元数据：界面挂载时调一次，先拿到时长与上次听到的位置，但不出声 */
+/** 预取元数据：界面挂载时调一次，先拿到时长与上次听到的位置；开了进站自动播放就顺带起播 */
 export function primeMusic(): void {
   ensureAudio();
+  if (state.autoPlay) requestAutoPlay();
+}
+
+/** 进站自动播放：被浏览器拦截时，等用户第一次交互再试一次（只试一次，不跟用户抢） */
+function requestAutoPlay(): void {
+  if (state.playing) return;
+  const player = ensureAudio();
+
+  void player.play().catch(() => {
+    const retry = (): void => {
+      window.removeEventListener('click', retry);
+      window.removeEventListener('keydown', retry);
+      if (!state.autoPlay || state.playing) return;
+      void player.play().catch(() => {});
+    };
+    window.addEventListener('click', retry);
+    window.addEventListener('keydown', retry);
+  });
 }
 
 /* ── 对外动作 ─────────────────────────────────────────── */
@@ -115,11 +136,23 @@ export function setMusicVolume(volume: number): void {
   save(true);
 }
 
+/** 直接切到某个播放模式（设置面板用） */
+export function setMusicMode(mode: PlayMode): void {
+  if (mode === state.mode) return;
+  state = { ...state, mode };
+  emit();
+  save(true);
+}
+
 /** 列表循环 → 单曲循环 → 随机，转一圈 */
 export function cyclePlayMode(): void {
   const order: PlayMode[] = ['list', 'one', 'random'];
-  const next = order[(order.indexOf(state.mode) + 1) % order.length];
-  state = { ...state, mode: next };
+  setMusicMode(order[(order.indexOf(state.mode) + 1) % order.length]);
+}
+
+/** 进站自动播放偏好：存下来，下次进站生效 */
+export function setMusicAutoPlay(autoPlay: boolean): void {
+  state = { ...state, autoPlay };
   emit();
   save(true);
 }
@@ -239,6 +272,7 @@ interface SavedMusic {
   volume: number;
   mode: PlayMode;
   time: number;
+  autoPlay: boolean;
 }
 
 function readSaved(): SavedMusic | null {
@@ -251,6 +285,7 @@ function readSaved(): SavedMusic | null {
       volume: typeof saved.volume === 'number' ? saved.volume : musicConfig.volume,
       mode: saved.mode === 'one' || saved.mode === 'random' ? saved.mode : 'list',
       time: typeof saved.time === 'number' ? saved.time : 0,
+      autoPlay: typeof saved.autoPlay === 'boolean' ? saved.autoPlay : musicConfig.autoPlay,
     };
   } catch {
     return null;
@@ -270,6 +305,7 @@ function save(force = false): void {
         volume: state.volume,
         mode: state.mode,
         time: state.time,
+        autoPlay: state.autoPlay,
       }),
     );
   } catch {
@@ -287,6 +323,7 @@ function restore(): void {
     index: Math.min(saved.index, Math.max(playlist.length - 1, 0)),
     volume: saved.volume,
     mode: saved.mode,
+    autoPlay: saved.autoPlay,
   };
 }
 

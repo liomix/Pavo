@@ -1,0 +1,166 @@
+---
+/**
+ * ProgressBar：设置面板里的进度条滑杆，两种形态共用一套原生 range 外观。
+ *
+ *  - fill（基础进度条）：软底小卡，上行「标签 + 数值」，下面是一条「已填到进度」的胶囊条；
+ *    已填段是主题色、未填段是淡底，进度由脚本写 `--range-progress` 驱动。
+ *  - hue（主题色进度条）：彩虹底条（--color-selection-bar）+ 白色片状滑块，直接选色相；
+ *    没有标签行，标题交给外层分组。
+ *
+ * 控件本体就是原生 <input type="range">（键盘与读屏都能用）；
+ * 除 variant / label / value / class 外的属性全部落到 input 上（data-*、min/max/step、aria-label…）。
+ * 状态与落盘由使用方脚本接管，这里只画外观，不记任何状态。
+ */
+interface Props {
+  /** fill = 基础（主题色已填段）；hue = 主题色（彩虹条选色相） */
+  variant?: 'fill' | 'hue';
+  /** fill 形态顶部左侧的标签，同时作为 input 的 aria-label 缺省值；不传则顶部只留右侧数值 */
+  label?: string;
+  /** fill 形态顶部右侧的初始数值文本；后续由脚本回写到 [data-progress-value] */
+  value?: string | number;
+  class?: string;
+  /** 余下属性（data-*、min/max/step、aria-label…）落到 input 上 */
+  [key: string]: unknown;
+}
+
+const { variant = 'fill', label, value, class: className, ...inputProps } = Astro.props;
+const inputAttrs = { ...(label ? { 'aria-label': label } : {}), ...inputProps };
+---
+
+<div
+  class:list={['progress-bar', `progress-bar--${variant}`, className]}
+  data-progress-bar={variant}
+>
+  {
+    variant === 'fill' && (
+      <div class="progress-head">
+        {label && <span class="progress-label">{label}</span>}
+        <span class="progress-value" data-progress-value>
+          {value ?? ''}
+        </span>
+      </div>
+    )
+  }
+  <input type="range" class="progress-input" {...inputAttrs} />
+</div>
+
+<style>
+  /* ── 两种形态共用的 range 骨架：轨道透明，视觉全在 input 底色 / 外层壳上 ── */
+  .progress-input {
+    width: 100%;
+    height: 1rem;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  .progress-input::-webkit-slider-runnable-track {
+    height: 1rem;
+    background: none;
+  }
+
+  .progress-input::-moz-range-track {
+    height: 1rem;
+    background: none;
+  }
+
+  /* ── 基础进度条：软底小卡 + 「已填到进度」的胶囊条 ── */
+  .progress-bar--fill {
+    padding: 0.5rem;
+    border-radius: 0.375rem;
+    background: var(--soft-card-bg);
+  }
+
+  .progress-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.25rem;
+  }
+
+  .progress-label {
+    color: var(--btn-content);
+    font-size: 0.75rem;
+    font-weight: 500;
+    opacity: 0.8;
+  }
+
+  .progress-value {
+    /* 只有数值、没有标签时也留在右侧 */
+    margin-left: auto;
+    color: var(--btn-content);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 输入框本身就是那条胶囊：已填段用主题色，未填段是淡底 */
+  .progress-bar--fill .progress-input {
+    border-radius: 0.125rem;
+    background-image: linear-gradient(
+      90deg,
+      var(--primary) 0 var(--range-progress, 0%),
+      color-mix(in oklab, var(--btn-content) 18%, transparent) var(--range-progress, 0%) 100%
+    );
+  }
+
+  .progress-bar--fill .progress-input::-webkit-slider-thumb {
+    width: 0.5rem;
+    height: 1rem;
+    appearance: none;
+    border-radius: 0.125rem;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  }
+
+  .progress-bar--fill .progress-input::-moz-range-thumb {
+    width: 0.5rem;
+    height: 1rem;
+    border: 0;
+    border-radius: 0.125rem;
+    background: #fff;
+  }
+
+  /* ── 主题色进度条：彩虹底条 + 白色片状滑块 ── */
+  .progress-bar--hue {
+    display: flex;
+    align-items: center;
+    height: 1.5rem;
+    padding-inline: 0.25rem;
+    border-radius: 0.375rem;
+    background-image: var(--color-selection-bar);
+  }
+
+  .progress-bar--hue .progress-input {
+    background: none;
+  }
+
+  .progress-bar--hue .progress-input::-webkit-slider-thumb {
+    width: 0.5rem;
+    height: 1rem;
+    appearance: none;
+    border-radius: 0.125rem;
+    background: rgb(255 255 255 / 0.75);
+    transition: background-color 0.15s var(--ease-standard);
+  }
+
+  .progress-bar--hue .progress-input::-moz-range-thumb {
+    width: 0.5rem;
+    height: 1rem;
+    border: 0;
+    border-radius: 0.125rem;
+    background: rgb(255 255 255 / 0.75);
+  }
+
+  .progress-bar--hue .progress-input:hover::-webkit-slider-thumb {
+    background: rgb(255 255 255 / 0.9);
+  }
+
+  .progress-bar--hue .progress-input:hover::-moz-range-thumb {
+    background: rgb(255 255 255 / 0.9);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .progress-bar--hue .progress-input::-webkit-slider-thumb {
+      transition: none;
+    }
+  }
+</style>

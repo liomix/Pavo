@@ -15,8 +15,9 @@ import RightClickMenu from '@/components-pro/RightClickMenu.astro';
 import SearchPop from '@/components-pro/search/SearchPop.astro';
 import SiteStatsTracker from '@/components-pro/site-stats/SiteStatsTracker.astro';
 import RemoteCoverRuntime from '@/components-pro/remote-img/RemoteCoverRuntime.astro';
+import MusicSettingsPop from '@/components-pro/settings/MusicSettingsPop.astro';
 import SettingsPop from '@/components-pro/settings/SettingsPop.astro';
-import ThemePop from '@/components-pro/settings/theme/ThemePop.astro';
+import ThemeSettingsPop from '@/components-pro/settings/theme/ThemeSettingsPop.astro';
 import '@/design-system/app.css';
 import { buildMeta } from '@/lib/seo/meta';
 import { websiteSchema } from '@/lib/seo/schema';
@@ -156,10 +157,11 @@ const meta = buildMeta({ title, description, path: Astro.url.pathname });
       <BackToTopButton />
     </FloatingButtonBar>
 
-    {/* 全站浮层：右键菜单 · 搜索 · 设置菜单 · 主题设置（含「其他」里的光标设置） */}
+    {/* 全站浮层：右键菜单 · 搜索 · 设置菜单 · 主题设置（含「其他」里的光标设置）· 音乐设置 */}
     <RightClickMenu />
     <SearchPop />
     <SettingsPop />
-    <ThemePop />
+    <ThemeSettingsPop />
+    <MusicSettingsPop />
   </body>
 </html>

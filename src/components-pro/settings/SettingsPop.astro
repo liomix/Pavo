@@ -6,8 +6,8 @@ import Popup from '@/components/Popup.astro';
  * 设置菜单弹窗：右键菜单点「设置」时，在那个位置就地展开。
  *
  * 只是一张入口表，设置项本身在各自的弹窗里：
- *  主题设置 → 关掉自己、在左侧展开主题弹窗
- *  音乐设置 → 还没做，明确置灰（不假装可点）
+ *  主题设置 → 关掉自己、就地展开主题设置弹窗
+ *  音乐设置 → 同上，换成音乐设置弹窗
  */
 ---
 
@@ -19,10 +19,10 @@ import Popup from '@/components/Popup.astro';
       <Icon name="angle-right" size={12} class="settings-chevron" />
     </button>
 
-    <button type="button" class="settings-item" data-settings-open="music" disabled title="稍后支持">
+    <button type="button" class="settings-item" data-settings-open="music">
       <span class="settings-icon"><Icon name="music" size={16} /></span>
       <span class="settings-label">音乐设置</span>
-      <span class="settings-badge">稍后</span>
+      <Icon name="angle-right" size={12} class="settings-chevron" />
     </button>
   </div>
 </Popup>
@@ -106,15 +106,5 @@ import Popup from '@/components/Popup.astro';
   .settings-chevron {
     flex: none;
     color: var(--muted-foreground);
-  }
-
-  .settings-badge {
-    flex: none;
-    padding: 0.0625rem 0.375rem;
-    border-radius: var(--radius-full);
-    background: var(--btn-regular-bg-active);
-    color: var(--muted-foreground);
-    font-size: 0.6875rem;
-    line-height: 1rem;
   }
 </style>

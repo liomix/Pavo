@@ -3,6 +3,7 @@ import { Picture } from 'astro:assets';
 import Icon from '@/components/Icon/Icon.astro';
 import { effectDefinitions } from '@/config/effects';
 import { commentWallpapers, wallpapers, type WallpaperTheme } from '@/config/wallpaper';
+import SelectionBox from '../shared/SelectionBox.astro';
 
 /**
  * 背景设置：从上到下依次是 站点壁纸 / 评论面板 / 特效。
@@ -104,14 +105,9 @@ const effectCategories = (
             <div class="effect-grid">
               {effects.map((effect) => (
                 <div class="effect-item">
-                  <button
-                    type="button"
-                    class="tile"
-                    data-effect-toggle={effect.id}
-                    aria-pressed="false"
-                  >
+                  <SelectionBox align="center" data-effect-toggle={effect.id}>
                     {effect.label}
-                  </button>
+                  </SelectionBox>
                   {effect.layer && (
                     <div class="layer-picker" role="group" aria-label={`${effect.label}显示层级`}>
                       {(
@@ -323,7 +319,8 @@ const effectCategories = (
     transition: opacity 0.18s var(--ease-standard);
   }
 
-  .effect-item:has(.tile:not([aria-pressed='true'])) .layer-picker {
+  /* 特效开关是 SelectionBox 子组件，父级 scoped 选择器够不到它的根节点，必须 :global */
+  .effect-item:has(:global(.selection-box:not([aria-pressed='true']))) .layer-picker {
     opacity: 0.55;
   }
 
@@ -350,44 +347,6 @@ const effectCategories = (
   .layer-option[aria-pressed='true'] {
     background: color-mix(in oklab, var(--primary) 22%, var(--soft-card-bg));
     color: var(--primary);
-  }
-
-  .tile {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 0;
-    padding: 0.625rem 0.75rem;
-    border-radius: var(--radius-lg);
-    background: var(--soft-card-bg);
-    color: var(--muted-foreground);
-    font-size: 0.8125rem;
-    font-weight: 500;
-    line-height: 1.25rem;
-    transition:
-      background-color 0.18s var(--ease-standard),
-      color 0.18s var(--ease-standard),
-      opacity 0.18s var(--ease-standard);
-  }
-
-  /* 未选中压到 60% 退到后面，选中 = 主题色混进不透明底 + 主题色字 */
-  .tile:not([aria-pressed='true']) {
-    opacity: 0.6;
-  }
-
-  .tile:hover {
-    background: var(--soft-card-bg-hover);
-    color: var(--deep-text);
-    opacity: 1;
-  }
-
-  .tile[aria-pressed='true'] {
-    background: color-mix(in oklab, var(--primary) 22%, var(--soft-card-bg));
-    color: var(--primary);
-  }
-
-  .tile[aria-pressed='true']:hover {
-    background: color-mix(in oklab, var(--primary) 30%, var(--soft-card-bg));
   }
 
   /* ── 壁纸选项：默认一排两张缩略图；站点壁纸再按明暗互斥显隐 ── */
@@ -470,7 +429,6 @@ const effectCategories = (
   @media (prefers-reduced-motion: reduce) {
     .wallpaper-option,
     .wallpaper-check,
-    .tile,
     .layer-picker,
     .layer-option {
       transition: none;
