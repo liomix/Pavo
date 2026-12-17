@@ -30,6 +30,11 @@ export interface MusicState {
 export const MUSIC_EVENT = 'music:change';
 
 const STORAGE_KEY = 'pavo:music';
+/**
+ * 会话级「手动暂停」标记：本站每页都是新文档，翻页时靠它判断还要不要自动续播。
+ * 放在 sessionStorage（同一标签页内跨页有效）：手动暂停后翻页保持安静，手动播放后恢复续播。
+ */
+const PAUSED_KEY = 'pavo:music-paused';
 /** 进度落盘的节流：每 5 秒一次，切走时补一次 */
 const SAVE_EVERY_MS = 5_000;
 
@@ -68,24 +73,40 @@ export function onMusicChange(listener: (next: MusicState) => void): () => void 
   return () => window.removeEventListener(MUSIC_EVENT, handler);
 }
 
-/** 预取元数据：界面挂载时调一次，先拿到时长与上次听到的位置；开了进站自动播放就顺带起播 */
+/**
+ * 预取元数据：界面挂载时调一次，先拿到时长与上次听到的位置；
+ * 开了进站自动播放、且用户这次会话里没手动暂停过，就顺带起播（跨页连续播放）。
+ */
 export function primeMusic(): void {
   ensureAudio();
-  if (state.autoPlay) requestAutoPlay();
+  if (state.autoPlay && !isPausedByUser()) requestAutoPlay();
 }
 
-/** 进站自动播放：被浏览器拦截时，等用户第一次交互再试一次（只试一次，不跟用户抢） */
+/** 进站自动播放：被浏览器拦截时，等一次真正的用户交互再试（只试一次，不跟用户抢） */
 function requestAutoPlay(): void {
   if (state.playing) return;
   const player = ensureAudio();
 
   void player.play().catch(() => {
-    const retry = (): void => {
+    const retry = (event: Event): void => {
+      const target = event.target instanceof Element ? event.target : null;
+
+      /* 在设置/弹窗/右键菜单/播放器里的操作不算「想听歌」的那次交互，继续等下一次 */
+      if (target?.closest('dialog, [data-context-menu], [data-mini-player]')) return;
+      /* 单纯 Tab/快捷键切换焦点不算 */
+      if (event instanceof KeyboardEvent && event.key !== 'Enter' && event.key !== ' ') return;
+
       window.removeEventListener('click', retry);
       window.removeEventListener('keydown', retry);
-      if (!state.autoPlay || state.playing) return;
-      void player.play().catch(() => {});
+
+      /* 延到下一个宏任务：让这次交互自己的默认行为（比如按播放键、点链接）先结算，
+         再按最新状态决定要不要起播 */
+      window.setTimeout(() => {
+        if (!state.autoPlay || state.playing || isPausedByUser()) return;
+        void player.play().catch(() => {});
+      });
     };
+
     window.addEventListener('click', retry);
     window.addEventListener('keydown', retry);
   });
@@ -95,8 +116,13 @@ function requestAutoPlay(): void {
 
 export function toggleMusic(): void {
   const player = ensureAudio();
-  if (state.playing) player.pause();
-  else void play();
+  if (state.playing) {
+    setPausedByUser(true);
+    player.pause();
+  } else {
+    setPausedByUser(false);
+    void play();
+  }
 }
 
 export function nextTrack(): void {
@@ -114,6 +140,7 @@ export function prevTrack(): void {
 
 /** 选中列表里的某一首并立即播放 */
 export function selectTrack(index: number): void {
+  setPausedByUser(false);
   jump(index, true);
 }
 
@@ -153,8 +180,29 @@ export function cyclePlayMode(): void {
 /** 进站自动播放偏好：存下来，下次进站生效 */
 export function setMusicAutoPlay(autoPlay: boolean): void {
   state = { ...state, autoPlay };
+  /* 重新打开就清掉会话里的「手动暂停」：下一次进站 / 翻页应该重新响起 */
+  if (autoPlay) setPausedByUser(false);
   emit();
   save(true);
+}
+
+/* ── 会话级手动暂停标记 ───────────────────────────────── */
+
+function isPausedByUser(): boolean {
+  try {
+    return sessionStorage.getItem(PAUSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function setPausedByUser(paused: boolean): void {
+  try {
+    if (paused) sessionStorage.setItem(PAUSED_KEY, '1');
+    else sessionStorage.removeItem(PAUSED_KEY);
+  } catch {
+    /* 存不了只影响跨页续播，不影响当前页播放 */
+  }
 }
 
 /* ── 内部 ─────────────────────────────────────────────── */
@@ -225,6 +273,8 @@ function load(player: HTMLAudioElement): void {
 }
 
 async function play(): Promise<void> {
+  /* 走这里起播的都是「用户要听」：清掉会话里的手动暂停标记，后续翻页继续续播 */
+  setPausedByUser(false);
   const player = ensureAudio();
   try {
     await player.play();
@@ -346,7 +396,13 @@ function setupMediaSession(): void {
 
   const actions: [MediaSessionAction, MediaSessionActionHandler][] = [
     ['play', () => void play()],
-    ['pause', () => audio?.pause()],
+    [
+      'pause',
+      () => {
+        setPausedByUser(true);
+        audio?.pause();
+      },
+    ],
     ['previoustrack', prevTrack],
     ['nexttrack', nextTrack],
     [
